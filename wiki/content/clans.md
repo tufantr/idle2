@@ -39,7 +39,7 @@ Each week, from Monday 00:00 UTC to the next Monday, the clan has one boss to br
 - **Flagged accounts:** an account whose save showed numbers no save can reach is flagged for 30 days. Each of its attacks deals at most 1% of the boss's health, its card says "Flagged", and its fights at the Endless Hydra stay out of the ranking. Settings says until when, and what to do if you think it's a mistake (see the [[/faq|FAQ]]).
 - **Your attacks:** {{CLAN_ATTACKS_PER_DAY}} a day, at midnight UTC, and those you don't use wait for you, up to {{CLAN_ATTACK_BANK}}.
 - **Your combat potion counts:** the one you have picked is drunk as the fight starts, so a good potion makes every attack worth several plain ones (with strikes, Combat Potion I about 2.4, IV about 4.8 and VI about 6.4).
-- **What doesn't count:** [[Mini-games and Focus|Focus]], the [[/skills/firemaking|bonfire]], mini-game boosts and the clan banner itself are left out, and a [[Trials|Trial's]] rule doesn't hold your attacks back either.
+- **What doesn't count:** [[Mini-games and Focus|Focus]], the [[/skills/firemaking|bonfire]], mini-game boosts and the clan banner itself are left out, and a [[Trials|Trial's]] rule doesn't hold your attacks back either. The [[Talents|War Tree]] counts for its stats, not its rules: Patient Hunter's extra seconds don't lengthen the fight.
 
 {{table(['Level #', 'Attacks of an average member to fell it #'], Array.from({ length: CLAN_BOSS.levels }, (_, i) => [i + 1, Math.round(clanBossHealth(i + 1) / 1000)]), { sort: false })}}
 

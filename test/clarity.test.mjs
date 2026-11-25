@@ -250,6 +250,13 @@ test("the Stars' tip gives the Stars' own figure, as their chip does, then the w
     assert.match(chip(), /<i>×175\.0<\/i>/, "the chip keeps the Stars' own");
 });
 
+test("the Clan card's \"?\" says the War Tree's stats count in the clan fight and its rules stay out (a player's question, 19 November 2026)", () => {
+    const rules = FEATURES.clan.points.join(' ');
+    assert.match(rules, /so do the War Tree's stats; its rules, Patient Hunter's seconds among them, stay out/);
+    const wiki = readFileSync(new URL('../wiki/content/clans.md', import.meta.url), 'utf8');
+    assert.match(wiki, /War Tree\]\] counts for its stats, not its rules/);
+});
+
 test("crit chance, dodge and lifesteal at their caps: the same quiet mark on the hero's figures and on gear that adds nothing (a player's ask, 19 November 2026)", () => {
     const game = new Game(null, T0);
     const s = game.state;

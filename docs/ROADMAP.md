@@ -1695,6 +1695,8 @@ Keeping it running:
       the whole with the other token bonuses (+20% there, from medals)
 - [x] **Cloud Walk says it leaves the fight out** (a player's report, 19 November 2026): "+5% speed in every skill but the
       fight", since its speed is the work skills'; the fight's speed is Waterfall's
+- [x] **The clan fight's "?" names the War Tree** (a player's question, 19 November 2026): the Clan card and the wiki's
+      Clans page say its stats count in the clan fight and its rules stay out, Patient Hunter's seconds among them
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
 A rule to settle (the owner's call):
