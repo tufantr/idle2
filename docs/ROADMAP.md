@@ -1704,6 +1704,10 @@ Keeping it running:
       library and the Mac theirs a year (`tools/backup-library.sh expire`, which each new entry runs); the privacy page, the
       FAQ and Delete my account promise "within a year" with no archive left out. The Drive's rotation no longer counts named
       copies among the 30 nightly ones (they pushed nightly copies out, and a name sorted first would have gone at once)
+- [x] **A Lord's sure piece goes where it helps most** (decision 13, the owner's yes, 25 November 2026; DESIGN §3.32): a
+      Lord's due and the bosses' due go to the slot where a piece of the place adds the most stages at the wall (deep, the
+      weapon) instead of the one that lags furthest by score: +15 stages at 300 simulated hours alone, +5 with the rest of
+      Landing 2, the fastest honest climb at about half the growth check's limit
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
 A rule to settle (the owner's call):

@@ -81,9 +81,10 @@ export const BALANCE = {
         // Where a sure piece goes (a Lord's due, the bosses' due: systems/inventory.js dueSlot). 0: the weapon or armour
         // that lags furthest by score, as since October 2026. 1: the one where a piece of the place would add the most
         // stages at the hero's wall (systems/worth.js): deep, the weapon, where the lagging armour's mythic was worth
-        // 0.4-3.7 stages and a mythic weapon 15-29 (research loop 047). A switch for the measurement (tools/simulate.mjs
-        // --set=BALANCE.rewards.dueByWorth:1), off until the owner decides: it moves balance.
-        dueByWorth: 0,
+        // 0.4-3.7 stages and a mythic weapon 15-29 (research loop 047). On by the owner's decision (Landing 2, 25 November
+        // 2026), measured at 300 simulated hours: +15 stages alone, +5 with the rest of Landing 2, the fastest honest
+        // climb at about half the growth check's limit; 0 is the old rule (tools/simulate.mjs --set=BALANCE.rewards.dueByWorth:0).
+        dueByWorth: 1,
         // What the bag calls an upgrade, keeps and lets go when full (systems/inventory.js): 1, what a piece adds at the
         // hero's wall (systems/worth.js, the research loop's P-075); 0, by score, as before it. A switch for the measurement
         // (tools/simulate.mjs --set=BALANCE.rewards.keepByWorth:0): no number in the fight moves, but a different piece

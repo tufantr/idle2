@@ -2165,8 +2165,8 @@ bonuses whose worth doesn't fade as the hero grows.
 - **Lords** (`LORDS` in `src/data/zones.js`, `lordsDue` in `src/systems/combat.js`): from stage 200 the boss of every
   100th stage is its stratum's Lord, crowned on the stage path and named on its banner. Its first defeat ever leaves a
   sure piece from its depth for the weapon or armour slot that lags furthest behind (`laggingSlot`, through `dueSlot`; an
-  earring was a poor due in the first try; with the switch `BALANCE.rewards.dueByWorth`, off until the owner decides on the
-  coordinator's measurement, the due and the bosses' due go instead where a piece of the place adds the most stages at the
+  earring was a poor due in the first try; with `BALANCE.rewards.dueByWorth`, on since Landing 2 by the owner's decision
+  on the measurement, the due and the bosses' due go instead where a piece of the place adds the most stages at the
   wall by §3.31's measure: deep, the weapon, where the lagging armour's mythic was worth 0.4–3.7 stages and a mythic weapon
   15–29, research loop 047): legendary, from stage 500 Mythic (Primal one time in 20
   from 1,000), with its card. After that it is a boss like the others (`combat.lordsBeaten`; a save from before counts

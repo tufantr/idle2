@@ -369,10 +369,10 @@ test('with the switch BALANCE.rewards.dueByWorth a sure piece goes where it adds
     game.recompute();
     const lag = laggingSlot(s, zone);
     assert.equal(lag.type, 'Legs', 'by score the greaves lag');
-    assert.equal(BALANCE.rewards.dueByWorth, 0, 'off unless measured');
-    assert.deepEqual(dueSlot(s, zone, [], { rarity: 'mythic', judge: judgeOf(game) }), lag, 'off: the laggard, as before');
-    BALANCE.rewards.dueByWorth = 1;
-    try {
+    assert.equal(BALANCE.rewards.dueByWorth, 1, "on: the owner's decision (Landing 2, 25 November 2026)");
+    BALANCE.rewards.dueByWorth = 0;
+    try { assert.deepEqual(dueSlot(s, zone, [], { rarity: 'mythic', judge: judgeOf(game) }), lag, 'off: the laggard, as before'); } finally { BALANCE.rewards.dueByWorth = 1; }
+    {
         const due = dueSlot(s, zone, [], { rarity: 'mythic', judge: judgeOf(game) });
         assert.equal(due.type, 'Weapon', 'on: the weapon');
         assert.equal(due.ratio, lag.ratio, 'the pity count\'s gate still reads the laggard');
@@ -385,7 +385,5 @@ test('with the switch BALANCE.rewards.dueByWorth a sure piece goes where it adds
         onEnemyDeath(game);
         const lord = game.drainEvents().find(e => e.type === 'itemDropped' && e.lord);
         assert.equal(lord.item.type, 'Weapon');
-    } finally {
-        BALANCE.rewards.dueByWorth = 0;
     }
 });
