@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 import { Game } from '../src/game.js';
 import { fmt, seenWords } from '../src/ui/format.js';
-import { renderCombat, renderShop, renderInventory, renderIntroModal, renderSkill, renderSmithing, renderWelcomeBack, renderSettings, renderItemDetail, renderPrestigeModal, renderClan, renderAuthModal } from '../src/ui/render.js';
+import { renderCombat, renderShop, renderInventory, renderIntroModal, renderSkill, renderSmithing, renderWelcomeBack, renderSettings, renderItemDetail, renderPrestigeModal, renderClan, renderAuthModal, renderHeader } from '../src/ui/render.js';
 import { renderAboutCard, WIKI_PAGES, FEATURES } from '../src/ui/features.js';
 import { DISCORD_INVITE, WIKI_URL, CONTACT_EMAIL, clanReportHref, CLAN_BOSS, CLAN_FIGHT_MS, clanBossHealth, BOARD_WEEK_MIN, boardOpensOn } from '../src/data/social.js';
 import { strikeWorth, clanAttackFromSave, clanGuardDown } from '../src/core/power.js';
@@ -231,6 +231,23 @@ test('attack speed at its cap: a quiet mark on the hero\'s swing, and on a piece
     assert.match(renderItemDetail(game, 902), /class="cap-mark"/, 'the gloves\' too');
     // a pair in the bag is judged in place of the pair worn: +115% without them, so theirs adds nothing either
     assert.match(renderItemDetail(game, 904), /class="cap-mark"/);
+});
+
+test("the Stars' tip gives the Stars' own figure, as their chip does, then the whole with the other token bonuses (a player's report, 20 November 2026)", () => {
+    const game = new Game(null, T0);
+    const s = game.state;
+    s.seen = { ...(s.seen || {}), stars: true };
+    s.ascension.stars = 696;   // ×175 (data/ascension.js STAR_TOKEN_GAIN)
+    game.recompute();
+    const chip = () => renderHeader(game, { tab: 'combat', fresh: new Set() }, null).match(/<div class="chip stars"[^>]*>.*?<\/div>/s)?.[0] || '';
+    assert.match(chip(), literal('title="Stars, from Ascensions: ×175.0 tokens from every prestige"'), 'Stars alone: their figure, no more');
+    assert.match(chip(), /<i>×175\.0<\/i>/);
+    s.achievements.ascendant = true;   // +10% tokens
+    s.achievements.eternity = true;    // +10%
+    game.recompute();
+    assert.ok(Math.abs(game.derived.tokenMult - 210) < 1e-6, `${game.derived.tokenMult}`);
+    assert.match(chip(), literal('title="Stars, from Ascensions: ×175.0 tokens from every prestige; ×210.0 in all with your other token bonuses (+20%)"'));
+    assert.match(chip(), /<i>×175\.0<\/i>/, "the chip keeps the Stars' own");
 });
 
 test("crit chance, dodge and lifesteal at their caps: the same quiet mark on the hero's figures and on gear that adds nothing (a player's ask, 19 November 2026)", () => {

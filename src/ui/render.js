@@ -270,11 +270,16 @@ export function renderHeader(game, ui, cloud) {
     const state = game.state;
     const d = game.derived;
     const action = resolveAction(state);
+    // Stars multiply every prestige's tokens, and medals and gear add their share on top (core/modifiers.js tokenMult): the
+    // tip gives the Stars' own figure, as the chip does, then the whole (a player read the whole as the Stars', 20 November 2026)
+    const starMult = starGain(d.stars);
+    const otherTokens = d.tokenMult / starMult - 1;
+    const starsTip = `Stars, from Ascensions: ×${fixed(starMult, 1)} tokens from every prestige${otherTokens > 0.0005 ? `; ×${fixed(d.tokenMult, 1)} in all with your other token bonuses (+${pct(otherTokens)})` : ''}`;
     const chips = [
         `<div class="chip gold" title="Gold: earned in combat, spent at the camp and the shop (a prestige starts it over)"><span>Gold</span><b id="hdr-gold"></b></div>`, // painted every frame by main.js (it rolls up)
         seen(state, 'essence') ? `<div class="chip essence" title="Monster essence: upgrades and reforges equipment"><span>Essence</span><b>${fmt(state.resources.essence)}</b></div>` : '',
         seen(state, 'tokens') ? `<div class="chip tokens" title="Prestige tokens: permanent +${BASE.tokenAtk * 100}% ATK/DEF each${d.records.count ? `, ×${fixed(d.records.mult)} from ${d.records.count} record${d.records.count === 1 ? '' : 's'} (every ${BASE.recordStages} stages of your best, every ${BASE.recordSkillLevels} skill levels, each dungeon unique found${d.records.seals ? ', each dungeon Seal' : ''}${d.records.trials ? ' and each Trial tier' : ''})` : ''}"><span>Tokens</span><b>${fmt(state.prestige.tokens)}</b><i>+${fmt(d.tokenPowerPct)}%</i></div>` : '',
-        seen(state, 'stars') ? `<div class="chip stars" title="Stars, from Ascensions: every prestige pays ×${fixed(d.tokenMult)} tokens"><span>Stars</span><b>${fmt(d.stars)}</b><i>×${fixed(starGain(d.stars), 1)}</i></div>` : '',
+        seen(state, 'stars') ? `<div class="chip stars" title="${starsTip}"><span>Stars</span><b>${fmt(d.stars)}</b><i>×${fixed(starMult, 1)}</i></div>` : '',
         seen(state, 'skill_points') ? `<button class="chip sp" onclick="FI.openPerks()" title="Skill points: tap to spend them on perks" aria-label="${state.prestige.skillPoints} skill point${state.prestige.skillPoints === 1 ? '' : 's'}: open the perks"><span>SP</span><b>${state.prestige.skillPoints}</b></button>` : '',
         // the War Tree's points (data/talents.js): one for each combat level past 99
         seen(state, 'talents') ? `<button class="chip tp" onclick="FI.openTalents()" title="Talent points: one for each combat level past 99; tap for the War Tree" aria-label="${talentPoints(state)} talent point${talentPoints(state) === 1 ? '' : 's'}: open the War Tree"><span>Talents</span><b>${talentPoints(state)}</b></button>` : ''

@@ -1690,6 +1690,9 @@ Keeping it running:
 - [x] **Crit, dodge and lifesteal marked at their caps** (a player's ask, 19 November 2026; DESIGN §4): the Inventory marks
       the hero's crit chance, dodge and lifesteal "cap" once they reach 75%, 60% and 30%, as it marks attack speed, its tip
       saying what his come to; and a piece whose crit chance, dodge or lifesteal adds nothing past the cap gets the mark too
+- [x] **The Stars' tip matches their chip** (a player's report, 20 November 2026): the chip showed the Stars' ×175.0 and its
+      tip ×210.00, every token bonus together, as if all of it were the Stars'; the tip now gives the Stars' figure, then
+      the whole with the other token bonuses (+20% there, from medals)
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
 A rule to settle (the owner's call):
