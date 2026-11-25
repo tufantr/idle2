@@ -1687,6 +1687,9 @@ Keeping it running:
       Reference menu, and a line each where it matters: what the email is for, under the sign-up's field, and who reads a clan's
       words, above Create clan. Both say what the server really keeps, for how long and what deleting an account does
 - [x] **An hourly look at the live game** (19 November 2026): `deploy/vps/probe.sh` loads the page, asks the API and sends an upload as big as a save through nginx, reads nginx's log, and mails the owner when one fails, after a test of nginx's settings broke every cloud save for eight hours unnoticed
+- [x] **Crit, dodge and lifesteal marked at their caps** (a player's ask, 19 November 2026; DESIGN §4): the Inventory marks
+      the hero's crit chance, dodge and lifesteal "cap" once they reach 75%, 60% and 30%, as it marks attack speed, its tip
+      saying what his come to; and a piece whose crit chance, dodge or lifesteal adds nothing past the cap gets the mark too
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
 A rule to settle (the owner's call):

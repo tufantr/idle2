@@ -2456,7 +2456,9 @@ Rules:
    (`derived.attackSpeedBonus`): from the cap on, the Inventory marks the hero's swing "cap", and a piece's speed
    bonus that adds nothing (the hero at the cap without it) gets the same mark, the rule in its tip. Focus's speed is
    left out of it: counted last, its part past the cap becomes damage (§3.15), so the marks say what more speed does,
-   focused or not.
+   focused or not. Crit chance, dodge and lifesteal are kept before their caps too (`derived.uncapped`), and get the
+   same two marks: on the hero's figure from its cap on, and on a piece whose bonus adds nothing (a player's ask,
+   November 2026).
 4. **Derived values are never saved** — they are recomputed from state, so a balance change applies
    to existing saves on the next load.
 

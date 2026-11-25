@@ -233,6 +233,37 @@ test('attack speed at its cap: a quiet mark on the hero\'s swing, and on a piece
     assert.match(renderItemDetail(game, 904), /class="cap-mark"/);
 });
 
+test("crit chance, dodge and lifesteal at their caps: the same quiet mark on the hero's figures and on gear that adds nothing (a player's ask, 19 November 2026)", () => {
+    const game = new Game(null, T0);
+    const s = game.state;
+    const piece = (type, id, affixes) => Object.assign(generateEquipment({ type, tier: 1, power: GEAR_TIERS[0].power, materialName: GEAR_TIERS[0].name, rarity: RARITIES[0], source: 'drop' }, id), { affixes });
+    const crit = value => ({ stat: 'critChance', name: 'Crit Chance', value });
+    const dodge = value => ({ stat: 'dodge', name: 'Dodge', value });
+    const lifesteal = value => ({ stat: 'lifesteal', name: 'Lifesteal', value });
+    s.inventory.push(piece('Weapon', 911, [crit(0.7)]), piece('Gloves', 912, [crit(0.15), dodge(0.35)]), piece('Boots', 913, [dodge(0.35), lifesteal(0.35)]));
+    assert.doesNotMatch(renderInventory(game, {}), /cap-mark/, 'nothing worn: no mark');
+    for (const id of [911, 912, 913]) game.equipItem(id);
+    const d = game.derived;
+    assert.ok(Math.abs(d.uncapped.critChance - 0.9) < 1e-9 && d.critChance === BASE.caps.critChance, `crit ${d.uncapped.critChance}, counted ${d.critChance}`);
+    assert.ok(Math.abs(d.uncapped.dodge - 0.7) < 1e-9 && d.dodge === BASE.caps.dodge, `dodge ${d.uncapped.dodge}`);
+    assert.ok(Math.abs(d.uncapped.lifesteal - 0.35) < 1e-9 && d.lifesteal === BASE.caps.lifesteal, `lifesteal ${d.uncapped.lifesteal}`);
+    const inventory = renderInventory(game, {});
+    assert.match(inventory, literal('crit<i class="cap-mark" data-tip-title="At the cap" data-tip="Crit chance stops at 75%, and yours comes to 90%: more adds nothing."'));
+    assert.match(inventory, literal('data-tip="Dodge stops at 60%, and yours comes to 70%: more adds nothing."'));
+    assert.match(inventory, literal('data-tip="Lifesteal stops at 30%, and yours comes to 35%: more adds nothing."'));
+    assert.doesNotMatch(inventory, /Attack speed stops/, 'attack speed is under its cap');
+    // without the weapon's 70% he has 20%: it counts; without the gloves' 15% he has 75%, the cap: theirs adds nothing
+    assert.doesNotMatch(renderItemDetail(game, 911), /cap-mark/);
+    const gloves = renderItemDetail(game, 912);
+    assert.match(gloves, /<li>\+15\.0% Crit Chance<i class="cap-mark"/);
+    assert.match(gloves, literal('data-tip="Without this piece&#39;s crit chance, yours is already at the cap of 75%: it adds nothing."'));
+    assert.match(gloves, /<li>\+35\.0% Dodge<\/li>/, 'without the gloves he has 35% dodge: theirs counts');
+    assert.doesNotMatch(renderItemDetail(game, 913), /cap-mark/, 'the boots: without them 35% dodge and no lifesteal');
+    // a pair in the bag is judged in place of the pair worn: 75% without them, so its crit adds nothing either
+    s.inventory.push(piece('Gloves', 914, [crit(0.1)]));
+    assert.match(renderItemDetail(game, 914), /<li>\+10\.0% Crit Chance<i class="cap-mark"/);
+});
+
 test("a clan's owner has a dialog for its words, filled with them; a member has none (P-113)", () => {
     const view = isOwner => renderClan(new Game(null, T0), { social: { loaded: true, clan: { id: 7, name: 'Wolves', tag: 'WLF', isOwner }, members: [] } }, { loggedIn: true });
     assert.match(view(true), /onclick="FI\.openClanWords\(\)"/);

@@ -382,6 +382,9 @@ export function deriveStats(state, mods = collectModifiers(state)) {
         focusDamage,                           // ... and the damage its speed past the cap adds instead (attack ×(1 + this))
         dodge: Math.min(BASE.caps.dodge, mods.dodge),
         lifesteal: Math.min(BASE.caps.lifesteal, mods.lifesteal),
+        // crit chance, dodge and lifesteal before their caps: from a cap on, more adds nothing (the hero's panel and his gear
+        // say so, as attackSpeedBonus lets them say it for attack speed)
+        uncapped: { critChance: BASE.baseCritChance + mods.critChance, dodge: mods.dodge, lifesteal: mods.lifesteal },
         goldMult: 1 + mods.goldMult,
         dropMult: 1 + mods.dropMult,
         skillXpMult: brew.xp,   // a skill potion's: skill XP only (systems/skilling.js)
