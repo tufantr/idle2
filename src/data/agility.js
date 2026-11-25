@@ -72,7 +72,7 @@ export const AGILITY_SLOTS = [
         obstacles: [
             { id: 'sky_bridge',    name: 'Sky Bridge',    icon: '🌉', interval: 5500, xp: 200, desc: '+5% ATK and DEF',       mods: { atkMult: 0.05, defMult: 0.05 } },
             { id: 'lava_crossing', name: 'Lava Crossing', icon: '🌋', interval: 5500, xp: 200, desc: '+10% max HP',           mods: { hpMult: 0.10 } },
-            { id: 'cloud_walk',    name: 'Cloud Walk',    icon: '☁️', interval: 5500, xp: 200, desc: '+5% speed in every skill', mods: { skillSpeed: ALL_SKILLS(0.05) } }
+            { id: 'cloud_walk',    name: 'Cloud Walk',    icon: '☁️', interval: 5500, xp: 200, desc: '+5% speed in every skill but the fight', mods: { skillSpeed: ALL_SKILLS(0.05) } }
         ]
     }
 ];

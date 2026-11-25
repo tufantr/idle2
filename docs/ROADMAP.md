@@ -1693,6 +1693,8 @@ Keeping it running:
 - [x] **The Stars' tip matches their chip** (a player's report, 20 November 2026): the chip showed the Stars' ×175.0 and its
       tip ×210.00, every token bonus together, as if all of it were the Stars'; the tip now gives the Stars' figure, then
       the whole with the other token bonuses (+20% there, from medals)
+- [x] **Cloud Walk says it leaves the fight out** (a player's report, 19 November 2026): "+5% speed in every skill but the
+      fight", since its speed is the work skills'; the fight's speed is Waterfall's
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
 A rule to settle (the owner's call):

@@ -288,6 +288,13 @@ test('farming: plots keep growing while the game is closed, and the hoe speeds t
 
 // ---------- agility ----------
 
+test("agility: an obstacle's words say what it speeds; Cloud Walk's every skill leaves the fight out (a player's report, 19 November 2026)", () => {
+    const cloud = obstacleById('cloud_walk');
+    assert.ok(!('attackSpeed' in cloud.mods), 'skill speed only');
+    assert.match(cloud.desc, /every skill but the fight/);
+    assert.ok(obstacleById('waterfall').mods.attackSpeed > 0, "the fight's speed is Waterfall's");
+});
+
 test('agility: build with gold and materials, permanent bonuses, run the course for XP', () => {
     const game = newGame({ agility: 10 });
     const first = AGILITY_SLOTS[0].obstacles[0];
