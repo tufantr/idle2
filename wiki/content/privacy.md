@@ -22,7 +22,7 @@ This page says what Fantasy Idle keeps about you, and why. The short version com
 - Sign-in counters and unused email codes: a day or two.
 - Clan fights and the boards' weekly numbers: about two weeks.
 - Hall gifts: while the clan stands.
-- Backups of all of it: 14 days on our server, and up to a year as encrypted copies on our Google Drive. A few encrypted copies we keep as an archive, with no end date yet.
+- Backups of all of it: 14 days on our server, and up to a year as encrypted copies on our Google Drive and our own computer.
 
 ### Who helps us run the game
 
@@ -80,7 +80,7 @@ The game doesn't ask your age, and our server doesn't record your country or whe
 
 ### Kept outside the database
 
-- **Backups.** Every night at 03:30 UTC a copy of the whole database is made on the same server, readable only by the database's own system account, and kept for 14 days. An encrypted copy then goes to our Google Drive, which keeps the last 30 nights and the first copy of each month for a year. We also keep backups of the whole project on the same Drive, with encrypted copies of the database in them, and an encrypted copy of the database on our own computer. Those have no end date yet.
+- **Backups.** Every night at 03:30 UTC a copy of the whole database is made on the same server, readable only by the database's own system account, and kept for 14 days. An encrypted copy then goes to our Google Drive, which keeps the last 30 nights and the first copy of each month for a year. We also keep backups of the whole project on the same Drive, with encrypted copies of the database in them, and an encrypted copy of the database on our own computer. Each of those database copies is deleted a year after it was made.
 - **A test copy.** To try changes before they reach you, we run a private copy of the site on the same server, behind a private link, with a copy of the database from a night's backup. It sends no mail, and it is replaced when we refresh it.
 - **The web server's log.** Each visit to the game or this wiki is logged with your internet address, the time, the page and your browser's name. The log is cleared after about two weeks.
 - **The game server's own log** holds error messages and each night's cleanup counts, not a record of each visit. It is kept for 30 days.
@@ -123,7 +123,7 @@ A program on our server checks the numbers in every save. If a save holds number
 - You can ask us for a copy of your data, to correct it, to delete it, to limit how we use it or to object to it (to the check on saves, too), and for your save as a file. Ask us on the Discord, as a direct message to the server's owner, and we answer within a month.
 - **Delete my account** is in Settings, and asks for your password. It deletes, at once and for good: your username, email, password and game; the numbers worked out from your save, your flags and your place on the review list; your place in your clan and on the boards; your clan attacks, Endless Hydra fights and hall gifts; your codes, rewards, weekly copies and sign-in counters by name; and our team's notes about your username. This browser forgets the account and its copy of the game, and your other devices are signed out the next time they reach us. Your username and email can then be used for a new account.
 - **What stays with your clan,** with no name on it: the hall's work, the boss's lost health, and your deepest fight at the Endless Hydra this week or last (not if your account was flagged). If you lead the clan it passes to the member who has been in it longest and played this past week, or else to the longest-serving; if you were its last member it closes. The clan's place in each week's ranking keeps its own name and tag.
-- **Backups already made don't change.** Your account leaves them as they expire: after 14 days on our server, 30 days in the nightly copies on Google Drive, and up to a year in the monthly ones. The archive copies have no end date yet, and the test copy keeps it until we next refresh it.
+- **Backups already made don't change.** Your account leaves them as they expire: after 14 days on our server, 30 days in the nightly copies on Google Drive, and within a year in the monthly ones and our project's backups. The test copy keeps it until we next refresh it.
 - **Hard reset,** also in Settings, starts your game over (on our server too) but keeps your account.
 - You can complain to a data protection authority: in the UK the Information Commissioner's Office, in the EU the authority of your country, in Turkey the Personal Data Protection Authority (KVKK). We'd like the chance to put things right first.
 

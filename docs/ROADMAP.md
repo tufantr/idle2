@@ -1699,6 +1699,11 @@ Keeping it running:
       fight", since its speed is the work skills'; the fight's speed is Waterfall's
 - [x] **The clan fight's "?" names the War Tree** (a player's question, 19 November 2026): the Clan card and the wiki's
       Clans page say its stats count in the clan fight and its rules stay out, Patient Hunter's seconds among them
+- [x] **Every database copy goes within a year** (the owner's answer, 25 November 2026): the server keeps each dump 14 days,
+      the Drive its nightly copies 30 days and its monthly ones and a deploy's named copies a year, and the project's backup
+      library and the Mac theirs a year (`tools/backup-library.sh expire`, which each new entry runs); the privacy page, the
+      FAQ and Delete my account promise "within a year" with no archive left out. The Drive's rotation no longer counts named
+      copies among the 30 nightly ones (they pushed nightly copies out, and a name sorted first would have gone at once)
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
 A rule to settle (the owner's call):

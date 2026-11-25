@@ -5,7 +5,10 @@
 #   tools/backup-library.sh make             # builds a new entry, proves it locally, copies it to the Drive folder
 #   tools/backup-library.sh uploaded <name>  # exits 0 once every file of the entry has reached Google
 #   tools/backup-library.sh prove <name>     # drops the Mac's copies, downloads the entry from Google, checks every file
+#   tools/backup-library.sh expire           # deletes every database copy a year old: in the library and on the Mac (make runs it)
 #
+# The owner's rule (25 November 2026): a database copy is kept a year, then deleted; each folder keeps its code, art and
+# notes for good. FI_MAC_DUMPS stands in for ~/fantasyidle-backups (a test's own folder).
 # Settings, from the environment: FI_WORK (where to build; a new temp folder if unset), FI_SCRATCH (working files to
 # include), FI_EXTRA (a folder of files to include as report-doc/). Tracked files come from git's history, never from
 # the working tree, so nothing waits on iCloud for them.
@@ -18,7 +21,7 @@ DRIVE=${FI_DRIVE:-$HOME/Library/CloudStorage/CloudMounter-googledrive}
 LIB="$DRIVE/Fantasy Idle backup"
 CONF=$HOME/.config/fantasyidle
 KEY=$CONF/backup-key.txt
-MAC_DUMPS=$HOME/fantasyidle-backups
+MAC_DUMPS=${FI_MAC_DUMPS:-$HOME/fantasyidle-backups}
 NOTES=$HOME/.claude/projects/-Users-tufanakarirmak-Documents-idle2/memory
 DUMPS="$DRIVE/fantasyidle-backups"
 KEY_NAME=fantasyidle-backup-key.txt
@@ -49,9 +52,38 @@ scan_secrets() {   # nothing secret may ride along in what is packed
     [ $bad = 0 ]
 }
 
+expire() {   # a database copy a year old goes: from each library folder that old (its other files stay), and from the Mac
+    local cutoff entry name f tmp n=0
+    cutoff=$(date -u -v-365d +%Y-%m-%d 2>/dev/null || date -u -d '365 days ago' +%Y-%m-%d)   # (the Mac's date, or GNU's)
+    for entry in "$LIB"/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]*; do
+        [ -d "$entry" ] || continue
+        name=$(basename "$entry")
+        [[ "${name:0:10}" < "$cutoff" ]] || continue
+        [ -e "$entry/EXPIRED.txt" ] && continue   # (done before)
+        [ -e "$entry/database-copies-from-drive.tar" ] || [ -e "$entry/fantasyidle-backups-from-mac.tar" ] || continue
+        rm -f "$entry/database-copies-from-drive.tar"
+        if [ -e "$entry/fantasyidle-backups-from-mac.tar" ]; then   # its pictures and pages stay; its database dumps go
+            tmp=$(mktemp -d)
+            if tar -C "$tmp" -xf "$entry/fantasyidle-backups-from-mac.tar" && find "$tmp" -type f \( -name '*.dump' -o -name '*.dump.age' \) -delete \
+                && (cd "$tmp" && tar -cf "$entry/fantasyidle-backups-from-mac.tar.new" --exclude .DS_Store -- *) \
+                && mv "$entry/fantasyidle-backups-from-mac.tar.new" "$entry/fantasyidle-backups-from-mac.tar"; then rm -rf "$tmp"
+            else rm -rf "$tmp"; die "$name: could not take the database dumps out of the Mac's copies"; fi
+        fi
+        echo "Its database copies were deleted on $(date -u +%Y-%m-%d), a year after this folder was made (the owner's rule of 25 November 2026). The rest is as it was." > "$entry/EXPIRED.txt"
+        (cd "$entry" && find . -type f ! -name SHA256SUMS.txt ! -name .DS_Store | sed 's|^\./||' | sort | while IFS= read -r f; do shasum -a 256 "$f"; done > SHA256SUMS.txt) || die "$name: checksums failed"
+        say "$name: its database copies deleted (a year old)"; n=$((n + 1))
+    done
+    if [ -d "$MAC_DUMPS" ]; then
+        while IFS= read -r -d '' f; do rm -f "$f"; say "the Mac's ${f#"$MAC_DUMPS"/} deleted (a year old)"; n=$((n + 1)); done \
+            < <(find "$MAC_DUMPS" -type f \( -name '*.dump' -o -name '*.dump.age' \) -mtime +365 -print0)
+    fi
+    say "expired: $n"
+}
+
 make_entry() {
     [ -d "$DRIVE" ] || die "CloudMounter's Google Drive is not mounted"
     mkdir -p "$LIB" || die "cannot make the library folder"
+    expire
     local stamp name n=2 base out head patch
     stamp=$(date +%F); name=$stamp
     while [ -e "$LIB/$name" ]; do name="$stamp-$n"; n=$((n + 1)); done
@@ -101,7 +133,8 @@ make_entry() {
     cat > "$out/README.txt" <<EOF
 Fantasy Idle: one full backup of the project, made $(date '+%-d %B %Y, %H:%M')
 
-This folder is one entry of the library. It is never changed or replaced; a later backup is a new folder beside it.
+This folder is one entry of the library. It is never changed or replaced; a later backup is a new folder beside it. Its
+database copies (the two tars below) are deleted a year after it was made, and EXPIRED.txt then says when; the rest stays.
 
 WHAT IS HERE
   idle2-git-all-branches.bundle       The whole git history: every branch and tag, the patch's build branches and the
@@ -191,5 +224,6 @@ case "${1:-}" in
     make) make_entry ;;
     uploaded) uploaded "$2" ;;
     prove) prove "$2" ;;
+    expire) [ -d "$LIB" ] || die "no library at $LIB"; expire ;;
     *) sed -n 2,9p "$0"; exit 2 ;;
 esac
