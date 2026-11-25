@@ -1333,7 +1333,7 @@ test("the team's tool clears and renames a clan, its kept rankings too, with a l
     const run = async (...argv) => {
         const lines = [];
         const sent = [];
-        const code = await team(argv, { store: data, send: async m => { sent.push(m); }, now: clock, print: l => lines.push(l) });
+        const code = await team(argv, { store: data, send: async m => { sent.push(m); }, now: clock, print: l => lines.push(l), contact: 'team@example.test' });
         return { code, out: lines.join('\n'), sent };
     };
     const owner = await register('takedown_owner');
@@ -1441,13 +1441,26 @@ test("the team's tool can leave a copy of what it clears out of its log: what mu
     assert.match(lines.at(-1), /kept no copy/);
 });
 
+test("with no address for a reply (the owner's \"not now\", 25 November 2026), the team's tool makes the change and mails nobody", async () => {
+    const { team } = require('../api/team.js');
+    const data = memory || require('../api/store.js');
+    const owner = await register('quiet_owner');
+    const { clanId } = await (await post('/clans', { name: 'Quiet Words', tag: 'QWT', description: 'Something rude', lookingFor: 'More rudeness' }, owner)).json();
+    const lines = [], sent = [];
+    const code = await team(['clear', String(clanId), '--reason', 'it was rude'], { store: data, send: async m => { sent.push(m); }, now: clock, print: l => lines.push(l) });
+    assert.equal(code, 0, lines.join('\n'));
+    assert.equal(sent.length, 0, 'nobody is mailed');
+    assert.match(lines.join('\n'), /no mail: the game has no address for a reply yet/);
+    assert.equal((await data.teamClan(clanId, null)).description, '', 'the change is made');
+});
+
 test("the team's tool changes a player's name and closes an account, with a log and a word to them", async () => {
     const { team } = require('../api/team.js');
     const data = memory || require('../api/store.js');
     const run = async (...argv) => {
         const lines = [];
         const sent = [];
-        const code = await team(argv, { store: data, send: async m => { sent.push(m); }, now: clock, print: l => lines.push(l) });
+        const code = await team(argv, { store: data, send: async m => { sent.push(m); }, now: clock, print: l => lines.push(l), contact: 'team@example.test' });
         return { code, out: lines.join('\n'), sent };
     };
     const rude = await register('rude_handle');

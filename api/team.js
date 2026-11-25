@@ -42,17 +42,20 @@ function parseArgs(argv) {
 }
 
 /** Run one command. `store` the data layer, `send` the mailer, `print` where its lines go. Returns the exit code. */
-async function team(argv, { store, send, now = Date.now(), print = console.log }) {
+async function team(argv, { store, send, now = Date.now(), print = console.log, contact }) {
     const { args: [command, target], options } = parseArgs(argv);
-    const { clanWordsOk } = await import('../src/data/social.js');
+    const { clanWordsOk, CONTACT_EMAIL } = await import('../src/data/social.js');
+    const replyTo = contact ?? CONTACT_EMAIL;   // (a test gives its own; the game's is empty for now)
     const fail = text => { print(text); return 1; };
     const reason = String(options.reason || '').trim();
 
     const findClan = ref => (/^\d{1,9}$/.test(String(ref)) ? store.teamClan(Number(ref), null) : store.teamClan(null, String(ref)));
 
-    /** The word to the one concerned, unless asked not to, or there is no address. */
+    /** The word to the one concerned, unless asked not to, or there is no address: theirs, or the game's own for a reply (the
+     * notice asks them to reply; with none, the owner's "not now" of 25 November 2026, nothing is sent). */
     async function tell(to, username, subject, what, again) {
         if (options.noMail) print('no mail, as asked');
+        else if (!replyTo) print('no mail: the game has no address for a reply yet (CONTACT_EMAIL)');
         else if (!to) print('no mail: nobody to tell');
         else {
             try {

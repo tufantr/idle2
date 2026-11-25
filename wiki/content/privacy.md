@@ -2,7 +2,7 @@
 path: /privacy
 keywords: privacy, privacy policy, privacy notice, personal data, data, your data, email, password, username, save, ip address, internet address, cookies, local storage, backups, logs, retention, delete account, delete my account, gdpr, kvkk, children, cloudflare, resend, racknerd, google, google drive
 ---
-This page says what Fantasy Idle keeps about you, and why. The short version comes first, and the full notice is below it. The game is run by the Fantasy Idle developer team ("we"): ask us anything about it at {{link(`mailto:${CONTACT_EMAIL}`, CONTACT_EMAIL)}}.
+This page says what Fantasy Idle keeps about you, and why. The short version comes first, and the full notice is below it. The game is run by the Fantasy Idle developer team ("we"): ask us anything about it on the game's {{`<a href="${esc(DISCORD_INVITE)}" rel="noopener">Discord</a>`}}, in its channels or as a direct message to the server's owner.
 
 ## In short
 
@@ -38,8 +38,8 @@ This page says what Fantasy Idle keeps about you, and why. The short version com
 
 ### What you can do
 
-- **See it:** email us, and we send you a copy.
-- **Change it:** set a new password with "Forgot your password?" when you sign in. To change your email or username, email us.
+- **See it:** ask us on the Discord, as a direct message to the server's owner, and we send you a copy.
+- **Change it:** set a new password with "Forgot your password?" when you sign in. To change your email or username, ask us on the Discord.
 - **Delete it:** **Settings → Delete my account**, with your password. It goes at once; copies in backups go only as those backups do ([[/privacy#your-rights|below]]). You can leave the leaderboards, or your clan, at any time.
 - **Complain:** tell us, or a data protection authority (below).
 
@@ -49,7 +49,7 @@ The same, in full: [[/privacy#who-we-are|who we are]] · [[/privacy#what-our-ser
 
 ### Who we are
 
-The Fantasy Idle developer team runs the game at fantasyidle.com and this wiki, and decides what is kept and why. Reach us at {{link(`mailto:${CONTACT_EMAIL}`, CONTACT_EMAIL)}}. We read and answer in English.
+The Fantasy Idle developer team runs the game at fantasyidle.com and this wiki, and decides what is kept and why. Reach us on the game's {{`<a href="${esc(DISCORD_INVITE)}" rel="noopener">Discord</a>`}}, in its channels or as a direct message to the server's owner. We read and answer in English.
 
 ### What our server keeps
 
@@ -120,7 +120,7 @@ A program on our server checks the numbers in every save. If a save holds number
 
 ### Your rights
 
-- You can ask us for a copy of your data, to correct it, to delete it, to limit how we use it or to object to it (to the check on saves, too), and for your save as a file. Email us, and we answer within a month.
+- You can ask us for a copy of your data, to correct it, to delete it, to limit how we use it or to object to it (to the check on saves, too), and for your save as a file. Ask us on the Discord, as a direct message to the server's owner, and we answer within a month.
 - **Delete my account** is in Settings, and asks for your password. It deletes, at once and for good: your username, email, password and game; the numbers worked out from your save, your flags and your place on the review list; your place in your clan and on the boards; your clan attacks, Endless Hydra fights and hall gifts; your codes, rewards, weekly copies and sign-in counters by name; and our team's notes about your username. This browser forgets the account and its copy of the game, and your other devices are signed out the next time they reach us. Your username and email can then be used for a new account.
 - **What stays with your clan,** with no name on it: the hall's work, the boss's lost health, and your deepest fight at the Endless Hydra this week or last (not if your account was flagged). If you lead the clan it passes to the member who has been in it longest and played this past week, or else to the longest-serving; if you were its last member it closes. The clan's place in each week's ranking keeps its own name and tag.
 - **Backups already made don't change.** Your account leaves them as they expire: after 14 days on our server, 30 days in the nightly copies on Google Drive, and up to a year in the monthly ones. The archive copies have no end date yet, and the test copy keeps it until we next refresh it.

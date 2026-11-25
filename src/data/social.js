@@ -6,13 +6,17 @@ import { ZONES } from './zones.js';
 export const DISCORD_INVITE = 'https://discord.gg/Pxa2bHYcDg';
 // The one address that reaches the team, for anyone, with an account or without (the research loop's P-110): shown in Settings
 // and on the wiki, behind each clan's Report link, and where a reply to the game's mail goes (api/mail.js). It is the owner's to
-// confirm (Cloudflare's Email Routing delivers it). This is its only place in the game: change it here. Empty hides it.
-export const CONTACT_EMAIL = 'contact@fantasyidle.com';
-/** A clan's Report link: a mail to the team naming the clan, with what a report needs (which clan, what is wrong, and that it is true). */
-export function clanReportHref({ id, name, tag }) {
+// confirm (Cloudflare's Email Routing delivers it). This is its only place in the game: change it here. Empty hides it, and then
+// the Report link opens the game's Discord: the owner's answer for now (25 November 2026: "they can report on discord for now,
+// until i make an email account"), so it is empty, and the wiki's pages point to the Discord.
+export const CONTACT_EMAIL = '';
+/** A clan's Report link: a mail to the team naming the clan, with what a report needs (which clan, what is wrong, and that it is
+ * true); with no address, the game's Discord, where the player says the same. */
+export function clanReportHref({ id, name, tag }, address = CONTACT_EMAIL) {
+    if (!address) return DISCORD_INVITE;
     const subject = `Report: clan ${name} [${tag}]`;
     const body = `Clan: ${name} [${tag}], number ${id}\n\nWhat is wrong:\n\n\nWhat I say here is true as far as I know.\n`;
-    return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    return `mailto:${address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 // The player wiki (wiki/, built from the game's own data; README "The server"): linked in Settings beside the Discord, and
 // at the foot of each "?" card that has a page of its own there (src/ui/features.js WIKI_PAGES).

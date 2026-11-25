@@ -6,9 +6,8 @@ Fantasy Idle is made and run by **the Fantasy Idle developer team**: "we" on thi
 
 ## How to reach us
 
-- **Email:** {{link(`mailto:${CONTACT_EMAIL}`, CONTACT_EMAIL)}}. We read and answer in English.
-- **Discord:** the game's {{`<a href="${esc(DISCORD_INVITE)}" rel="noopener">Discord server</a>`}}. Discord is a separate service with its own rules, and you don't need it to reach us.
-- You don't need an account to write to us.
+- **Discord:** the game's {{`<a href="${esc(DISCORD_INVITE)}" rel="noopener">Discord server</a>`}}. Discord is a separate service with its own rules. We read and answer in English.
+- You don't need a game account to write to us.
 
 ## Clan names and words
 
@@ -40,9 +39,9 @@ A clan's owner can change its description and "looking for" line at any time, un
 
 If a clan's name or words break these rules, tell us:
 
-1. Press **Report** on the clan's row in the Clan tab, which starts an email to us with the clan named, or email {{link(`mailto:${CONTACT_EMAIL}`, CONTACT_EMAIL)}} yourself. You can tell us on the Discord too, but email keeps it private.
+1. Press **Report** on the clan's row in the Clan tab, which opens the game's Discord, and tell us there. To keep it private, send it as a direct message to the server's owner.
 2. Say **which clan** (its name and tag), **what is wrong**, and that what you tell us is true as far as you know.
-3. You can report without an account, even if you don't play.
+3. You can report without a game account, even if you don't play.
 
 What happens next:
 
@@ -72,7 +71,7 @@ A flag doesn't stop you playing or saving, and Settings says until when it lasts
 - your fights at the Endless Hydra don't count in your clan's ranking (their card says "Flagged: not counted in the ranking");
 - you are left off the leaderboards, and out of your clan's measure of clan power.
 
-Think a flag is wrong? Email {{link(`mailto:${CONTACT_EMAIL}`, CONTACT_EMAIL)}} with your username and how you played. A person looks at your save, and if the flag was wrong, we clear it.
+Think a flag is wrong? Tell us on the Discord, as a direct message to the server's owner, with your username and how you played. A person looks at your save, and if the flag was wrong, we clear it.
 
 ## Your account
 

@@ -72,10 +72,15 @@ test('a crop\'s XP an hour on the Farming page is a plot\'s: the crop\'s XP × t
     }
 });
 
-test("the rules and privacy pages give the team's address from the game's one place, and no written page types it", () => {
-    for (const path of ['/rules', '/privacy', '/faq']) assert.ok(site.html.get(path).includes(`<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`), path);
+test("with no address yet, the rules, privacy and FAQ pages send the team's mail to the Discord, and no written page types an address", () => {
+    assert.equal(CONTACT_EMAIL, '', "the owner's \"not now\" (25 November 2026)");
+    for (const path of ['/rules', '/privacy', '/faq']) {
+        const page = site.html.get(path);
+        assert.doesNotMatch(page, /mailto:/, path);
+        assert.match(page, /direct message to the server's owner/, path);
+    }
     const typed = readdirSync(join(ROOT, 'wiki', 'content'), { recursive: true }).filter(f => f.endsWith('.md'))
-        .filter(f => readFileSync(join(ROOT, 'wiki', 'content', f), 'utf8').includes(CONTACT_EMAIL));
+        .filter(f => /contact@fantasyidle\.com|mailto:/.test(readFileSync(join(ROOT, 'wiki', 'content', f), 'utf8')));
     assert.deepEqual(typed, []);
 });
 

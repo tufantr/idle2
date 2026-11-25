@@ -144,22 +144,29 @@ test('back after more than the cap, the report says the hours away and the hours
     assert.doesNotMatch(short, /counted/);
 });
 
-test("one address reaches the team: in Settings, behind each clan's Report link, and nowhere else in the code (P-110)", () => {
-    assert.match(CONTACT_EMAIL, /^[^@\s]+@[^@\s]+\.[a-z]+$/);
-    const settings = renderSettings(new Game(null, T0), {}, null);
-    assert.ok(settings.includes(`<a href="mailto:${CONTACT_EMAIL}" target="_blank" rel="noopener">${CONTACT_EMAIL}</a>`), 'in Settings');
+test("no address for the team yet (the owner's \"not now\", 25 November 2026): Settings names none, and each clan's Report link opens the game's Discord (P-110)", () => {
+    assert.equal(CONTACT_EMAIL, '', "until the owner has one");
+    assert.doesNotMatch(renderSettings(new Game(null, T0), {}, null), /Or write to us|mailto:/, 'nothing in Settings');
     const clan = { id: 3, name: "Hawk's Rest", tag: 'HWK', members: 4 };
-    const url = new URL(clanReportHref(clan));
+    assert.equal(clanReportHref(clan), DISCORD_INVITE);
+    const list = renderClan(new Game(null, T0), { social: { loaded: true, clan: null, clans: [clan] } }, { loggedIn: true });
+    const link = /<a class="clan-report small" href="([^"]+)"[^>]*>Report<\/a>/.exec(list);
+    assert.ok(link, "on the clan's row");
+    assert.equal(link[1], DISCORD_INVITE);
+    assert.match(link[0], /title="Report this clan on the game's Discord: say its name and tag, and what is wrong\."/);
+    // no address is typed in the code: it comes back in data/social.js alone
+    const typed = dir => readdirSync(new URL(`../${dir}/`, import.meta.url), { recursive: true, withFileTypes: true }).filter(f => f.isFile() && /\.(m?js|cjs)$/.test(f.name) && !f.parentPath.includes('node_modules'))
+        .filter(f => /contact@fantasyidle\.com/.test(readFileSync(join(f.parentPath, f.name), 'utf8'))).map(f => f.name);
+    assert.deepEqual([...typed('src'), ...typed('api')], []);
+});
+
+test("once there is an address, each clan's Report link starts a mail to it naming the clan (P-110)", () => {
+    const CONTACT_EMAIL = 'team@example.test';
+    const clan = { id: 3, name: "Hawk's Rest", tag: 'HWK', members: 4 };
+    const url = new URL(clanReportHref(clan, CONTACT_EMAIL));
     assert.equal(url.protocol + url.pathname, `mailto:${CONTACT_EMAIL}`);
     assert.equal(url.searchParams.get('subject'), "Report: clan Hawk's Rest [HWK]");
     assert.match(url.searchParams.get('body'), /^Clan: Hawk's Rest \[HWK\], number 3\n\nWhat is wrong:[\s\S]*true as far as I know/);
-    const list = renderClan(new Game(null, T0), { social: { loaded: true, clan: null, clans: [clan] } }, { loggedIn: true });
-    const link = /<a class="clan-report small" href="([^"]+)"[^>]*>Report<\/a>/.exec(list);
-    assert.ok(link, 'on the clan\'s row');
-    assert.equal(link[1].replace(/&amp;/g, '&').replace(/&#39;/g, "'"), clanReportHref(clan), 'escaped for the page');
-    const inCode = dir => readdirSync(new URL(`../${dir}/`, import.meta.url), { recursive: true, withFileTypes: true }).filter(f => f.isFile() && /\.(m?js|cjs)$/.test(f.name) && !f.parentPath.includes('node_modules'))
-        .filter(f => readFileSync(join(f.parentPath, f.name), 'utf8').includes(CONTACT_EMAIL)).map(f => f.name);
-    assert.deepEqual([...inCode('src'), ...inCode('api')], ['social.js'], 'its one place');
 });
 
 test("the sign-up says what the email is for and the clan form who reads its words, each where it is given (R15's two lines)", () => {

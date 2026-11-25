@@ -35,11 +35,11 @@ In **Settings**, under Account, press **Delete my account** and enter your passw
 
 What you gave your [[/clans|clan]] stays with it: the hall's work, the boss's lost health, and your deepest fight at the Endless Hydra this week. If you lead the clan it passes to another member, and if you are its last member it closes.
 
-Forgot your password? Set a new one first, with **Forgot your password?** on the sign-in. Can't get in at all? Write to {{link(`mailto:${CONTACT_EMAIL}`, CONTACT_EMAIL)}} from the account's email address. A guest has no account: a guest's game is only in that browser, and clearing the site's data there removes it.
+Forgot your password? Set a new one first, with **Forgot your password?** on the sign-in. Can't get in at all? Tell us on the game's {{`<a href="${esc(DISCORD_INVITE)}" rel="noopener">Discord</a>`}}, as a direct message to the server's owner, with your username. A guest has no account: a guest's game is only in that browser, and clearing the site's data there removes it.
 
 ### How do I reach the team, or report a clan?
 
-Write to {{link(`mailto:${CONTACT_EMAIL}`, CONTACT_EMAIL)}}: you don't need an account, or the Discord. To report a clan's name or words, press **Report** on its row in the Clan tab, which starts that mail with the clan named; say what is wrong.
+On the game's {{`<a href="${esc(DISCORD_INVITE)}" rel="noopener">Discord</a>`}}: in its channels, or as a direct message to the server's owner. To report a clan's name or words, press **Report** on its row in the Clan tab, which opens the Discord; say the clan's name and tag and what is wrong.
 
 ### Settings says my account is flagged. What does that mean?
 

@@ -1627,7 +1627,9 @@ Keeping it running:
 - [x] **A clan's owner edits its words** (R14, P-113): an Edit words dialog on the Clan tab for the description and the
       "looking for" line; the name and tag stay
 - [x] **One address that reaches the team** (R14, P-110): shown in Settings and the wiki's FAQ, the Reply-To of the game's
-      mail, and a Report link on each clan's row that starts a mail naming the clan; the address is one setting
+      mail, and a Report link on each clan's row that starts a mail naming the clan; the address is one setting. For now there
+      is none (the owner's "not now", 25 November 2026): the Report link opens the game's Discord, the rules, privacy and FAQ
+      pages point there (a direct message to the server's owner keeps it private), and the team's tool mails nobody
 - [x] **The team's tool for clans** (R14, P-113): `fantasyidle-team` on the server lists every clan, clears or rewrites its
       words, renames it (the stored week's rankings too) and puts either back, each with a logged reason and a mail to its owner
 - [x] **Delete my account** (R19, P-070): in Settings, with the password; every row tied to the account goes in one statement,
