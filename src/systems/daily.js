@@ -3,7 +3,7 @@
 // materials, essence and a gem from that zone. Every seventh crate opened (counted, not consecutive
 // days) is a great crate: three times the gold, twice the rest, and a gem of the next tier besides.
 
-import { goldPerKillAtStage } from '../core/formulas.js';
+import { goldPerKillAtStage, BALANCE } from '../core/formulas.js';
 import { zoneForStage, GEM_DROP_TABLE } from '../data/zones.js';
 import { RESOURCES } from '../data/resources.js';
 import { rng } from '../core/rng.js';
@@ -49,7 +49,8 @@ export function claimDaily(game) {
 
     const stage = Math.max(1, state.combat.bestStage);
     const zone = zoneForStage(stage);
-    const gold = CRATE_GOLD_KILLS * goldPerKillAtStage(stage, game.derived.goldMult) * (great ? GREAT_CRATE_GOLD_MULT : 1);
+    const goldStage = BALANCE.rewards.lumpGoldAtRun ? Math.max(1, state.combat.maxStage) : stage;   // (the Shop fix's measurement)
+    const gold = CRATE_GOLD_KILLS * goldPerKillAtStage(goldStage, game.derived.goldMult) * (great ? GREAT_CRATE_GOLD_MULT : 1);
     const materials = {};
     for (let i = 0; i < CRATE_PICKS; i++) {
         const pick = rng.weighted(zone.loot);

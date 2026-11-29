@@ -459,3 +459,36 @@ test('the best piece in the bag that the hero can wear is offered for one-tap eq
     game.recompute();
     assert.equal(findUpgrade(s).item, runite, 'and is offered once he can');
 });
+
+test("the Shop fix's options, off by default: prices at the best stage, a pack's hourly stock, the Titan's and crate's gold at the run's stage", async () => {
+    const { BALANCE, goldPerKillAtStage } = await import('../src/core/formulas.js');
+    const { goldShopStock } = await import('../src/systems/inventory.js');
+    const T = 1_765_000_000_000;
+    const game = new Game(null, T);
+    const s = game.state;
+    s.combat.bestStage = 600; s.combat.maxStage = s.combat.stage = 60;   // just after a prestige
+    game.recompute();
+    const cache = GOLD_SHOP.find(e => e.id === 'buy_essence');
+    const atRun = goldShopPrice(game, cache);
+    assert.equal(atRun, Math.max(Math.ceil(cache.costKills * goldPerKillAtStage(60)), atRun), 'the run stage, the owner\'s rule');
+    assert.equal(goldShopStock(s, cache, T), Infinity, 'no stock by default');
+    const was = { ...BALANCE.shop };
+    try {
+        BALANCE.shop.priceAtBest = 1;
+        assert.ok(goldShopPrice(game, cache) > 1000 * atRun, 'priced at the best stage');
+        BALANCE.shop.priceAtBest = 0;
+        BALANCE.shop.stock = 10;
+        s.gold = 1e300;
+        assert.equal(goldShopStock(s, cache, game.now), 10, 'a full stock');
+        for (let i = 0; i < 10; i++) assert.equal(game.buyGoldShopItem('buy_essence'), true);
+        assert.equal(goldShopStock(s, cache, game.now), 0);
+        assert.equal(game.buyGoldShopItem('buy_essence'), false, 'sold out');
+        game.tick(game.now + 6 * 60_000);
+        assert.equal(goldShopStock(s, cache, game.now), 1, 'one back every six minutes');
+        game.tick(game.now + 60 * 60_000);
+        assert.equal(goldShopStock(s, cache, game.now), 10, 'full again within the hour, never more');
+        const back = migrateState(JSON.parse(JSON.stringify(s)), game.now);
+        assert.equal(goldShopStock(back, cache, game.now), 10, 'kept in the save');
+        assert.deepEqual(migrateState({ ...JSON.parse(JSON.stringify(s)), shopStock: { buy_essence: 'x', ok: 5, ['a'.repeat(50)]: 1 } }, game.now).shopStock, { ok: 5 });
+    } finally { Object.assign(BALANCE.shop, was); }
+});

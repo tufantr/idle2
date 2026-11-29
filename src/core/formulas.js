@@ -89,8 +89,17 @@ export const BALANCE = {
         // hero's wall (systems/worth.js, the research loop's P-075); 0, by score, as before it. A switch for the measurement
         // (tools/simulate.mjs --set=BALANCE.rewards.keepByWorth:0): no number in the fight moves, but a different piece
         // kept is a different run.
-        keepByWorth: 1
+        keepByWorth: 1,
+        // The stage the Titan's and the daily crate's gold is counted at (systems/dungeon.js, systems/daily.js): 0, the best
+        // ever, as since October 2026; 1, this run's furthest. One of the Shop fix's options (a player's report, 25
+        // November 2026: right after a prestige one Titan bought some 1e28 essence at the run's prices), for the measurement
+        // (tools/simulate.mjs --set=BALANCE.rewards.lumpGoldAtRun:1).
+        lumpGoldAtRun: 0
     },
+    // The supply shop (systems/inventory.js): the stage its packs are priced at (0, this run's furthest, the owner's rule of
+    // October 2026; 1, the best ever), and how many of each pack it holds, refilled evenly over an hour (0: no stock, as
+    // before). The Shop fix's other options, for the measurement (--set=BALANCE.shop.priceAtBest:1, --set=BALANCE.shop.stock:10).
+    shop: { priceAtBest: 0, stock: 0 },
     prestige: {
         minStage: 10,
         // tokens = floor(((maxStage - tokenOffset) / tokenDivisor) ^ tokenExp). Polynomial on purpose:

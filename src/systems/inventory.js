@@ -17,6 +17,8 @@ import { log, bumpStat } from './progress.js';
 import { dungeonTier, uniqueTierOf } from './dungeon.js';
 import { wallJudge, judgeOf } from './worth.js';
 
+const HOUR_MS = 3600 * 1000;
+
 const RARITY_ORDER = RARITIES.map(r => r.id);
 const rarityIndex = id => Math.max(0, RARITY_ORDER.indexOf(id));
 
@@ -701,9 +703,20 @@ export function supplyPrice(entry, stage) {
     return Math.max(Math.ceil(entry.costKills * goldPerKillAtStage(stage)), Math.ceil(resale * SUPPLY_RESALE_MARGIN));
 }
 
-/** Current gold price of a gold-shop entry: at the furthest stage this run has reached (the stage its kills pay at). */
+/** Current gold price of a gold-shop entry: at the furthest stage this run has reached (the stage its kills pay at), or the
+ * best ever with BALANCE.shop.priceAtBest. */
 export function goldShopPrice(game, entry) {
-    return supplyPrice(entry, game.state.combat.maxStage);
+    const c = game.state.combat;
+    return supplyPrice(entry, BALANCE.shop?.priceAtBest ? Math.max(c.maxStage || 1, c.bestStage || 1) : c.maxStage);
+}
+
+/** How many of a pack the shop holds now (Infinity without a stock, BALANCE.shop.stock 0): `stock` of each, refilled evenly
+ * over an hour. state.shopStock keeps, per pack, when its stock was last empty (it is full an hour after). */
+export function goldShopStock(state, entry, now) {
+    const cap = Math.max(0, Math.floor(BALANCE.shop?.stock || 0));
+    if (!cap) return Infinity;
+    const emptyAt = Number(state.shopStock?.[entry.id]) || 0;
+    return Math.max(0, Math.min(cap, Math.floor((now - emptyAt) / (HOUR_MS / cap))));
 }
 
 /** Whether the shop offers an entry now: a gem pouch once Crafting is open, at the levels it serves. */
@@ -719,6 +732,13 @@ export function buyGoldShopItem(game, id) {
     if (!entry || !goldShopOpen(state, entry)) return false;
     const price = goldShopPrice(game, entry);
     if (state.gold < price) { game.emit({ type: 'error', text: 'Not enough gold.' }); return false; }
+    const cap = Math.max(0, Math.floor(BALANCE.shop?.stock || 0));
+    if (cap) {
+        if (goldShopStock(state, entry, game.now) < 1) { game.emit({ type: 'error', text: 'Sold out for now: more comes within the hour.' }); return false; }
+        const each = HOUR_MS / cap;
+        state.shopStock = state.shopStock || {};
+        state.shopStock[entry.id] = Math.max(Number(state.shopStock[entry.id]) || 0, game.now - cap * each) + each;
+    }
     state.gold -= price;
     bumpStat(game, 'goldSpent', price);
     for (const [res, qty] of Object.entries(entry.gives)) state.resources[res] += qty;

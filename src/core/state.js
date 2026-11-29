@@ -66,6 +66,7 @@ export function createDefaultState(now = Date.now()) {
         resources: {},
         inventory: [],
         workPotion: { id: 'none', ms: 0 },   // the skill potion and what is left of its dose, in ms of work
+        shopStock: {},                       // per supply pack, when its stock was last empty (BALANCE.shop.stock; systems/inventory.js)
         bagUpgrades: 0,        // +BAG_UPGRADE.slots each, bought with gold
         equipped: {},
         tools: {},
@@ -664,6 +665,8 @@ function normalise(data, now) {
     const fits = (slot, id) => id === 'none' || potionsForSlot(slot).includes(id);
     if (!fits('combat', state.combat.potion)) state.combat.potion = 'none';
     if (!fits('dungeon', state.combat.dungeonPotion)) state.combat.dungeonPotion = 'none';
+    // the supply shop's stock: a time for each pack, nothing else
+    state.shopStock = isPlainObject(state.shopStock) ? Object.fromEntries(Object.entries(state.shopStock).filter(([id, at]) => typeof id === 'string' && id.length < 40 && Number.isFinite(Number(at))).slice(0, 40).map(([id, at]) => [id, Number(at)])) : {};
     if (!isPlainObject(state.workPotion)) state.workPotion = { id: 'none', ms: 0 };
     if (!fits('skill', state.workPotion.id)) state.workPotion.id = 'none';
     // a dose is never longer than the longest there is (the Alchemist medal's included); a save from the

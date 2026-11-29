@@ -454,7 +454,7 @@ export function endTitan(game, won, reason = won ? 'won' : 'time') {
         state.titan.bestPct = 0;   // the next Titan is stronger: no best try against it yet
         bumpStat(game, 'titanKills');
         const essence = 8 * level;
-        const gold = 30 * goldPerKillAtStage(state.combat.bestStage, game.derived.goldMult);
+        const gold = 30 * goldPerKillAtStage(BALANCE.rewards.lumpGoldAtRun ? Math.max(1, state.combat.maxStage) : state.combat.bestStage, game.derived.goldMult);
         state.resources.essence += essence;
         state.gold += gold;
         bumpStat(game, 'goldEarned', gold);
