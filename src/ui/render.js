@@ -2427,8 +2427,10 @@ function renderCollection(game) {
     const pets = PETS.map(p => {
         const found = !!state.pets[p.id];
         const level = Math.max(1, skillLevel(state, p.skill));
-        const hours = Math.round(PET_BASE / level / 3600);
-        const hint = `~${fmt(hours)} h of ${p.skill} at level ${level} on average; the chance grows with your level (~${Math.round(PET_BASE / 99 / 3600)} h at 99)`;
+        // the time to a pet counts what makes one likelier now (a weekend's Lucky Paws, perks), as the work's own chance does
+        const petMult = Math.max(1, Number(game.derived?.petMult) || 1);
+        const hours = Math.max(1, Math.round(PET_BASE / level / petMult / 3600));
+        const hint = `~${fmt(hours)} h of ${p.skill} at level ${level} on average${petMult > 1 ? `, with pets ×${fixed(petMult, 1)} as likely now` : ''}; the chance grows with your level (~${Math.round(PET_BASE / 99 / petMult / 3600)} h at 99)`;
         const body = `<span class="pet-icon">${sprite(`pet/${p.id}`, { scale: 1.5, cls: found ? '' : 'silhouette', fallback: found ? p.icon : '❔' })}</span><div><b>${found ? esc(p.name) : 'Unknown pet'}</b><div class="muted small">${esc(p.skill)} · ${found ? esc(p.desc) : `~${fmt(hours)} h at Lv ${level}`}</div></div>`;
         if (!found) return `<div class="pet-card" title="${esc(hint)}">${body}</div>`;
         // a found pet is a button: the one tapped follows the hero into the fight

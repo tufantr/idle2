@@ -149,3 +149,19 @@ test("each event's festival cloak: bought with tokens while it runs, kept, worn 
     assert.deepEqual(odd.events.cloaks, {});
     assert.equal(odd.hero.cape, '');
 });
+
+test("the pets' time to a pet counts Lucky Paws, as the work's own chance does", async () => {
+    const { renderHall } = await import('../src/ui/render.js');
+    const T = Date.UTC(2026, 10, 24, 12);   // a Tuesday: no weekend event
+    const game = new Game(null, T);
+    game.state.skills.mining.xp = 1e7;
+    game.recompute();
+    const quiet = renderHall(game, { hallView: 'collection' });
+    const level = Number(quiet.match(/at level (\d+) on average/)[1]);
+    assert.match(quiet, new RegExp(`~${Math.round(25_000_000 / level / 3600)} h of mining at level ${level} on average;`));
+    game.state.settings.forceEvent = 'lucky_paws';
+    game.recompute();
+    assert.equal(game.derived.petMult, 3);
+    const paws = renderHall(game, { hallView: 'collection' });
+    assert.match(paws, new RegExp(`~${Math.round(25_000_000 / level / 3 / 3600)} h of mining at level ${level} on average, with pets ×3\\.0 as likely now;`));
+});
