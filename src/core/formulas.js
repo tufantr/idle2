@@ -97,9 +97,12 @@ export const BALANCE = {
         lumpGoldAtRun: 0
     },
     // The supply shop (systems/inventory.js): the stage its packs are priced at (0, this run's furthest, the owner's rule of
-    // October 2026; 1, the best ever), and how many of each pack it holds, refilled evenly over an hour (0: no stock, as
-    // before). The Shop fix's other options, for the measurement (--set=BALANCE.shop.priceAtBest:1, --set=BALANCE.shop.stock:10).
-    shop: { priceAtBest: 0, stock: 0 },
+    // October 2026; 1, the best ever), and how many of each pack it holds, refilled evenly over an hour (0: no stock). The
+    // stock of 10 is the Shop fix the owner picked (29 November 2026): right after a prestige one Titan's gold, counted at the
+    // best stage, bought some 1e28 essence at the run's prices; now no more than 10 of a pack an hour. Measured on 12 seeds of
+    // 300 hours with Auto: the best stage 1,940 (1,930-1,960) with it and without, as with prices at the best stage; the
+    // Titan's and crate's gold at the run's stage (rewards.lumpGoldAtRun) cost some seeds 40 stages.
+    shop: { priceAtBest: 0, stock: 10 },
     prestige: {
         minStage: 10,
         // tokens = floor(((maxStage - tokenOffset) / tokenDivisor) ^ tokenExp). Polynomial on purpose:

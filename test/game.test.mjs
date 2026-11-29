@@ -460,7 +460,7 @@ test('the best piece in the bag that the hero can wear is offered for one-tap eq
     assert.equal(findUpgrade(s).item, runite, 'and is offered once he can');
 });
 
-test("the Shop fix's options, off by default: prices at the best stage, a pack's hourly stock, the Titan's and crate's gold at the run's stage", async () => {
+test("the Shop fix: a stock of 10 of each pack, back over the hour (the owner's pick); prices at the best stage and the Titan's and crate's gold at the run's stage stay switches, off", async () => {
     const { BALANCE, goldPerKillAtStage } = await import('../src/core/formulas.js');
     const { goldShopStock } = await import('../src/systems/inventory.js');
     const T = 1_765_000_000_000;
@@ -471,7 +471,10 @@ test("the Shop fix's options, off by default: prices at the best stage, a pack's
     const cache = GOLD_SHOP.find(e => e.id === 'buy_essence');
     const atRun = goldShopPrice(game, cache);
     assert.equal(atRun, Math.max(Math.ceil(cache.costKills * goldPerKillAtStage(60)), atRun), 'the run stage, the owner\'s rule');
-    assert.equal(goldShopStock(s, cache, T), Infinity, 'no stock by default');
+    assert.equal(BALANCE.shop.stock, 10, 'the stock is on');
+    assert.equal(goldShopStock(s, cache, T), 10, 'a full stock');
+    assert.equal(BALANCE.shop.priceAtBest, 0);
+    assert.equal(BALANCE.rewards.lumpGoldAtRun, 0);
     const was = { ...BALANCE.shop };
     try {
         BALANCE.shop.priceAtBest = 1;

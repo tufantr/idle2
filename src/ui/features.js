@@ -90,6 +90,7 @@ export const FEATURES = {
     inventory: { name: 'Inventory', art: 'workshop', icon: 'item/Body/3', blurb: 'Your hero, the gear and everything you carry.', points: ['Tap a piece of gear to see it, wear it, salvage it or sell it.', 'A green arrow marks gear that beats what you wear.', 'Weapons and armour are reinforced at the anvil in Smithing; jewellery at the jeweller\'s bench in Crafting, with gems and essence.', `The bag holds ${BAG_SIZE}, and ${BAG_UPGRADE.slots} more for each upgrade, bought with gold or with essence.`] },
     shop: { name: 'Shop', art: 'market', icon: 'gold', blurb: 'Supplies for gold, tools for bars and logs, perks for skill points.',
         points: ['Supplies are priced in gold by the furthest stage this run has reached: a pack costs about as long in the fight as it takes to gather.',
+            `Each pack has a stock of ${BALANCE.shop.stock}, refilled over the hour.`,
             'Tools cost bars and logs. Each tier waits for a level of the skill it serves, and makes that skill faster with more doubles.',
             'Perks are bought with skill points and last forever. A perk\'s levels cost more as it climbs: a point each for the first five, then two, and so on.'] },
     prestige: { name: 'Prestige', art: 'shrine', icon: 'res/essence', blurb: 'Trade a run for permanent power.',
