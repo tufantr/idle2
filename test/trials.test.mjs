@@ -309,7 +309,7 @@ test('saves keep the Trial and its tiers, and odd values come back in range', ()
     // and rungs asked (saves from before it was kept)
     game.state.trials = { active: 'fasting', cleared: { glass: 2, brutes: 7 } };
     const back = migrateState(JSON.parse(game.serialize(T0)), T0);
-    assert.deepEqual(back.trials, { active: ['fasting'], cleared: { glass: 2, brutes: 7 }, best: { glass: 195, brutes: 750 }, laurels: 0, weekly: null });
+    assert.deepEqual(back.trials, { active: ['fasting'], cleared: { glass: 2, brutes: 7 }, best: { glass: 195, brutes: 750 }, laurels: 0, weekly: null, waiting: null });
     const odd = JSON.parse(game.serialize(T0));
     odd.trials = {
         active: ['nonsense', 'glass', 'glass', 'brutes', 'fasting', 'rusted'],
@@ -319,7 +319,7 @@ test('saves keep the Trial and its tiers, and odd values come back in range', ()
     const fixed = migrateState(odd, T0);
     assert.deepEqual(fixed.trials, {
         active: ['glass', 'brutes', 'fasting'], cleared: { brutes: TRIAL_MAX_TIER, fasting: 2 }, best: { brutes: MAX_STAGE, fasting: 195 },
-        laurels: 0, weekly: { start: T0, id: 'brutes', bar: 10, won: PACT_MAX, best: 12 }
+        laurels: 0, weekly: { start: T0, id: 'brutes', bar: 10, won: PACT_MAX, best: 12 }, waiting: null
     });
     assert.equal(trialTiersCleared(fixed), TRIAL_MAX_TIER + 2);
     // a week's laurel from before Pacts was won or not: one, or none
@@ -337,7 +337,7 @@ test('saves keep the Trial and its tiers, and odd values come back in range', ()
     // an old save, from before the Trials
     const old = JSON.parse(game.serialize(T0));
     delete old.trials;
-    assert.deepEqual(migrateState(old, T0).trials, { active: null, cleared: {}, best: {}, laurels: 0, weekly: null });
+    assert.deepEqual(migrateState(old, T0).trials, { active: null, cleared: {}, best: {}, laurels: 0, weekly: null, waiting: null });
 });
 
 test('the boards compare the hero, not the Trial a run is in, and see tiers no best stage allows', () => {
@@ -536,4 +536,74 @@ test("the week's stake: a Pact holding the week's Trial wins a laurel for each T
     s.trials.active = [nextTrial.id, p, q];
     const target = weeklyGoal(s, game.now).target;
     assert.deepEqual(climb(target).map(e => [e.id, e.count, e.laurels]), [[nextTrial.id, PACT_MAX, 2 * PACT_MAX]]);
+});
+
+test("a week's laurel not won waits one week more (R29): last week's Trial, against its bar from then; then it's gone", async () => {
+    const { waitingGoal } = await import('../src/systems/trials.js');
+    const game = veteran();
+    const s = game.state;
+    s.meta.createdAt = T0 - 3 * WEEK_MS;
+    s.combat.bestStage = 320;
+    const week = weeklyTrialAt(game.now);
+    const trial = week.trial;
+    s.trials.best[trial.id] = 290;
+    game.tick(game.now + 1000);                 // the week noted: its bar 290, no laurel won
+    assert.equal(s.trials.weekly.won, 0);
+    // the next week: last week's laurel waits, at last week's bar
+    game.now = week.end + 1000;
+    const next = syncWeekly(s, game.now);
+    assert.notEqual(next.id, trial.id);
+    assert.deepEqual(s.trials.waiting, { start: week.start, id: trial.id, bar: 290, won: 0 });
+    const wait = waitingGoal(s, game.now);
+    assert.deepEqual([wait.trial.id, wait.target, wait.laurels, wait.end], [trial.id, 291, 0, week.end + WEEK_MS]);
+    const row = trialBoard(s, game.now).find(r => r.trial.id === trial.id);
+    assert.equal(row.waiting.target, 291);
+    // cleared to the stages' end, it is still offered while its laurel waits
+    s.trials.cleared[trial.id] = TRIAL_MAX_TIER;
+    s.prestige.runStartedAt = game.now - 30 * MIN;
+    assert.equal(game.startTrial(trial.id), true);
+    s.trials.cleared[trial.id] = TRIAL_TIERS;
+    // a run in it past that bar wins it: a laurel, a record
+    const c = s.combat;
+    const climb = stage => { Object.assign(c, { stage: stage - 1, maxStage: stage - 1, mode: 'stages', farmMode: false, regroupLeft: 0 }); spawnEnemy(game); game.drainEvents(); onEnemyDeath(game); return game.drainEvents(); };
+    assert.deepEqual(climb(290).filter(e => e.type === 'laurel'), [], 'not short of it');
+    const won = climb(291).filter(e => e.type === 'laurel');
+    assert.deepEqual(won.map(e => [e.id, e.late, e.count]), [[trial.id, true, 1]]);
+    assert.equal(s.trials.laurels, 1);
+    assert.equal(waitingGoal(s, game.now), null, 'won: alone, one');
+    assert.deepEqual(climb(300).filter(e => e.type === 'laurel'), [], 'no second');
+    // saves keep it
+    const back = migrateState(JSON.parse(game.serialize(game.now)), game.now);
+    assert.deepEqual(back.trials.waiting, s.trials.waiting);
+    // one week only: the week after, last week's (this one's) waits instead, and the first is gone
+    s.trials.active = null;
+    game.now = week.end + WEEK_MS + 1000;
+    syncWeekly(s, game.now);
+    assert.equal(s.trials.waiting.id, next.id);
+    assert.notEqual(waitingGoal(s, game.now)?.trial.id, trial.id);
+});
+
+test('no laurel waits for a week the save had no part in, nor for one that gave all it had', async () => {
+    const { waitingGoal } = await import('../src/systems/trials.js');
+    const game = veteran();
+    const s = game.state;
+    const week = weeklyTrialAt(game.now);
+    s.meta.createdAt = week.start + 1000;       // begun this week
+    game.now = week.start + 2000;
+    s.trials.weekly = null;
+    syncWeekly(s, game.now);
+    assert.equal(s.trials.waiting, null, 'begun this week: no last week');
+    // a week whose laurel was won: nothing waits after it
+    s.meta.createdAt = T0 - 3 * WEEK_MS;
+    s.trials.weekly.won = 1;
+    game.now = week.end + 1000;
+    syncWeekly(s, game.now);
+    assert.equal(s.trials.waiting, null);
+    assert.equal(waitingGoal(s, game.now), null);
+    // a week the hero missed entirely: its bar is his best then, the best now
+    s.trials.best[weeklyTrialAt(week.end + 1000).trial.id] = 250;
+    game.now = week.end + WEEK_MS + 1000;
+    syncWeekly(s, game.now);
+    assert.equal(s.trials.waiting.start, week.end);
+    assert.equal(s.trials.waiting.won, 0);
 });

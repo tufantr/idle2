@@ -154,7 +154,7 @@ export function createDefaultState(now = Date.now()) {
         log: [],
         settings: { devUnlockAll: false, numberFormat: 'short', reducedMotion: false, sound: true, volume: 1, cloudSync: true, autoSalvage: 'common', forceEvent: null, autoPrestige: false, playtestLog: false, minigameChime: true },
         playtest: [],          // the playtest log, when the player turns it on (systems/playtest.js)
-        trials: { active: null, cleared: {}, best: {}, laurels: 0, weekly: null },   // the run's Trial, tiers cleared, best stage in each, the week's laurel (data/trials.js)
+        trials: { active: null, cleared: {}, best: {}, laurels: 0, weekly: null, waiting: null },   // the run's Trial, tiers cleared, best stage in each, the week's laurel and last week's waiting (data/trials.js)
         ascension: { count: 0, stars: 0, firstAt: 0, lastAt: 0 },   // Ascensions made, the Stars they paid, the first and the last (data/ascension.js)
         talents: { ranks: {}, respecs: 0 },   // the War Tree: each talent's rank, and the times it was unlearned (data/talents.js)
         charms: {},            // each charm's charges left (data/charms.js)
@@ -743,7 +743,7 @@ function normalise(data, now) {
     const trials = isPlainObject(data?.trials) ? data.trials : {};
     const active = trialIds({ trials });
     // (a laurel comes once a week, three with a Pact: 5,000 is decades of them, and keeps the records' power a number)
-    state.trials = { active: active.length ? active : null, cleared: {}, best: {}, laurels: Math.min(5000, Math.max(0, Math.floor(Number(trials.laurels) || 0))), weekly: null };
+    state.trials = { active: active.length ? active : null, cleared: {}, best: {}, laurels: Math.min(5000, Math.max(0, Math.floor(Number(trials.laurels) || 0))), weekly: null, waiting: null };
     for (const t of TRIALS) {
         const n = Math.min(TRIAL_MAX_TIER, Math.floor(Number(trials.cleared?.[t.id]) || 0));
         if (n > 0) state.trials.cleared[t.id] = n;
@@ -757,6 +757,11 @@ function normalise(data, now) {
         // laurels won this week: a count since Pacts (one for each Trial a run with the week's holds), true was one
         const won = w.won === true ? 1 : Math.max(0, Math.min(PACT_MAX, Math.floor(Number(w.won) || 0)));
         state.trials.weekly = { start: Number(w.start), id: w.id, bar: stage(w.bar), won, best: stage(w.best) };
+    }
+    // last week's laurels not won, waiting this week (systems/trials.js waitingFrom): a known Trial, a week's start, its bar
+    const lw = trials.waiting;
+    if (isPlainObject(lw) && trialById(lw.id) && Number.isFinite(Number(lw.start))) {
+        state.trials.waiting = { start: Number(lw.start), id: lw.id, bar: Math.min(1e6, Math.max(0, Math.floor(Number(lw.bar) || 0))), won: Math.max(0, Math.min(PACT_MAX, Math.floor(Number(lw.won) || 0))) };
     }
     // The War Tree: known talents at whole ranks within their most, a tree a hero could have learned in order (data/talents.js
     // talentsValid) and no more points than Combat's levels past 99 have brought; anything else is unlearned, its points back

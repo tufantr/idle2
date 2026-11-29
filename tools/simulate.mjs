@@ -60,7 +60,7 @@ import { GEAR_DROP_CHANCE } from '../src/data/items.js';
 import { rankFor } from '../src/data/ranks.js';
 import { FESTIVAL_CLOAK_COST } from '../src/data/events.js';
 import { TRIALS } from '../src/data/trials.js';
-import { trialsOpen, nextTrialTarget, weeklyGoal, pactSize } from '../src/systems/trials.js';
+import { trialsOpen, nextTrialTarget, weeklyGoal, waitingGoal, pactSize } from '../src/systems/trials.js';
 import { talentPoints, warLevel } from '../src/systems/talents.js';
 import { talentById } from '../src/data/talents.js';
 import { charmById } from '../src/data/charms.js';
@@ -472,13 +472,18 @@ const weeklyTries = new Map();   // the week's start -> the bot's tries at its l
 function prestigeNow() {
     const p = game.prestigePreview();
     const due = TRIAL_EVERY > 0 && trialsOpen(S) && S.prestige.count + 1 - lastTrialPrestige >= TRIAL_EVERY;
-    // the week's laurel first (data/trials.js), then the Trial with the fewest tiers
+    // the week's laurel first (data/trials.js), then last week's while it waits (systems/trials.js waitingGoal, R29), then
+    // the Trial with the fewest tiers; three tries at each laurel a week
     const week = weeklyGoal(S, now);
     const tries = weeklyTries.get(week.start) || 0;
+    const wait = waitingGoal(S, now);
+    const waitTries = wait ? weeklyTries.get(`late:${wait.start}`) || 0 : 0;
     const pick = !due ? null
         : !week.won && tries < 3 ? week.trial
+        : wait && waitTries < 3 ? wait.trial
         : TRIALS.map(t => ({ t, target: nextTrialTarget(S, t), tiers: S.trials.cleared[t.id] || 0 })).filter(x => x.target !== null).sort((a, b) => a.tiers - b.tiers || a.target - b.target)[0]?.t || null;
     if (pick && pick.id === week.trial.id && !week.won) weeklyTries.set(week.start, tries + 1);
+    else if (pick && wait && pick.id === wait.trial.id) weeklyTries.set(`late:${wait.start}`, waitTries + 1);
     // --pacts: the pick and the next with the fewest tiers, gentlest rule first, up to a Pact's size (Faithless alone)
     const pact = pick && PACTS && pick.id !== 'faithless' ? [pick, ...TRIALS.filter(t => t.id !== pick.id && t.id !== 'faithless' && nextTrialTarget(S, t) !== null)
         .sort((a, b) => (S.trials.cleared[a.id] || 0) - (S.trials.cleared[b.id] || 0) || a.heat - b.heat)].slice(0, pactSize(S)) : pick ? [pick] : [];
@@ -670,7 +675,8 @@ function decide() {
     if (S.settings.autoPrestige && TRIAL_EVERY > 0 && trialsOpen(S) && game.canPrestige() && !S.trials.active
         && S.prestige.count + 1 - lastTrialPrestige >= TRIAL_EVERY && S.combat.maxStage >= 0.9 * S.combat.bestStage) {
         const wk = weeklyGoal(S, now);
-        if ((!wk.won && (weeklyTries.get(wk.start) || 0) < 3) || TRIALS.some(t => nextTrialTarget(S, t) !== null)) prestigeNow();
+        const wt = waitingGoal(S, now);
+        if ((!wk.won && (weeklyTries.get(wk.start) || 0) < 3) || (wt && (weeklyTries.get(`late:${wt.start}`) || 0) < 3) || TRIALS.some(t => nextTrialTarget(S, t) !== null)) prestigeNow();
     }
     // Prestige when the run's tokens are a meaningful addition.
     const runStalled = now - lastRunRiseAt;

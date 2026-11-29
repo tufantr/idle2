@@ -50,6 +50,7 @@ Each week, from {{['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frid
 
 - Beat your best stage in it from before the week began (or its first tier's stage, if that is higher) and you win a **laurel**: a record, for good, just like a tier.
 - Alone, one laurel a week. Once Pacts are open, a Pact holding the week's Trial wins **a laurel for each Trial in it**, up to {{PACT_MAX}} a week in all, for beating the same stage under all their rules at once. A laurel already won this week counts against the {{PACT_MAX}}.
+- **A missed week waits.** The laurels a week doesn't give wait one week more: the next week, last week's Trial keeps a "Last week" ribbon and stays open even when its ladder is cleared, and beating your best in it from before that week wins them, as many as the week had left. After that week they are gone.
 - Your best in each Trial is kept, so the goal grows with you, and a Trial you cleared long ago is still worth a run when its week comes round.
 - The [[Clans and leaderboards|leaderboards]] have a board of their own for the week's Trial. It ranks this week's best stage in it as a share of each player's own best stage, so a strong Trial run tops it, not simply the deepest hero; the stage is shown beside the share.
 

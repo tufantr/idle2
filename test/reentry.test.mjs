@@ -152,3 +152,20 @@ test('the bar a day away is replayed behind says what it is, and that the save i
     assert.match(waiting, /cu-bar waiting/);
     assert.match(waiting, /Loading your save/);
 });
+
+test("last week's Trial, while its laurel waits: a line of its own, with the stage and the time left", async () => {
+    const { syncWeekly } = await import('../src/systems/trials.js');
+    const game = veteran(WEDNESDAY);
+    const s = game.state;
+    s.meta.createdAt = WEDNESDAY - 30 * DAY;
+    const week = weeklyTrialAt(WEDNESDAY);
+    const last = weeklyTrialAt(week.start - 1).trial;
+    s.trials.weekly = { start: week.start - 7 * DAY, id: last.id, bar: 240, won: 0, best: 0 };   // last week noted, not won
+    syncWeekly(s, WEDNESDAY);
+    const facts = reentryFacts(s, WEDNESDAY, away(2 * DAY));
+    const wait = facts.find(f => f.kind === 'waiting');
+    assert.deepEqual([wait.id, wait.target, wait.endsAt], [last.id, 241, week.end]);
+    assert.match(renderReentry(facts, { now: WEDNESDAY }), new RegExp(`Last week's Trial, <b>${last.name}</b>: its laurel waits at stage <b>241</b> for `));
+    s.trials.waiting.won = 1;
+    assert.equal(reentryFacts(s, WEDNESDAY, away(2 * DAY)).find(f => f.kind === 'waiting'), undefined, 'won: no line');
+});

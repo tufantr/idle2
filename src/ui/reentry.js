@@ -79,6 +79,8 @@ function reentryLine(fact, now) {
             return `<p class="wb-world-line">${small(fact.icon)}<span>This week's Trial, <b>${esc(fact.name)}</b>: ${fact.won
                 ? `its laurel${fact.of > 1 ? 's' : ''} won`
                 : `its laurel at stage <b>${fmt(fact.target)}</b>${fact.laurels > 0 ? ` (${fact.laurels} of ${fact.of} won)` : ''}`}</span></p>`;
+        case 'waiting':
+            return `<p class="wb-world-line">${small(fact.icon)}<span>Last week's Trial, <b>${esc(fact.name)}</b>: its laurel${fact.of - fact.laurels > 1 ? 's wait' : ' waits'} at stage <b>${fmt(fact.target)}</b> for ${duration(fact.endsAt - now)} more</span></p>`;
         default: return '';
     }
 }

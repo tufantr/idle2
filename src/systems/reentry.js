@@ -6,7 +6,7 @@
 import { seen } from './disclosure.js';
 import { isUnlocked } from '../data/unlocks.js';
 import { eventStatus } from './events.js';
-import { weeklyGoal, trialsOpen, pactSize } from './trials.js';
+import { weeklyGoal, waitingGoal, trialsOpen, pactSize } from './trials.js';
 import { CLAN_BANNER, CLAN_BOSS, isoWeek } from '../data/social.js';
 
 export const REENTRY_AFTER_MS = 24 * 3600 * 1000;
@@ -19,6 +19,7 @@ const WEEK = 7 * 24 * 3600 * 1000;
  *   { kind: 'clan', kills, levels, mult }              levels of the week's clan boss felled, the banner they raise
  *   { kind: 'event', id, name, running, endsAt, tokens }   running now, or the last one, ended while away; tokens won meanwhile
  *   { kind: 'trial', id, name, icon, target, laurels, of, won }   the week's Trial and its laurels (`of` a week)
+ *   { kind: 'waiting', id, name, icon, target, laurels, of, endsAt }   last week's Trial while its laurels wait (until `endsAt`)
  */
 export function reentryFacts(state, now, summary) {
     if (!summary || !(summary.elapsed >= REENTRY_AFTER_MS) || !seen(state, 'reentry')) return null;
@@ -41,6 +42,9 @@ export function reentryFacts(state, now, summary) {
     if (seen(state, 'trials') && trialsOpen(state)) {
         const week = weeklyGoal(state, now);
         facts.push({ kind: 'trial', id: week.trial.id, name: week.trial.name, icon: week.trial.icon, target: week.target, laurels: week.laurels, of: pactSize(state), won: week.won });
+        // last week's, while what it didn't give waits (R29: a missed week used to lose its laurels for good)
+        const wait = waitingGoal(state, now);
+        if (wait) facts.push({ kind: 'waiting', id: wait.trial.id, name: wait.trial.name, icon: wait.trial.icon, target: wait.target, laurels: wait.laurels, of: pactSize(state), endsAt: wait.end });
     }
     return facts;
 }

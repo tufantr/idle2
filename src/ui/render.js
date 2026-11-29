@@ -3063,19 +3063,23 @@ function renderTrialPicks(game) {
     const state = game.state;
     const board = trialBoard(state, game.now);
     const most = pactSize(state);
-    // the week's Trial first (data/trials.js weeklyTrialAt): open even when cleared, its laurel a stage to beat
-    const cards = [...board.filter(r => r.weekly), ...board.filter(r => !r.weekly)].map(({ trial: t, tier, target, weekly }) => {
-        const laurel = weekly && !weekly.won ? weekly.target : null;
+    // the week's Trial first (data/trials.js weeklyTrialAt): open even when cleared, its laurel a stage to beat; then last
+    // week's, while its laurels wait (systems/trials.js waitingGoal)
+    const cards = [...board.filter(r => r.weekly), ...board.filter(r => !r.weekly && r.waiting), ...board.filter(r => !r.weekly && !r.waiting)].map(({ trial: t, tier, target, weekly, waiting }) => {
+        const late = !weekly && waiting ? waiting : null;
+        const goal = weekly || late;
+        const laurel = goal && !goal.won ? goal.target : null;
         const done = target === null && laurel === null;
         const pips = Array.from({ length: TRIAL_TIERS }, (_, i) => `<i${i < tier ? ' class="on"' : ''}></i>`).join('');
         const rungs = tier > TRIAL_TIERS ? `<b class="trial-rungs">+${tier - TRIAL_TIERS}</b>` : '';
         const foot = target !== null ? `Stage ${fmt(target)}${laurel !== null ? ` ${ICON_LAUREL}` : ''}` : laurel !== null ? `${ICON_LAUREL} Stage ${fmt(laurel)}` : weekly ? `${ICON_LAUREL} Won` : 'Cleared';
         // (once Pacts are open the week has up to PACT_MAX laurels: one for each Trial a run holding it takes)
-        const left = laurel !== null && most > 1 ? ` title="${most - weekly.laurels} of this week's ${most} laurels left: a Pact holding it wins one for each Trial in it"` : '';
+        const left = laurel !== null && most > 1 ? ` title="${most - goal.laurels} of ${late ? "last week's" : "this week's"} ${most} laurels left: a Pact holding it wins one for each Trial in it"` : '';
         const heat = most > 1 ? `<span class="trial-heat" title="Heat ${t.heat}: how hard its rule is deep in the climb">${glyph('flame')}${t.heat}</span>` : '';
-        return `<label class="trial-card${done ? ' done' : ''}${weekly ? ' weekly' : ''}" style="${paintStyle(t.art, 'center 60%')}">
+        return `<label class="trial-card${done ? ' done' : ''}${weekly ? ' weekly' : ''}${late ? ' weekly late' : ''}" style="${paintStyle(t.art, 'center 60%')}">
             ${weekly ? `<span class="trial-week" title="This week's Trial, until ${esc(new Date(weekly.end).toUTCString().slice(0, 11))}: beat your best in it for a laurel, a record${most > 1 ? `; in a Pact, a laurel for each Trial it holds` : ''}">This week</span>` : ''}
-            <input type="checkbox" name="trial" value="${t.id}" data-name="${esc(t.name)}" data-target="${target ?? ''}" data-laurel="${laurel ?? ''}" data-won="${weekly ? weekly.laurels : ''}" data-heat="${t.heat}" onchange="FI.pickTrial(this)"${done ? ' disabled' : ''}>
+            ${late ? `<span class="trial-week late" title="Last week's Trial: what it didn't give waits until ${esc(new Date(late.end).toUTCString().slice(0, 11))}. Beat your best in it from before last week for a laurel, a record${most > 1 ? `; in a Pact, a laurel for each Trial it holds` : ''}">Last week</span>` : ''}
+            <input type="checkbox" name="trial" value="${t.id}" data-name="${esc(t.name)}" data-target="${target ?? ''}" data-laurel="${laurel ?? ''}" data-won="${goal ? goal.laurels : ''}" data-late="${late ? '1' : ''}" data-heat="${t.heat}" onchange="FI.pickTrial(this)"${done ? ' disabled' : ''}>
             <span class="trial-icon">${sprite(t.icon, { scale: 1 })}${heat}</span><b class="trial-name">${esc(t.name)}</b>
             <small class="trial-rule">${esc(t.rule)}</small>
             <span class="trial-foot"><span class="trial-pips" role="img" aria-label="${tier} tiers cleared${tier > TRIAL_TIERS ? `: the five and ${tier - TRIAL_TIERS} more` : ` of ${TRIAL_TIERS}`}">${pips}${rungs}</span><small${left}>${foot}</small></span>

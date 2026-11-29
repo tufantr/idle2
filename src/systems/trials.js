@@ -3,7 +3,7 @@
 // (core/modifiers.js, systems/combat.js, systems/camp.js, systems/potions.js); this module starts a Trial, notes the
 // tiers cleared and the week's laurels, and says what is on offer.
 
-import { TRIALS, TRIALS_FROM, TRIAL_TIERS, TRIAL_MAX_TIER, PACT_MAX, PACTS_FROM, trialById, trialIds, trialTarget, trialRule, trialTier, trialBite, weeklyTrialAt } from '../data/trials.js';
+import { TRIALS, TRIALS_FROM, TRIAL_TIERS, TRIAL_MAX_TIER, PACT_MAX, PACTS_FROM, WEEK_MS, trialById, trialIds, trialTarget, trialRule, trialTier, trialBite, weeklyTrialAt } from '../data/trials.js';
 
 export { trialRule, trialTier, trialBite, weeklyTrialAt, trialIds };
 import { canPrestige, doPrestige } from './prestige.js';
@@ -47,21 +47,57 @@ export function weeklyGoal(state, now) {
     return { ...w, target: Math.max(bar + 1, w.trial.first), laurels, won: laurels >= pactSize(state) };
 }
 
-/** A new week: note what its Trial's laurel asks to beat (the best in it so far). Returns the week's state. */
+/**
+ * A new week: note what its Trial's laurel asks to beat (the best in it so far), and keep last week's laurels not won, for
+ * this week too (waitingGoal). Returns the week's state.
+ */
 export function syncWeekly(state, now) {
     const w = weeklyTrialAt(now);
     if (state.trials.weekly?.start === w.start) return state.trials.weekly;
+    state.trials.waiting = waitingFrom(state, w);
     state.trials.weekly = { start: w.start, id: w.trial.id, bar: state.trials.best[w.trial.id] || 0, won: 0, best: 0 };
     return state.trials.weekly;
+}
+
+/**
+ * Last week's laurels, as the week `w` begins (R29, the research loop's P-017): a missed week used to cost its laurels for
+ * good (×1.16 on the tokens' power, a Pact week's three), so what last week didn't give waits one week more. Its bar is the
+ * best in that Trial from before last week: as noted then, or, if the hero didn't play that week, the best now. None for a
+ * save begun this week (it had no last week), nor when last week gave all it had.
+ */
+function waitingFrom(state, w) {
+    const start = w.start - WEEK_MS;
+    if (!(Number(state.meta?.createdAt) < w.start)) return null;
+    const last = weeklyTrialAt(start).trial;
+    if (last.id === w.trial.id) return null;
+    const noted = state.trials.weekly?.start === start && state.trials.weekly.id === last.id ? state.trials.weekly : null;
+    const won = Math.max(0, Math.floor(Number(noted?.won) || 0));
+    if (won >= pactSize(state)) return null;
+    return { start, id: last.id, bar: noted ? noted.bar : (state.trials.best[last.id] || 0), won };
+}
+
+/**
+ * Last week's Trial while its laurels wait (this week only): { trial, start, end, target, laurels, won: false }, `end`
+ * this week's end, or null. Pure.
+ */
+export function waitingGoal(state, now) {
+    const w = weeklyTrialAt(now);
+    const last = state.trials?.waiting;
+    if (!last || last.start !== w.start - WEEK_MS) return null;
+    const trial = trialById(last.id);
+    const laurels = Math.max(0, Math.floor(Number(last.won) || 0));
+    if (!trial || laurels >= pactSize(state)) return null;
+    return { trial, start: last.start, end: w.end, target: Math.max((Number(last.bar) || 0) + 1, trial.first), laurels, won: false };
 }
 
 /** Every Trial with its tier and next target, and the week's with its laurel: what the prestige dialog lays out. */
 export function trialBoard(state, now) {
     const week = weeklyGoal(state, now);
+    const wait = waitingGoal(state, now);
     const active = trialIds(state);
     return TRIALS.map(t => ({
         trial: t, tier: trialTier(state, t.id), target: nextTrialTarget(state, t), active: active.includes(t.id),
-        weekly: week.trial.id === t.id ? week : null
+        weekly: week.trial.id === t.id ? week : null, waiting: wait?.trial.id === t.id ? wait : null
     }));
 }
 
@@ -76,8 +112,9 @@ export function startTrial(game, ids) {
     const trials = list.map(trialById);
     if (!trials.length || trials.some(t => !t) || !trialsOpen(state)) return false;
     if (trials.length > pactSize(state)) { game.emit({ type: 'error', text: pactsOpen(state) ? `A Pact holds ${PACT_MAX} Trials at most.` : 'One Trial at a time.' }); return false; }
-    const week = weeklyTrialAt(game.now).trial.id;   // the week's Trial is open even when cleared
-    const closed = trials.find(t => nextTrialTarget(state, t) === null && t.id !== week);
+    const week = weeklyTrialAt(game.now).trial.id;   // the week's Trial is open even when cleared, and last week's while its laurels wait
+    const late = waitingGoal(state, game.now)?.trial.id;
+    const closed = trials.find(t => nextTrialTarget(state, t) === null && t.id !== week && t.id !== late);
     if (closed) { game.emit({ type: 'error', text: `${closed.name} is cleared to the top.` }); return false; }
     if (!canPrestige(state, game.now)) return false;
     const fighting = state.combat.active || state.combat.recovering;
@@ -122,6 +159,20 @@ export function checkTrial(game) {
             bumpStat(game, 'laurels', owed);
             log(game, `🌿 ${weekly.name}, this week's Trial: stage ${stage}, past your best. ${owed > 1 ? `${owed} laurels: ${owed} records` : 'A laurel: a record'}, for good.`, 'achievement');
             game.emit({ type: 'laurel', id: weekly.id, stage, laurels: state.trials.laurels, count: owed });
+        }
+    }
+    // last week's Trial, while its laurels wait (waitingGoal): the same, against last week's bar
+    const wait = waitingGoal(state, game.now);
+    const late = wait && trials.find(t => t.id === wait.trial.id);
+    if (late) {
+        const owed = Math.min(trials.length, pactSize(state)) - wait.laurels;
+        if (owed > 0 && stage >= wait.target) {
+            state.trials.waiting.won = wait.laurels + owed;
+            state.trials.laurels = (state.trials.laurels || 0) + owed;
+            records += owed;
+            bumpStat(game, 'laurels', owed);
+            log(game, `🌿 ${late.name}, last week's Trial: stage ${stage}, past your best then. ${owed > 1 ? `${owed} laurels: ${owed} records` : 'A laurel: a record'}, for good.`, 'achievement');
+            game.emit({ type: 'laurel', id: late.id, stage, laurels: state.trials.laurels, count: owed, late: true });
         }
     }
     for (const trial of trials) {

@@ -32,7 +32,7 @@ Back after a while, a report greets you. It says how long you were away and, whe
 
 Below it is a row of what is ready, each a tap away: a prestige and what it pays, crates to open, the Titan awake, skill points to spend and better gear to wear. A place that was waiting for its turn opens as you come back, and the report names it (see [[Places and unlocks]]).
 
-After a day or more away, the report ends with what the world did meanwhile, a line each and only for what you have met: how far your [[/clans|clan]] has got with this week's boss and the banner that raises, the [[Weekend events|weekend event]] that is running or ran while you were gone (with the Festival Tokens you won), and this week's [[Trials|Trial]] with its laurel.
+After a day or more away, the report ends with what the world did meanwhile, a line each and only for what you have met: how far your [[/clans|clan]] has got with this week's boss and the banner that raises, the [[Weekend events|weekend event]] that is running or ran while you were gone (with the Festival Tokens you won), and this week's [[Trials|Trial]] with its laurel (and last week's, while its laurel still waits).
 
 A long absence takes a moment to play through, so a bar comes first, with the time gone by, the stage and the gold climbing as it fills. If you close or reload the page while it runs, nothing is lost: the time away is simply worked through again the next time. With an account the game first looks at the save on the server, so only the game you will play is worked through.
 

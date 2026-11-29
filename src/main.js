@@ -2268,9 +2268,10 @@ window.FI = {
         if (button) button.textContent = !picked.length ? 'Prestige now' : picked.length === 1 ? `Prestige into ${picked[0].name}` : `Prestige into a Pact of ${picked.length}`;
         const line = modal.querySelector('.trial-pick-line');
         const aims = picked.filter(t => Number(t.target) > 0);
-        // the week's laurels this run can still win: one for each Trial it holds, less those the week has given
-        const week = picked.find(t => t.laurel);
-        const owed = week ? Math.min(picked.length, most) - (Number(week.won) || 0) : 0;
+        // the laurels this run can still win, this week's and last week's while they wait: one for each Trial it holds, less
+        // those the week has given
+        const goals = picked.filter(t => t.laurel).map(t => ({ t, owed: Math.max(0, Math.min(picked.length, most) - (Number(t.won) || 0)) })).filter(g => g.owed > 0);
+        const owed = goals.reduce((sum, g) => sum + g.owed, 0);
         const heat = picked.reduce((sum, t) => sum + (Number(t.heat) || 0), 0);
         // the stages the ladders ask for, each with its Trials ("750 (Thick Hides) and 1,000 (Brutes, Rusted Gear)")
         const stages = new Map();
@@ -2278,7 +2279,7 @@ window.FI = {
         const at = [...stages].sort((a, b) => a[0] - b[0]).map(([stage, names]) => `${fmt(stage)}${stages.size > 1 ? ` (${names.join(', ')})` : ''}`);
         const each = picked.length > 1 && stages.size === 1 ? (aims.length === picked.length ? ' on each ladder' : ` (${[...stages.values()][0].join(', ')})`) : '';
         const parts = [at.length ? `A record${each} at stage ${at.length > 1 ? `${at.slice(0, -1).join(', ')} and ${at.at(-1)}` : at[0]}` : '',
-            owed > 0 ? `${owed > 1 ? `${owed} of this week's laurels` : "this week's laurel"} at stage ${fmt(Number(week.laurel))}` : ''].filter(Boolean);
+            ...goals.map(({ t, owed: o }) => { const which = t.late ? "last week's" : "this week's"; return `${o > 1 ? `${o} of ${which} laurels` : `${which} laurel`} at stage ${fmt(Number(t.laurel))}`; })].filter(Boolean);
         const records = aims.length + Math.max(0, owed);
         if (line) line.textContent = !picked.length ? ''
             : (parts.length ? `${parts.join('; ')}: ${records > 1 ? 'each makes your tokens' : 'your tokens'} ×${BASE_RECORD_MULT} stronger, for good.` : '') + (picked.length > 1 ? ` Heat ${heat}.` : '');
