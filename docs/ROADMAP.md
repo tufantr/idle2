@@ -1708,7 +1708,7 @@ Keeping it running:
       Lord's due and the bosses' due go to the slot where a piece of the place adds the most stages at the wall (deep, the
       weapon) instead of the one that lags furthest by score: +15 stages at 300 simulated hours alone, +5 with the rest of
       Landing 2, the fastest honest climb at about half the growth check's limit
-- [x] **Landing 3** (2 December 2026; the big patch's first, `docs/patch-2026-12.md`):
+- [x] **Landing 3** (live 29 November 2026, f42107f; the big patch's first, `docs/patch-2026-12.md`):
   - **What's new** (R13, P-016): after a new version, a card of what changed, only what the player has met, once a release
   - **The Titan keeps 8 attempts** (R29, P-059): a once-a-day player kept up (35 Titans in two weeks at the same depth,
     against 45-48 always on; 60 with a bank of 8); the growth check allows a full bank at a return
