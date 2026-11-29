@@ -47,7 +47,7 @@ import { ZONES, STAGES_PER_ZONE } from './data/zones.js';
 import { RESOURCES } from './data/resources.js';
 import { RARITIES, MYTHIC, PRIMAL } from './data/items.js';
 import { playtestExport } from './systems/playtest.js';
-import { renderDeleteAccount } from './ui/render.js';
+import { renderDeleteAccount, clanAttackLines } from './ui/render.js';
 import { trialById, TRIAL_TIERS } from './data/trials.js';
 import { talentById, respecPrice } from './data/talents.js';
 import { charmById } from './data/charms.js';
@@ -1731,9 +1731,7 @@ async function sendClanResult(now = false) {
         ui.social.attacksLeft = answer.attacksLeft;
         ui.social.fetchedAt = 0;   // the Clan tab brings its board up to date when it is next shown
         const look = clanBossFor(answer.week || result.week);
-        const lines = [answer.killed ? 'The boss is down! It comes back at midnight UTC, a level stronger' : '', answer.rank ? `#${answer.rank} of ${answer.of} in the clan this week` : '',
-            answer.strikes ? `${answer.strikes} strike${answer.strikes === 1 ? '' : 's'} through its guard` : '',
-            answer.capped ? 'Flagged: at most 1% of the boss' : ''].filter(Boolean);
+        const lines = clanAttackLines(answer);
         // a flagged account's attack held back: what a flag does, why, and how to answer, on the card (Settings has the rest)
         rewards.celebrate({ key: `clan:${result.at}`, kind: answer.killed ? 'legend' : 'unlock', art: paintStyle(look.zone), icon: sprite(`mon/${look.name}`, { scale: 2, fallback: '🐉' }),
             kicker: `Clan boss · ${look.name}`, title: `${fmt(answer.damage)} damage`, lines: lines.map(escapeHtml), ms: answer.capped ? 9000 : 4200,

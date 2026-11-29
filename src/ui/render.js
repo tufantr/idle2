@@ -3114,6 +3114,19 @@ export function renderDeleteAccount() {
 }
 
 /** The clan's words, for its owner (FI.openClanWords): what the Start a clan form asks, as they stand now. */
+/**
+ * The lines on a clan attack's card, from the server's answer: the boss down, or how much of it still stands (a player
+ * took a boss for felled that held on: the card says it either way), the place in the clan, the strikes, a flag's cap.
+ */
+export function clanAttackLines(answer) {
+    const share = answer.maxHp > 0 ? Math.max(0, Math.min(1, answer.hp / answer.maxHp)) : null;
+    return [answer.killed ? 'The boss is down! It comes back at midnight UTC, a level stronger'
+        : share !== null ? `It still stands: ${share > 0 && share < 0.01 ? 'under 1%' : `${Math.round(share * 100)}%`} of its health left` : '',
+        answer.rank ? `#${answer.rank} of ${answer.of} in the clan this week` : '',
+        answer.strikes ? `${answer.strikes} strike${answer.strikes === 1 ? '' : 's'} through its guard` : '',
+        answer.capped ? 'Flagged: at most 1% of the boss' : ''].filter(Boolean);
+}
+
 export function renderClanWords(clan) {
     return `<div class="modal-content narrow ${painted('clanhall', 'center 40%')}">
         <div class="modal-header">Your clan's words</div>

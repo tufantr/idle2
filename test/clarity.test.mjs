@@ -404,3 +404,12 @@ test('a sidebar button stays put under the mouse: its medallion and name lean in
     assert.doesNotMatch(hover, /translate/);
     assert.match(css, /#sidebar \.nav-btn:hover > \.nav-icon, #sidebar \.nav-btn:hover > \.nav-name \{ transform: translateX\(3px\); \}/, 'what is inside leans in');
 });
+
+test("a clan attack's card says the boss is down, or how much of it still stands", async () => {
+    const { clanAttackLines } = await import('../src/ui/render.js');
+    assert.deepEqual(clanAttackLines({ killed: true, hp: 0, maxHp: 100, rank: 1, of: 3, strikes: 2 }),
+        ['The boss is down! It comes back at midnight UTC, a level stronger', '#1 of 3 in the clan this week', '2 strikes through its guard']);
+    assert.equal(clanAttackLines({ killed: false, hp: 50.7, maxHp: 100 })[0], 'It still stands: 51% of its health left');
+    assert.equal(clanAttackLines({ killed: false, hp: 0.4, maxHp: 100 })[0], 'It still stands: under 1% of its health left');
+    assert.deepEqual(clanAttackLines({ killed: false, maxHp: 0, strikes: 1, capped: true }), ['1 strike through its guard', 'Flagged: at most 1% of the boss']);
+});
