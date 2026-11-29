@@ -515,7 +515,11 @@ the Abyss goes on with a depth counter and steeper growth, in named strata.
   (`supplyPrice`, `SUPPLY_RESALE_MARGIN`), so the price follows income and can never be resold at a profit
   (the prototype's Coal Wagon printed +350 gold per purchase). Until 21 October 2026 they were priced at the
   best stage ever, at 25–40 kills (essence 80): the owner found 25 coal, mined in seconds, cost minutes of
-  fighting, and dearer still early in a run, whose kills pay a fraction of the best stage's. Once Crafting is open,
+  fighting, and dearer still early in a run, whose kills pay a fraction of the best stage's. **A stock of 10 of each
+  pack, back over the hour** (`BALANCE.shop.stock`, `goldShopStock`; the owner's pick, 29 November 2026): right after a
+  prestige one Titan's gold, counted at the best stage, bought some 1e28 essence at the run's prices. Measured on 12 seeds
+  of 300 hours with Auto: the best stage 1,940 (1,930-1,960) with it and without, as with prices at the best stage; the
+  Titan's and crate's gold at the run's stage cost some seeds 40 stages. Once Crafting is open,
   a **gem pouch** too: ten Amethysts (50 kills) to Crafting 9, ten Topaz (80) from 10 to 24, ten
   Sapphires (120; since October 2026 8, 12 and 18 at the run's stage) from 25 on, one at a time as the level climbs (`craft` on the entry, `goldShopOpen`).
   The fight's and the mine's gems follow their zone's or rock's tier, so a deep hero found only gems a
@@ -738,8 +742,9 @@ fight's dock leads with a panel of its own: the clears, the unique's fragments (
 ### 3.12 The Titan
 
 Once an hour (from stage 20) you may challenge the Titan: a **60-second damage race** at full health
-against a boss with ten times a boss's health. Unused attempts bank, up to three (`TITAN_BANK`), so a
-player back after a few hours has them waiting. Titan level L fights like stage `10 × (L + 1)` for the
+against a boss with ten times a boss's health. Unused attempts bank, up to eight (`TITAN_BANK`; three until R29, 2
+December 2026: a once-a-day player's hero won 35 Titans in two weeks against an always-on hero's 45-48 at the same depth,
+60 with a bank of 8, and 24 added nothing more, research loop 040), so a player back after a few hours has them waiting. Titan level L fights like stage `10 × (L + 1)` for the
 first 20 (level 1: 2,963 HP; level 10: 2.2 M HP), then 5 stages apart (`titanStage`). A win is
 permanent: **+2% ATK and max HP** per Titan defeated (+1% from the 21st: `titanBonusUnits`), plus
 `8 × L` essence, 30 kills of gold at your best stage and two gems; the next Titan is stronger. A loss
@@ -945,7 +950,14 @@ away is replayed once, for the game the sync chooses (§3.17). `tools/bootbench.
 the world, a line each and only for what the player has met (`src/systems/reentry.js`, opened by the disclosure `reentry`: the
 clan, the weekend events or the Trials): the clan's week (levels of its boss felled and the banner they raise, as the server
 last said it this week), the weekend event running or the last one if it ran while away (with the Festival Tokens won
-meanwhile), and the week's Trial with its laurel. Each line is the latest of its kind, so a month away reads as short as a day.
+meanwhile), and the week's Trial with its laurel (and last week's while its laurels wait, §3.26). Each line is the latest of its kind, so a month away reads as short as a day.
+
+**What's new** (R13, the research loop's P-016; `src/data/changes.js`, `src/systems/changes.js`): after a new version
+loads, once a release, a card on a painting lists what changed, a picture and a line each, and only what the player has
+met (`need`: a place opened or a piece seen), so it spoils nothing; at most six lines however long the absence. A new game
+starts told (`meta.changesSeen`, the newest release); a save from before the card hears the newest once (read from the save
+itself, not the defaults). It waits for the time away and, signed in, for the server's look, behind any open dialog. Each
+landing adds a release, its lines in the owner's words.
 With none of them, and nothing ready on the report either, one line says nothing is waiting. The clan's and the event's lines
 go to their tabs.
 
@@ -1147,8 +1159,8 @@ page in view as it began (the machine slept with the game in front) shows the we
   hour without a single flag. A determined cheat can still fake a save that grows plausibly; that is the limit of a
   client-side game, until the online side decides fights and rewards itself.
   **In November 2026 the check flagged real players for what play can do**: the replay above has no Titans won in a row, no
-  stock of bars worked at the anvil and no deep Ascension. Titans may now grow by 3 at once (`TITAN_BANK`, raised to 3 on 7
-  October, the limit left at 2). Total XP may grow by a whole skill's at once (twice level 99's, where a skill stops; the
+  stock of bars worked at the anvil and no deep Ascension. Titans may now grow by a full bank at once (`TITAN_BANK`: 3 from 7
+  October, the limit left at 2 then; 8 from R29, its allowance with it, and a test keeps them equal). Total XP may grow by a whole skill's at once (twice level 99's, where a skill stops; the
   anvil pays up to 34,161 XP a click before XP bonuses, the bench pays in bursts), and 3 million an hour stays. Stars come all at once: 90 (what the tokens' ceiling would pay; 100 million tokens pay 50), 4 an hour on top,
   and a ceiling of 100,000, for one Ascension a day for years outgrew 2,000 in weeks. Laurels are counted by the Trial's own
   weeks, Monday to Monday, not by the save's age: an account begun on a Sunday had two by the Monday, and a limit of one.
@@ -1386,6 +1398,12 @@ needs no server: the schedule is the UTC calendar, so events run offline too.
   100 bait for 10, ten of each herb for 15, ten runite bars for 60.
 - **Adding an event** is one entry in `EVENTS` (id, name, icon, colour, description, `mods`). For
   testing on a local host, `?dev=1&event=<id>` runs one immediately; it is never kept in the save.
+- **Festivals on the calendar** (R32, the research loop's P-107; `src/data/festivals.js`, `src/systems/festivals.js`):
+  once a year each, beside the weekend events. Midwinter opens on 18 December; each player starts it within its first
+  week (it starts by itself after them) and it runs 14 days for that player: +10% XP and +10% gold on top of a weekend's,
+  Festival Tokens every day on the one daily cap, the event shop open with its frost-blue cloak, its own milestones (100,
+  300, 600 tokens), and snow in every place's fight. The window crosses the year's end. Saved as `festivals: { <id>: {
+  year, startedAt, earned, milestones } }`; its cloak, `hero/capes/fest_midwinter`, is packed last in the atlas.
 
 ### 3.20 Mastery
 
@@ -1831,8 +1849,15 @@ several at once if the run is past them, with a card; a run in a Trial wears it 
 fight. Five tiers each, 25 stages apart; **each tier cleared is a record** (§3.9): the tokens grow ×1.05
 stronger, as for 25 stages of best stage or a unique. The run earns its tokens as any run does, from the
 stage it reaches under the rule, so a Trial costs a little of a run (about 15% fewer tokens): a choice.
-`src/data/trials.js`, `src/systems/trials.js`; saved as `trials: { active, cleared, best, laurels, weekly }`
+`src/data/trials.js`, `src/systems/trials.js`; saved as `trials: { active, cleared, best, laurels, weekly, waiting }`
 (`active` a list of ids since the Pacts; a save's single id is read as a list of one).
+
+**A missed week waits** (R29, the research loop's P-017; December 2026). A week's laurels not won wait one week more: as a
+week begins, `syncWeekly` keeps last week's (`waiting`: its Trial, its bar from before that week, the laurels it gave), and
+that week a run in last week's Trial past its bar wins what the week had left, as the week's own does (`waitingGoal`,
+`checkTrial`). Its card wears a "Last week" ribbon and stays open even when cleared; the welcome back's strip says it. None
+for a week before the save began, nor for one that gave all it had; the growth check's weekly cap holds, since each week
+still gives at most its own. Measured: bots that played every day lost a whole Pact week's three in some seeds (040).
 
 | Trial | Rule (`bite`) | First tier | Stages the rule cost a run at best 200 / 260 / 320 | At 1,000 | Heat |
 |---|---|---|---|---|---|
@@ -2238,7 +2263,9 @@ the forge is: a page running the older game drops a field it doesn't know).
   Deathblow, added 20–30), about 10 in Hunt, 0–10 in Bulwark, whose worth is in heavier fights (Trials, dungeons, the
   Titan; a deep hero barely falls on the stages); a 51-point Blade-and-Hunt build adds about 20. The bot learns along
   `TALENT_ORDER` in `tools/simulate.mjs` (`--without=talents` turns it off).
-- **Berserker's clock** (a player's report, D5, 19 November 2026; `BALANCE.combat.berserkerClock`, 0.25): +10/+20% damage under
+- **Berserker's clock** (a player's report, D5, 19 November 2026; `BALANCE.combat.berserkerClock`, 0.25 then, 0.5 from
+  Landing 3 at the owner's pick: on 4 heroes at stages 300 and 800 the boss bench gave it 1.41 stages at a quarter, 2.03 at
+  half, about all of Giant Slayer's 1.97 for five points): +10/+20% damage under
   half his health was out of the game deep: Gourmet's auto-eat line rises 5 points a level, so from level 5 he eats at 50% or
   more and never reaches it, and at stages past 1,300 a boss's blow takes about 3% of his health at most (research loop 015
   measured it at 0 stages). It now also counts once a boss's clock has that share of its time left or less: the bosses of the ladder and

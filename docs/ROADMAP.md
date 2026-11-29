@@ -1708,6 +1708,18 @@ Keeping it running:
       Lord's due and the bosses' due go to the slot where a piece of the place adds the most stages at the wall (deep, the
       weapon) instead of the one that lags furthest by score: +15 stages at 300 simulated hours alone, +5 with the rest of
       Landing 2, the fastest honest climb at about half the growth check's limit
+- [x] **Landing 3** (2 December 2026; the big patch's first, `docs/patch-2026-12.md`):
+  - **What's new** (R13, P-016): after a new version, a card of what changed, only what the player has met, once a release
+  - **The Titan keeps 8 attempts** (R29, P-059): a once-a-day player kept up (35 Titans in two weeks at the same depth,
+    against 45-48 always on; 60 with a bank of 8); the growth check allows a full bank at a return
+  - **A missed week's laurel waits a week** (R29, P-017): last week's Trial with a "Last week" ribbon, its laurels still to win
+  - **The Shop's stock** (the after-prestige fix, a player's report): 10 of each pack, back over the hour; the October prices stay
+  - **Berserker at half a boss's clock** (a player's report): 2.03 stages for its two points, about all of Giant Slayer's
+  - **Midwinter** (R32, P-107): the first festival on the calendar, from 18 December, started by each player within its first
+    week, 14 days, its milestones, its frost-blue cloak and snow in the fight
+  - **A player's fixes:** the sidebar's buttons stay put under the mouse (they flickered in Firefox), a pet's time counts
+    Lucky Paws, Records stops at the last skill record there is, a clan attack's card says how much of the boss stands, and
+    the Clan "?" says plainly that attack and gear don't change a member's share (only depth, strikes and the potion do)
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
 A rule to settle (the owner's call):
