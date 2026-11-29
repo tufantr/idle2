@@ -828,6 +828,11 @@ async function hallBuildersOf(clanId, members, now) {
  * of the week to their first of the next or, while it runs, their latest, and their clan boss attacks in it. The thirds
  * reached and not yet paid go to the hall's room furthest behind, once each (store.payQuest). Returns { week, board, paid }.
  */
+// The first week of clan quests: R26 went live in the ISO week of Monday 30 November 2026 (the owner's "right after its test",
+// 29 November). A week before it is neither shown nor paid, so the week before the release isn't paid backwards. (Move it if
+// the release slips past Sunday 6 December; the tests move it to the start of their own calendar.)
+const QUEST_RULES = { from: Date.UTC(2026, 10, 30) };
+
 async function questsOf(clan, members, start) {
     const eng = await engine();
     const week = isoWeek(start);
@@ -1172,8 +1177,8 @@ app.get('/api/clan', authenticateToken, route('clan', async (req, res) => {
     const crowns = await crownsFor(now);
     // the clan's quests (R26): last week's thirds settled, then this week's, before the hall is read (they pay into it)
     const weekStart = weekStartOf(now);
-    await questsOf(clan, rawMembers, weekStart - 7 * DAY);
-    const quests = await questsOf(clan, rawMembers, weekStart);
+    if (weekStart - 7 * DAY >= QUEST_RULES.from) await questsOf(clan, rawMembers, weekStart - 7 * DAY);
+    const quests = weekStart >= QUEST_RULES.from ? await questsOf(clan, rawMembers, weekStart) : null;
     const questEng = await engine();
     const [standing, record, endlessMine, hall, built, feed] = await Promise.all([
         liveRanking(boss.week, now).then(r => standingOf(r, clanId, kills)), store.clanBestScore(clanId), store.endlessOf(req.user.id, boss.week),
@@ -1199,7 +1204,7 @@ app.get('/api/clan', authenticateToken, route('clan', async (req, res) => {
         maxMembers: MAX_MEMBERS,
         standing: { ...standing, record: Math.max(record, standing.score) },
         // the week's quests: each one's goal, how far the clan is, the thirds paid, and the player's own part and its most
-        quests: { week: quests.week, endsInMs: msToWeekEnd(now), steps: questEng.QUEST_STEPS, stepWork: questEng.QUEST_STEP_WORK, counted: membership.joinedAt < weekStart,
+        quests: quests && { week: quests.week, endsInMs: msToWeekEnd(now), steps: questEng.QUEST_STEPS, stepWork: questEng.QUEST_STEP_WORK, counted: membership.joinedAt < weekStart,
             list: quests.board.map(q => { const def = questEng.CLAN_QUESTS.find(x => x.id === q.id); return { id: q.id, goal: q.goal, done: q.done, steps: q.steps, paid: quests.paid[q.id] || 0, mine: q.parts[req.user.id] || 0, most: questEng.QUEST_SHARE_CAP * def.each }; }) },
         endless: {
             open: endlessOpen(now, ENDLESS.opensOnDay), opensInMs: msToEndlessOpen(now, ENDLESS.opensOnDay), endsInMs: msToWeekEnd(now),
@@ -1417,6 +1422,7 @@ module.exports.accountRules = { USERNAME_RE, closeAccount };            // what 
 module.exports.cleanupRules = { FLAG_MEMORY_MS, CODE_GAP_MS: RESEND_GAP_MS, giftsTaken };   // what the night's cleanup goes by (api/cleanup.js)
 module.exports.plausibilityFlags = plausibilityFlags;
 module.exports.RANKED = RANKED;
+module.exports.questRules = QUEST_RULES;   // the first week of clan quests (the tests move it)
 module.exports.firstPeaks = firstPeaks;
 module.exports.flagStands = standing;
 module.exports.isoWeek = isoWeek;

@@ -147,6 +147,7 @@ peek.tied = async (id, username) => {
 const realNow = Date.now;
 let clock = Date.UTC(2026, 8, 29, 12, 0, 0); // Tuesday of ISO week 2026-W40
 Date.now = () => clock;
+app.questRules.from = 0;   // clan quests from the start of the tests' calendar (live: from 30 November 2026)
 
 let server;
 let base;
@@ -2551,4 +2552,36 @@ test("clan quests: sized by the members who played, a member up to twice their s
     assert.equal(hallSum(settled.hall), 6 * 3600, "last week's third paid at the new week's first look");
     assert.equal(settled.quests.week, app.isoWeek(clock), 'a new week, its own quests');
     assert.ok(settled.quests.list.every(x => x.paid === 0 && x.done === 0 || x.id === 'boss'));
+});
+
+test("clan quests start with their first week: none before it, and the week before isn't paid backwards", async () => {
+    toMonday(2);
+    const week = app.isoWeek(clock);
+    const lead = await register('quest_first');
+    const mate = await register('quest_first_mate');
+    const { clanId } = await (await post('/clans', { name: 'Firsters', tag: 'FST' }, lead)).json();
+    await post('/clans/join', { clanId }, mate);
+    for (const [name, token] of [['quest_first', lead], ['quest_first_mate', mate]]) {
+        await post('/save', { state: heroSave({ bestStage: 60 }) }, token);
+        await peek.joinedAt(name, clock - 8 * DAY_MS);
+    }
+    const base = await peek.metrics('quest_first');
+    const at = (o) => ({ ...base, ...o });
+    for (const name of ['quest_first', 'quest_first_mate']) {
+        await peek.snapshot(name, week, at({ totalXp: 1e6, titanKills: 10, dungeonClears: 0 }));
+        await peek.setMetrics(name, at({ totalXp: 3e6, titanKills: 50, dungeonClears: 400 }));   // every quest done this week
+    }
+    const hallSum = h => Object.values(h.rooms).reduce((s, x) => s + x, 0);
+    const was = app.questRules.from;
+    try {
+        app.questRules.from = clock - 2 * 3600 * 1000 + 7 * DAY_MS;   // the quests' first week is the next one
+        const before = await (await get('/clan', lead)).json();
+        assert.equal(before.quests, null, 'no quests before their first week');
+        assert.equal(hallSum(before.hall), 0);
+        toMonday(1);
+        for (const name of ['quest_first', 'quest_first_mate']) await peek.snapshot(name, app.isoWeek(clock), at({ totalXp: 3e6, titanKills: 50, dungeonClears: 400 }));
+        const first = await (await get('/clan', lead)).json();
+        assert.equal(first.quests.week, app.isoWeek(clock), 'their first week, shown');
+        assert.equal(hallSum(first.hall), 0, "the week before the first isn't paid backwards");
+    } finally { app.questRules.from = was; }
 });

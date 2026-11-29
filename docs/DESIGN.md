@@ -2375,7 +2375,9 @@ counts the members who played (an upload that week), never fewer than two (Idle 
 couldn't finish, research loop 048); each member counts for up to twice their share, so one can't fill a quest alone; only
 members in the clan when the week began count. Each third of a goal pays the hall an hour of work, to the room furthest
 behind, once (`clan_quests` keeps what each quest of a week paid; the count and the work move in one statement). Last week's
-thirds are settled at the new week's first look. Sized from the last full week before them: skill XP a member's median 3.4
+thirds are settled at the new week's first look. They begin with the week of their release, from Monday 30 November 2026
+(`QUEST_RULES.from` in `api/index.js`): no week before it is shown or paid, so the week before the release isn't paid
+backwards, while the first week counts from each member's first upload that Monday on. Sized from the last full week before them: skill XP a member's median 3.4
 million, Titans 53, clan attacks 16 each; dungeon clears 0 for many, thousands for a few. **A clan's level** (P-034) is its
 hall's room levels added up, on its header and in the clan list.
 
