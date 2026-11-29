@@ -66,3 +66,17 @@ test("on the Clan tab: four cards, the clan's bar and its thirds as pips, and yo
     assert.match(view({ quests: { ...quests, counted: false } }), /you count from next week/);
     assert.doesNotMatch(view({}), /quest-card/, 'no answer yet: no panel');
 });
+
+test("a clan's level: its hall's room levels added up, on its header and on its row in the list", async () => {
+    const { Game } = await import('../src/game.js');
+    const { renderClan } = await import('../src/ui/render.js');
+    const { HALL_ROOMS, LEVEL_AT } = await import('../src/data/clanhall.js');
+    const game = new Game(null, Date.UTC(2026, 11, 9, 12));
+    const rooms = Object.fromEntries(HALL_ROOMS.map((r, i) => [r.id, i < 2 ? LEVEL_AT[2] : 0]));   // two rooms at level 3
+    const mine = renderClan(game, { social: { loaded: true, clan: { id: 7, name: 'Wolves', tag: 'WLF' }, members: [], hall: { rooms, stage: 1 } } }, { loggedIn: true });
+    assert.match(mine, /class="hall-chip clan-level"[^>]*>Lv 6<\/span>/);
+    const list = renderClan(game, { social: { loaded: true, clan: null, clans: [{ id: 3, name: 'Hawks', tag: 'HWK', members: 4, level: 9, stage: 1 }] } }, { loggedIn: true });
+    assert.match(list, /class="hall-chip clan-level"[^>]*>Lv 9 · /);
+    const bare = renderClan(game, { social: { loaded: true, clan: null, clans: [{ id: 4, name: 'Newts', tag: 'NWT', members: 1, level: 0, stage: 0 }] } }, { loggedIn: true });
+    assert.doesNotMatch(bare, /clan-level/, 'a clan that built nothing yet shows no level');
+});

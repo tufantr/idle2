@@ -795,9 +795,10 @@ async function hallOf(clan, userId, now) {
     const eng = await engine();
     const [work, mine] = await Promise.all([store.hallRooms(clan.id), store.giftTotals(userId, clan.id, isoWeek(now))]);
     const rooms = Object.fromEntries(eng.HALL_ROOMS.map(r => [r.id, (work[r.id] || 0) / TENTHS]));
-    const stage = eng.hallStage(eng.hallLevels(rooms));
+    const level = eng.hallLevels(rooms);
+    const stage = eng.hallStage(level);
     return {
-        clan: clan.id, rooms, stage, ...heraldry(eng, clan, stage),
+        clan: clan.id, rooms, level, stage, ...heraldry(eng, clan, stage),
         given: { week: mine.week / TENTHS, total: mine.clan / TENTHS }, weekly: eng.WEEKLY_SECONDS, endsInMs: msToWeekEnd(now),
         cloak: stage >= eng.CLOAK_STAGE && mine.clan >= eng.HALL.cloakHours * 3600 * TENTHS
     };
@@ -1038,7 +1039,8 @@ app.get('/api/clans', authenticateToken, route('clans', async (req, res) => {
     const now = Date.now();
     const crowns = await crownsFor(now);
     const { hallStage, hallLevels } = await engine();
-    res.json({ clans: (await store.listClans(search, 50, now - ACTIVE_WITHIN)).map(({ hall, ...c }) => ({ ...c, crown: crowns.get(c.id)?.crown || null, crowned: crowns.get(c.id)?.crowned || null, stage: hallStage(hallLevels(Object.fromEntries(Object.entries(hall).map(([room, work]) => [room, work / TENTHS])))) })), maxMembers: MAX_MEMBERS });
+    // each clan's level: its hall's room levels added up (R26, the research loop's P-034), and the hall's stage they make
+    res.json({ clans: (await store.listClans(search, 50, now - ACTIVE_WITHIN)).map(({ hall, ...c }) => { const level = hallLevels(Object.fromEntries(Object.entries(hall).map(([room, work]) => [room, work / TENTHS]))); return { ...c, crown: crowns.get(c.id)?.crown || null, crowned: crowns.get(c.id)?.crowned || null, level, stage: hallStage(level) }; }), maxMembers: MAX_MEMBERS });
 }));
 
 app.get('/api/clans/ranking', authenticateToken, route('clan ranking', async (req, res) => {
