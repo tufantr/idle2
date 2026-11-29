@@ -21,7 +21,7 @@
 //                                                 # 'clantable' the Clan tab's one table and its
 //                                                 # crowns, 'clanswitch' its first week, last week's
 //                                                 # crowns still the divisions';
-//                                                 # 'clanhall' the Clan tab signed in, its hall at the
+//                                                 # 'clanhall' the Clan tab signed in ('clanquests' its quests), its hall at the
 //                                                 # Longhouse, 'hallgive' a gift to its Forge picked
 //                                                 # and 'bannerpick' its banner picker, 'clanwords'
 //                                                 # its owner's dialog for its words; 'account'
@@ -157,6 +157,8 @@ const DIALOGS = {
 const CLAN_SHOTS = {
     clanhall: null,
     clanmembers: () => document.querySelector('.clan-members')?.scrollIntoView({ block: 'center' }),
+    // the week's quests (data/clanquests.js): four cards under the standings
+    clanquests: () => document.querySelector('.clan-quests')?.scrollIntoView({ block: 'center' }),
     // the week's one table (data/social.js CLAN_TABLE), last week's three crowns over it
     clantable: async () => {
         await fetch('/api/__shots', { method: 'POST', body: JSON.stringify({ table: 'later' }) });
@@ -247,7 +249,11 @@ function clanApi() {
         banner: { week, kills: 1 }, board: [{ username: 'Yarraksalih', share: 0.46, damage: 4.4e8, attacks: 5, you: false }, { username: 'Tufan', share: 0.38, damage: 3.6e8, attacks: 4, you: true }],
         attackScale: 1, attacksLeft: 2, attacksPerDay: 3, attackBank: 6, fightSeconds: 30, maxMembers: 20,
         standing: { division: 'bronze', divisionName: 'Bronze', rank: 3, of: 9, score: 0, counted: 0, kills: 1, record: 14.2, ...(shotMode.table ? { table: { rank: 2, of: 6 } } : {}) },
-        endless: { open: false, opensInMs: 2 * 864e5, endsInMs: 3 * 864e5, attacks: 2, attacksLeft: 2, best: 0, eligible: true }
+        endless: { open: false, opensInMs: 2 * 864e5, endsInMs: 3 * 864e5, attacks: 2, attacksLeft: 2, best: 0, eligible: true },
+        // the week's clan quests (data/clanquests.js): one done, one two-thirds, one barely begun, one not yet
+        quests: { week, endsInMs: 3 * 864e5, steps: 3, stepWork: 3600, counted: true, list: [
+            { id: 'work', goal: 3e6, done: 3e6, steps: 3, paid: 3, mine: 1.4e6, most: 2e6 }, { id: 'titans', goal: 60, done: 44, steps: 2, paid: 2, mine: 18, most: 40 },
+            { id: 'dungeons', goal: 600, done: 120, steps: 0, paid: 0, mine: 0, most: 400 }, { id: 'boss', goal: 24, done: 9, steps: 1, paid: 1, mine: 4, most: 16 }] }
     });
     return async route => {
         const request = route.request();
