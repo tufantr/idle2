@@ -19,7 +19,7 @@ import sys
 
 from PIL import Image
 
-from resource_art import build as build_resources, build_extras, build_icons, build_capes, build_late, build_festival_cloaks, build_voidstone
+from resource_art import build as build_resources, build_extras, build_icons, build_capes, build_late, build_festival_cloaks, build_voidstone, build_calendar_cloaks
 
 CELL = 32
 COLS = 16
@@ -288,6 +288,8 @@ def main(rltiles):
         add(f'res/{rid}', f'item/potion/{tile}')
     for rid, tile in LATE_HERBS.items():
         add(f'res/{rid}', f'mon/{tile}')
+    for key, img in build_calendar_cloaks(rltiles).items():   # the calendar's festival cloaks (src/data/festivals.js), last of all
+        add(key, img)
 
     rows = (len(cells) + COLS - 1) // COLS
     atlas = Image.new('RGBA', (COLS * CELL, rows * CELL), (0, 0, 0, 0))

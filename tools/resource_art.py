@@ -1011,6 +1011,9 @@ FESTIVAL_CLOTH = {
     'harvest_festival': '#c97a2a', 'titans_fury': '#8f1d1d', 'miners_rush': '#2f6f57',
     'guild_fair': '#a03aa8', 'gold_fever': '#d6b028', 'lucky_paws': '#e07aa8'}
 FESTIVAL_HEM = (214, 222, 232)
+# The calendar's festivals' cloaks (src/data/festivals.js `cloak`): the same silver hem, packed after everything else so the
+# cells before them keep their place (tools/atlas.py).
+CALENDAR_CLOTH = {'midwinter': '#6fa8dc'}
 
 
 def skill_cape(cloak, cloth, hem=CAPE_HEM):
@@ -1095,6 +1098,12 @@ def build_festival_cloaks(tiles):
     """The weekend events' festival cloaks, hero/capes/fest_<event> (packed after everything else)."""
     cloak = Image.open(f'{tiles}/player/cloak/red.png').convert('RGBA')
     return {f'hero/capes/fest_{event}': to_image(skill_cape(cloak, cloth, FESTIVAL_HEM)) for event, cloth in FESTIVAL_CLOTH.items()}
+
+
+def build_calendar_cloaks(tiles):
+    """The calendar's festival cloaks, hero/capes/fest_<festival> (packed last of all)."""
+    cloak = Image.open(f'{tiles}/player/cloak/red.png').convert('RGBA')
+    return {f'hero/capes/fest_{festival}': to_image(skill_cape(cloak, cloth, FESTIVAL_HEM)) for festival, cloth in CALENDAR_CLOTH.items()}
 
 
 def build_voidstone(tiles):

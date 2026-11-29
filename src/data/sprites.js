@@ -5,7 +5,7 @@
 // hero/cloaks/<rank cloak>, hero/capes/<skill>.
 // See assets/CREDITS.md.
 
-export const ATLAS = { url: 'assets/sprites.png?v=97d19bd60f', cell: 32, cols: 16, rows: 35 };
+export const ATLAS = { url: 'assets/sprites.png?v=348957994f', cell: 32, cols: 16, rows: 35 };
 
 export const SPRITES = {
     "mon/Slime": [0, 0],
@@ -558,5 +558,6 @@ export const SPRITES = {
     "res/skill_potion_5": [3, 34],
     "res/skill_potion_6": [4, 34],
     "res/ranarr_leaf": [5, 34],
-    "res/torstol_leaf": [6, 34]
+    "res/torstol_leaf": [6, 34],
+    "hero/capes/fest_midwinter": [7, 34]
 };
