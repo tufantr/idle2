@@ -3099,7 +3099,7 @@ body.reduced-motion .trial-card:has(input:checked) { transform: none; }
 .trial-week.late { color: #3b2203; background: linear-gradient(180deg, #fde68a, #f59e0b); }
 /* the clan's quests this week (src/ui/render.js clanQuestsPanel): four cards, a bar and three pips each */
 .clan-quests { margin: 0.6rem 0 0.9rem; }
-.clan-quests .section-title .muted { text-transform: none; letter-spacing: normal; font-family: inherit; }   /* the time left, in the body's type */
+.clan-quests .section-title .muted { text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-weight: 400; }   /* the time left, in the body's type */
 .quest-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.5rem; }
 .quest-card { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0.65rem; border-radius: 10px; background: rgba(12, 9, 6, 0.55); border: 1px solid rgba(214, 170, 92, 0.22); }
 .quest-card.done { border-color: rgba(252, 211, 77, 0.6); box-shadow: 0 0 10px rgba(252, 211, 77, 0.18); }
