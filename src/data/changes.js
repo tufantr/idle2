@@ -10,10 +10,10 @@ export const CHANGES = [
         lines: [
             { place: 'clan', need: 'tab:clan', text: 'A clan attack\'s card says how much of the boss still stands, and the Clan "?" what takes more of it.' },
             { place: 'shop', need: 'tab:shop', text: 'Each Shop pack has a stock of 10 now, back over the hour.' },
-            { place: 'achievements', need: 'seen:tokens', text: 'Records stops at the last skill record there is.' },
             { place: 'titan', need: 'tab:dungeons', text: 'Up to 8 Titan attempts now wait for you, not 3.' },
             { place: 'trials', need: 'seen:trials', text: "A week's laurels you don't win now wait one week more." },
-            { place: 'achievements', need: 'tab:achievements', text: 'The time to a pet counts Lucky Paws and the other pet bonuses.' }
+            { place: 'talents', need: 'seen:talents', text: "Berserker also counts once a boss's clock is under half, not a quarter." },
+            { place: 'achievements', need: 'tab:achievements', text: 'Records stops at the last skill record there is, and a pet\'s time counts Lucky Paws.' }
         ]
     }
 ];
