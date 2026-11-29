@@ -47,7 +47,8 @@ import { ZONES, STAGES_PER_ZONE } from './data/zones.js';
 import { RESOURCES } from './data/resources.js';
 import { RARITIES, MYTHIC, PRIMAL } from './data/items.js';
 import { playtestExport } from './systems/playtest.js';
-import { renderDeleteAccount, clanAttackLines } from './ui/render.js';
+import { renderDeleteAccount, clanAttackLines, renderWhatsNew } from './ui/render.js';
+import { changesToTell } from './systems/changes.js';
 import { trialById, TRIAL_TIERS } from './data/trials.js';
 import { talentById, respecPrice } from './data/talents.js';
 import { charmById } from './data/charms.js';
@@ -537,6 +538,19 @@ function advance(now) {
     if (game.gapAt(now)) { catchUpGap(now, document.hidden); return; }
     const summary = game.tick(now);
     if (summary && summary.mode !== 'rest') openModal(renderWelcomeBack(summary, game), 'offline');
+    tellChanges();
+}
+
+// The "What's new" card (systems/changes.js): once a session, for the game that will be played (signed in, after the
+// server's look), behind whatever dialog is open (openModal queues it). A release with nothing for this player is marked told.
+let changesTold = false;
+function tellChanges() {
+    if (changesTold || holding() || (cloud.loggedIn && !cloudReady)) return;
+    changesTold = true;
+    const tell = changesToTell(game.state);
+    if (!tell) return;
+    if (!tell.lines.length) { game.seeChanges(); return; }
+    openModal(renderWhatsNew(tell), 'whatsnew');
 }
 
 // The page at rest (the battery saver, src/ui/saver.js): left alone, with nothing under way that wants every frame.
@@ -2455,6 +2469,8 @@ window.FI = {
         render();
     },
     collectOffline() { closeModal(); sound.unlock(); sound.play('chest'); },
+    /** The "What's new" card's button: the releases are told, and it closes. */
+    seeChanges() { game.seeChanges(); save(Date.now()); closeModal(); },
     /** The title card's arrows: the next or the previous look, tried on at once. */
     turnLook(step) {
         game.setHeroLook(nextLook(game.state.hero.look, step, game.state));

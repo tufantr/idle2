@@ -1,6 +1,7 @@
 // The single state object: creation, validation and migration of older saves.
 // Everything persisted lives here; derived values (stats, modifiers) are recomputed, never saved.
 
+import { LATEST_CHANGES } from '../data/changes.js';
 import { RESOURCES } from '../data/resources.js';
 import { POTION_MINUTES, potionsForSlot } from '../data/potions.js';
 import { SKILL_IDS, NON_COMBAT_SKILLS } from '../data/skills.js';
@@ -61,7 +62,7 @@ export const SAVE_VERSION = 3;
 export function createDefaultState(now = Date.now()) {
     const state = {
         version: SAVE_VERSION,
-        meta: { createdAt: now, savedAt: now, playtimeMs: 0, attendedMs: 0, lastActiveAt: now, lastInputAt: now, lastPlaceAt: 0, rarityRescale: RARITY_RESCALE },   // attendedMs: time played with the page in view; lastPlaceAt: attended time when the last place opened (data/unlocks.js)
+        meta: { createdAt: now, savedAt: now, playtimeMs: 0, attendedMs: 0, lastActiveAt: now, lastInputAt: now, lastPlaceAt: 0, rarityRescale: RARITY_RESCALE, changesSeen: LATEST_CHANGES },   // attendedMs: time played with the page in view; lastPlaceAt: attended time when the last place opened (data/unlocks.js)
         gold: 0,
         resources: {},
         inventory: [],
@@ -573,6 +574,10 @@ function normalise(data, now) {
     // (the default 0 is merged in first, so this reads the save itself).
     const attended = data?.meta?.attendedMs;
     if (!(typeof attended === 'number' && Number.isFinite(attended) && attended >= 0)) state.meta.attendedMs = Math.max(0, finite(state.meta.playtimeMs));
+    // The releases told (data/changes.js), from the save itself: one from before the "What's new" card has been told none,
+    // so its player hears the newest once (a new game is told them all by createDefaultState).
+    const told = data?.meta?.changesSeen;
+    state.meta.changesSeen = typeof told === 'string' && told.length <= 40 ? told : '';
     // Top-level keys and counts the game doesn't know (an older version's, or anything added by hand) are dropped.
     const known = createDefaultState(now);
     for (const key of Object.keys(state)) if (!Object.hasOwn(known, key)) delete state[key];

@@ -2297,6 +2297,15 @@ body.at-rest, body.at-rest *, body.at-rest *::before, body.at-rest *::after { tr
 .wb-used .wb-tile .spr { --k: 1 !important; margin-top: -8px; }
 .wb-used .wb-tile span { color: #fca5a5; font-size: 0.66rem; }
 .wb-finds { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.9rem; text-align: left; }
+/* the "What's new" card (src/ui/render.js renderWhatsNew): a picture and a line for each change, one after another */
+.whats-new { max-width: 520px; }
+.wn-lines { list-style: none; display: flex; flex-direction: column; gap: 0.45rem; margin: 0 0 1rem; padding: 0; text-align: left; }
+.wn-line { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem; border-radius: 10px; font-size: 0.9rem; line-height: 1.35;
+    background: rgba(12, 9, 6, 0.55); border: 1px solid rgba(214, 170, 92, 0.22); animation: wnIn 0.35s ease-out both; animation-delay: calc(var(--i) * 90ms); }
+.wn-line .spr { flex: 0 0 auto; }
+@keyframes wnIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+body.reduced-motion .wn-line { animation: none; }
+@media (prefers-reduced-motion: reduce) { .wn-line { animation: none; } }
 /* where the run stopped: climbing (gold) then holding the wall (dim) over the time away */
 .wb-wall { display: flex; flex-direction: column; gap: 0.3rem; margin: -0.4rem 0 0.8rem; font-size: 0.86rem; color: var(--text-main); }
 .wb-wall-bar { display: block; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #d6a24a 0 var(--climb), rgba(255, 255, 255, 0.12) var(--climb) 100%); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4); }

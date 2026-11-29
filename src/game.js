@@ -19,6 +19,7 @@ import { claimDaily, dailyReady, accrueDaily } from './systems/daily.js';
 import { buyCampUpgrade } from './systems/camp.js';
 import { enterDungeon, returnToStages, setDungeonRepeat, keepGoing, endDungeon, assembleUnique, sealDungeons, challengeTitan, giveUpTitan, titanReady, scoreTitanCutShort } from './systems/dungeon.js';
 import { startClanFight, giveUpClanFight, clearClanResult, setClanBanner } from './systems/clanfight.js';
+import { markChangesTold } from './systems/changes.js';
 import { plant, plantAll, harvest, harvestAll } from './systems/farming.js';
 import { buildObstacle, upgradeObstacle } from './systems/agility.js';
 import { applyReward } from './systems/social.js';
@@ -384,6 +385,8 @@ export class Game {
     startClanFight(boss) { return this._act(() => startClanFight(this, boss)); }
     /** The server has the last clan attack: forget it. */
     clearClanResult() { return this._act(() => clearClanResult(this)); }
+    /** The "What's new" card was read: every release up to the newest is told (systems/changes.js). */
+    seeChanges() { return this._act(() => { if (markChangesTold(this.state)) this.markDirty(); return true; }); }
     setClanBanner(banner) { return this._act(() => setClanBanner(this, banner)); }
     /** The server's word on the clan's hall (null outside a clan): its rooms' bonuses, its banner, the clan's cloak. */
     setClanHall(hall) { return this._act(() => setClanHall(this, hall)); }

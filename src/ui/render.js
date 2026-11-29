@@ -3239,6 +3239,19 @@ export function renderWelcomeBack(summary, game, { strip = null } = {}) {
     </div>`;
 }
 
+/**
+ * The "What's new" card (systems/changes.js changesToTell): after a new version, its changes the player has met, a picture
+ * and a line each, once. Closed by its one button, which marks the releases told.
+ */
+export function renderWhatsNew(tell) {
+    const lines = tell.lines.map((l, i) => `<li class="wn-line" style="--i:${i}">${sprite(FEATURES[l.place]?.icon || 'gold', { scale: 1, cls: 'soft' })}<span>${esc(l.text)}</span></li>`).join('');
+    return `<div class="modal-content whats-new ${painted('guildhall', 'center 40%')}" aria-labelledby="wn-title">
+        <div class="modal-header" id="wn-title">What's new</div>
+        <ul class="wn-lines">${lines}</ul>
+        <div class="modal-footer"><button class="modal-btn btn-confirm" data-autofocus onclick="FI.seeChanges()">Got it</button></div>
+    </div>`;
+}
+
 /** A new player's first screen: the title over the meadow, the hero and a slime, one button to begin (`signedIn`: a new account's, with no sign-in link). */
 export function renderIntroModal(state, { signedIn = false } = {}) {
     const motes = Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 53 + 7) % 100}%;--y:${(i * 31 + 11) % 70}%;--d:${(i * 0.7) % 5}s"></i>`).join('');
