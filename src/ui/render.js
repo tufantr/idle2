@@ -2179,11 +2179,11 @@ export function renderEvents(game) {
     const rotation = EVENTS.map(x => `<span class="${x.id === e.id ? 'b' : 'muted'}">${eventIcon(x)} ${esc(x.name)}</span>`).join(' → ');
     return `${banner('events', { title: `${eventIcon(e, 1)} ${esc(e.name)}`, sub: status.active ? `Running now: ends in ${duration(status.endsAt - game.now)}` : `The next event: starts in ${duration(status.startsAt - game.now)}`,
         extra: `<div class="chip festival" title="Festival tokens${status.active ? `: ${today} of ${EVENT_DAILY_CAP} earned today` : ''}">${token(0.75)}<span>Tokens</span><b>${fmt(ev.tokens)}</b></div>` })}
-    ${fest ? renderFestivalPanel(game, fest, token) : ''}
     <section class="glass-panel event-panel painted" style="--accent:${e.color};${paintStyle('festival', 'center 30%')}">
         <p>${esc(e.desc)}</p>
         <p class="muted small event-rotation">${rotation}</p>
     </section>
+    ${fest ? renderFestivalPanel(game, fest, token) : ''}
     <div class="two-col">
         <section class="glass-panel ${painted('festival', 'left 60%')}"><div class="panel-header"><h2>Milestones</h2><span class="muted small">${token(0.5)} ${earned} earned this event</span></div>${milestones}</section>
         <section class="glass-panel ${painted('festival', 'right 60%')}"><div class="panel-header"><h2>Event shop</h2><span class="muted small">${shopOpen ? 'Open' : 'Opens with the next event'}</span></div><div class="shop-list">${shop}</div></section>
