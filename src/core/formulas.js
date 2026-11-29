@@ -186,9 +186,11 @@ export const BALANCE = {
         // Berserker (data/talents.js) counts under half his health, which a deep hero rarely sees and one whose Gourmet
         // eats at 50% or more never does; so it also counts once a boss's clock has this share of its time left, or less
         // (the ladder's and the dungeons' bosses; not the Titan's minute, a race scored by its damage, nor the clan's
-        // fight, where talents' rules don't count). 0: his health alone, as before. A quarter: at half the clock it was
-        // worth as much as all of Giant Slayer for two points (tools/talents.mjs --clock, DESIGN §3.33).
-        berserkerClock: 0.25
+        // fight, where talents' rules don't count). 0: his health alone, as before. Half, the owner's pick (29 November 2026,
+        // a player's report: a quarter of a boss's clock was far less than the whole fight he got without food): on 4 heroes
+        // at stages 300 and 800 the boss bench (tools/talents.mjs --clock, 12 fights each) gave it 2.03 stages for its two
+        // points, about all of Giant Slayer's 1.97 for five; a quarter gave 1.41, his health alone 1.03 (DESIGN §3.33).
+        berserkerClock: 0.5
     },
     minigame: {
         opportunityEveryMs: [180000, 360000], // a chance appears every 3-6 minutes of active skilling
