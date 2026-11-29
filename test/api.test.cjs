@@ -295,13 +295,14 @@ test('implausible uploads are kept but flagged; honest ones are not', async () =
     // and a full bank of Titans won in a row, each upload a minute apart
     assert.deepEqual(said(run(highs(m({ stars: 300 })), m({ stars: 350 }), t0 + 60 * 1000)), [], "100 million tokens' Ascension");
     assert.deepEqual(said(run(highs(m({ totalXp: 70e6 })), m({ totalXp: 80e6 }), t0 + 60 * 1000)), [], 'bars worked at the anvil');
+    // (a bank of eight since R29: data/dungeons.js TITAN_BANK)
     let titans = highs(m({ titanKills: 10 }));
-    for (const [i, titanKills] of [11, 12, 13].entries()) {
+    for (const [i, titanKills] of [11, 12, 13, 14, 15, 16, 17, 18].entries()) {
         const up = run(titans, m({ titanKills }), t0 + (i + 1) * 60 * 1000);
         assert.deepEqual(said(up), [], `Titan ${i + 1} of a full bank`);
         titans = up.peaks;
     }
-    assert.ok(listedFor(run(titans, m({ titanKills: 15 }), t0 + 5 * 60 * 1000), 'Titans defeated grew faster than any play could'), 'more than a bank holds');
+    assert.ok(listedFor(run(titans, m({ titanKills: 20 }), t0 + 9 * 60 * 1000), 'Titans defeated grew faster than any play could'), 'more than a bank holds');
     // Combat's levels past 99 (the War Tree's points): seven at once for a hero at the old cap, then a few a day at most
     assert.deepEqual(said(run(highs(m()), m({ warLevel: 7 }), t0 + 60 * 1000)), [], 'the old cap brings seven at once');
     assert.ok(listedFor(run(highs(m({ warLevel: 7 })), m({ warLevel: 40 }), t0 + hour), 'combat levels past 99 grew faster than any play could'));
@@ -435,6 +436,8 @@ test("the ceilings are the save's own: the best stage at its wall (MAX_STAGE), t
     const { plausibleAttackDamage } = await import('../src/core/power.js');
     const ceiling = key => app.RANKED.find(r => r.key === key).ceiling;
     assert.equal(ceiling('bestStage'), MAX_STAGE, 'the mirror agrees with the game');
+    const { TITAN_BANK } = await import('../src/data/dungeons.js');
+    assert.equal(app.RANKED.find(r => r.key === 'titanKills').flat, TITAN_BANK, 'a full bank of Titans won in a row is allowed at a return');
     const everySkill = Object.keys(SKILLS).length * 2 * XP_FOR_MAX_LEVEL;
     assert.equal(ceiling('totalXp'), everySkill);
     const impossible = metrics => app.plausibilityFlags(null, { bestStage: 1, ...metrics }, clock, plausibleAttackDamage, null).flags;

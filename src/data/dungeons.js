@@ -255,9 +255,12 @@ export const TITAN_BONUS = { atkMult: 0.02, hpMult: 0.02 }; // per Titan defeate
 // The Titan line: level N stands at stage 10(N+1) for the first TITAN_LATE_FROM, then 5 stages apart, so
 // late Titans fall twice as often (the long-term research found one in 30–220 hours late in the game,
 // robust-and-fun/B §7.3) for the same power per stage: each late one leaves half the bonus. Unused
-// attempts bank, up to TITAN_BANK (one an hour), for a player who comes back after a few hours.
+// attempts bank, up to TITAN_BANK (one an hour), for a player who comes back after a few hours. Eight (R29, 29 November
+// 2026; three before): measured, a once-a-day player's hero won 35 Titans in two weeks against an always-on hero's 45-48 at
+// the same depth, 60 with a bank of 8, and 24 added nothing more (research loop 040); an always-on player never has more than
+// three waiting, so nothing changes for them.
 export const TITAN_LATE_FROM = 20;
-export const TITAN_BANK = 3;
+export const TITAN_BANK = 8;
 /** The stage a Titan of `level` stands at. */
 export function titanStage(level) {
     return level <= TITAN_LATE_FROM ? 10 * (level + 1) : 10 * (TITAN_LATE_FROM + 1) + 5 * (level - TITAN_LATE_FROM);

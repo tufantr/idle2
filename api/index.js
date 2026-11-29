@@ -446,8 +446,8 @@ const RANKED = [
     // (perHour, flat: only without honestClimb; the ceiling the save's own wall, MAX_STAGE. It was 6,000 until November 2026,
     // which the deepest live hero, 460 stages a week then, would have met within weeks, with the medals at 7,500 and 10,000 past it)
     { key: 'bestStage', label: 'best stage', perHour: 60, flat: 30, ceiling: MAX_STAGE, byDepth: true },
-    // (`flat`: a full bank of attempts won one after another, data/dungeons.js TITAN_BANK)
-    { key: 'titanKills', label: 'Titans defeated', perHour: 1, flat: 3, ceiling: 20000 },
+    // (`flat`: a full bank of attempts won one after another, data/dungeons.js TITAN_BANK, 8 since R29; test/api.test.cjs checks they agree)
+    { key: 'titanKills', label: 'Titans defeated', perHour: 1, flat: 8, ceiling: 20000 },
     { key: 'dungeonClears', label: 'dungeon clears', perHour: 3600, flat: 200, ceiling: 1e8 },
     // (`flat`: a whole skill's XP at once, twice level 99's where it stops: the anvil and the bench pay for a stock of bars in minutes;
     // the ceiling every skill stopped, which counted 13 skills until November 2026, where the game has 11)
