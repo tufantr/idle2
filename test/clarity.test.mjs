@@ -396,3 +396,11 @@ test('the boards open on This week, and on All time while the week\'s board hold
     assert.match(html, /onclick="FI\.boardPeriod\('all'\)">This week<\/button>/);
     assert.match(html, /Best stage \(this week\)/);
 });
+
+test('a sidebar button stays put under the mouse: its medallion and name lean in, so a mouse on its left edge never loses it (the flicker in Firefox)', () => {
+    const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+    const hover = css.match(/#sidebar \.nav-btn:hover \{([^}]*)\}/)[1];
+    assert.match(hover, /transform: none/, 'the button keeps its place');
+    assert.doesNotMatch(hover, /translate/);
+    assert.match(css, /#sidebar \.nav-btn:hover > \.nav-icon, #sidebar \.nav-btn:hover > \.nav-name \{ transform: translateX\(3px\); \}/, 'what is inside leans in');
+});

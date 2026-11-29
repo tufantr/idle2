@@ -302,11 +302,11 @@ body.reduced-motion .brand-fantasy { animation: none; }
     position: relative; flex: 0 0 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
     background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--c, #d6aa5c) 24%, #2a2119), #0e0a06 74%);
     box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.75), 0 0 0 1.5px color-mix(in srgb, var(--c, #d6aa5c) 75%, #2a1a08), 0 0 0 3px rgba(0, 0, 0, 0.5);
-    transition: box-shadow 0.2s ease;
+    transition: box-shadow 0.2s ease, transform 0.15s;
 }
 .nav-icon .spr, .hot-icon .spr, .h-icon .spr { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7)); }
 .nav-emoji { font-size: 1.05rem; line-height: 1; }
-.nav-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: transform 0.15s; }
 /* the next place to open: its picture, its name, what to do and how far along */
 .nav-next {
     position: relative; overflow: hidden; flex-shrink: 0; margin-top: 0.9rem; min-height: 96px; padding: 0.7rem 0.8rem 0.95rem;
@@ -325,7 +325,9 @@ body.reduced-motion .brand-fantasy { animation: none; }
 @keyframes nextComing { 0%, 100% { box-shadow: 0 0 0 rgba(252, 211, 77, 0); } 50% { box-shadow: 0 0 14px rgba(252, 211, 77, 0.35); } }
 body.reduced-motion .nav-next.coming { animation: none; }
 @media (prefers-reduced-motion: reduce) { .nav-next.coming { animation: none; } }
-#sidebar .nav-btn:hover { transform: translateX(3px); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 14%, transparent), transparent 85%); border-color: rgba(214, 170, 92, 0.22); box-shadow: none; }
+/* the medallion and the name lean in; the button itself stays put, or a mouse on its left edge would lose it and flicker */
+#sidebar .nav-btn:hover { transform: none; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 14%, transparent), transparent 85%); border-color: rgba(214, 170, 92, 0.22); box-shadow: none; }
+#sidebar .nav-btn:hover > .nav-icon, #sidebar .nav-btn:hover > .nav-name { transform: translateX(3px); }
 #sidebar .nav-btn:hover .nav-icon { box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.75), 0 0 0 1.5px var(--c), 0 0 0 3px rgba(0, 0, 0, 0.5), 0 0 12px color-mix(in srgb, var(--c) 55%, transparent); }
 /* the tab on screen: lit in its colour, a gold edge */
 #sidebar .nav-btn.active {
@@ -346,6 +348,7 @@ body.reduced-motion .nav-next.coming { animation: none; }
 @keyframes navBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
 #sidebar .nav-btn.locked { opacity: 0.42; cursor: default; }
 #sidebar .nav-btn.locked:hover { transform: none; background: transparent; border-color: transparent; }
+#sidebar .nav-btn.locked:hover > .nav-icon, #sidebar .nav-btn.locked:hover > .nav-name, #sidebar .nav-btn.active:hover > .nav-icon, #sidebar .nav-btn.active:hover > .nav-name { transform: none; }
 /* the level: a gold-rimmed badge in the title type; solid gold at 99 */
 .nav-level {
     min-width: 30px; padding: 0.12rem 0.42rem 0.08rem; text-align: center; border-radius: 8px;
@@ -1166,7 +1169,7 @@ button.plot-card:hover { transform: translateY(-2px); border-color: rgba(240, 19
     .nav-next-name { overflow: hidden; text-overflow: ellipsis; font-size: 0.8rem; }
     .nav-next-task { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; font-size: 0.7rem; line-height: 1.25; }
     .nav-next .goal-bar { left: 0.65rem; right: 0.65rem; bottom: 3px; }
-    #sidebar .nav-btn:hover { transform: none; }
+    #sidebar .nav-btn:hover, #sidebar .nav-btn:hover > .nav-icon, #sidebar .nav-btn:hover > .nav-name { transform: none; }
     #sidebar .nav-btn.active { box-shadow: inset 0 -2px 0 var(--gold-color); }
     #sidebar .nav-btn.action-active { box-shadow: inset 0 -2px 0 var(--verdigris); }
     .two-col { grid-template-columns: 1fr; }
