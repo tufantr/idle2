@@ -8,9 +8,10 @@ export const CHANGES = [
     {
         id: '2026-12-02',
         lines: [
-            { place: 'clan', need: 'tab:clan', text: "After a clan attack, its card says how much of the boss still stands." },
-            { place: 'clan', need: 'tab:clan', text: 'The Clan "?" says what takes more of the boss: your depth, your strikes in its openings and your combat potion.' },
+            { place: 'clan', need: 'tab:clan', text: 'A clan attack\'s card says how much of the boss still stands, and the Clan "?" what takes more of it.' },
             { place: 'achievements', need: 'seen:tokens', text: 'Records stops at the last skill record there is.' },
+            { place: 'titan', need: 'tab:dungeons', text: 'Up to 8 Titan attempts now wait for you, not 3.' },
+            { place: 'trials', need: 'seen:trials', text: "A week's laurels you don't win now wait one week more." },
             { place: 'achievements', need: 'tab:achievements', text: 'The time to a pet counts Lucky Paws and the other pet bonuses.' }
         ]
     }
