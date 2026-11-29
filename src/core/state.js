@@ -1,6 +1,7 @@
 // The single state object: creation, validation and migration of older saves.
 // Everything persisted lives here; derived values (stats, modifiers) are recomputed, never saved.
 
+import { FESTIVALS } from '../data/festivals.js';
 import { LATEST_CHANGES } from '../data/changes.js';
 import { RESOURCES } from '../data/resources.js';
 import { POTION_MINUTES, potionsForSlot } from '../data/potions.js';
@@ -119,6 +120,7 @@ export function createDefaultState(now = Date.now()) {
         farming: { plots: [] },            // [{ crop, plantedAt, readyAt }] one per plot
         agility: { built: [], levels: [] }, // obstacle id per course slot (or null) and its level
         events: { tokens: 0, day: '', earnedToday: 0, progress: 0, instance: null, instanceEarned: 0, milestones: [], cloaks: {} },   // cloaks: the festival cloaks bought (data/capes.js)
+        festivals: {},   // the calendar's festivals (data/festivals.js): this year's { year, startedAt, earned, milestones } of each
         prestige: { tokens: 0, skillPoints: 0, count: 0, spClaimedStage: 0, runStartedAt: now, firstAt: 0, perkReset: PERK_RESET, runs: [] },   // firstAt: when the first prestige was; runs: the last ones, oldest first ({ at, stage, tokens, ms, trials? })
         camp: { whetstone: 0, armory: 0, hearth: 0 },
         forge: emptyForge(),
@@ -900,6 +902,15 @@ function normalise(data, now) {
     ev.cloaks = {};
     for (const c of FESTIVAL_CLOAKS) if (cloaks[c.event] === true) ev.cloaks[c.event] = true;
     if (festivalCloak(state.hero.cape) && !capeEarned(state, state.hero.cape)) state.hero.cape = '';
+    // the calendar's festivals: a known one's year, start, tokens and milestones, nothing else
+    const fests = isPlainObject(state.festivals) ? state.festivals : {};
+    state.festivals = {};
+    for (const f of FESTIVALS) {
+        const r = fests[f.id];
+        if (!isPlainObject(r) || !Number.isInteger(Number(r.year))) continue;
+        const startedAt = Number.isFinite(Number(r.startedAt)) && r.startedAt !== null ? Number(r.startedAt) : null;
+        state.festivals[f.id] = { year: Number(r.year), startedAt, earned: Math.max(0, Math.min(1e6, Math.floor(Number(r.earned) || 0))), milestones: (Array.isArray(r.milestones) ? r.milestones : []).filter(m => f.milestones.some(x => x.tokens === m)) };
+    }
     if (!state.pets || typeof state.pets !== 'object') state.pets = {};
     state.titan.kills = intIn(state.titan.kills, 0, MAX_TITAN_KILLS, 0);
     state.titan.attempts = Math.max(0, Math.floor(finite(state.titan.attempts)));

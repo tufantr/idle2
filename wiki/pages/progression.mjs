@@ -14,6 +14,7 @@ import { MASTERY_PER_LEVEL, MASTERY_CHECKPOINTS, MASTERY_XP_DIVISOR, MASTERY_MAX
 import { ACHIEVEMENTS, ACHIEVEMENT_GLOBAL_BONUS } from '../../src/data/achievements.js';
 import { PETS, PET_BASE, COMBAT_PET_SECONDS } from '../../src/data/pets.js';
 import { CAPES, FESTIVAL_CLOAKS } from '../../src/data/capes.js';
+import { FESTIVALS } from '../../src/data/festivals.js';
 import { EVENTS, FESTIVAL_CLOAK_COST } from '../../src/data/events.js';
 import { LOOKS, lookForMedal } from '../../src/data/looks.js';
 import { SKILLS } from '../../src/data/skills.js';
@@ -148,12 +149,13 @@ function petsPage(help) {
 
 function capesPage(help) {
     const rows = CAPES.map(c => [heroWith({ hero: { cape: c.skill }, skills: { [c.skill]: { xp: XP_FOR_MAX_LEVEL } } }, 2), skillLink(c.skill), esc(c.perk)]);
+    // the weekend events' cloaks, then the calendar's festivals' (data/festivals.js), each sold in the event shop while it runs
     const fest = FESTIVAL_CLOAKS.map(c => {
-        const ev = EVENTS.find(e => e.id === c.event);
+        const ev = EVENTS.find(e => e.id === c.event) || FESTIVALS.find(f => f.id === c.event);
         return [heroWith({ hero: { cape: c.skill }, events: { cloaks: { [c.event]: true } } }, 2), link(`/events#${c.event.replace(/_/g, '-')}`, esc(ev.name)), `${FESTIVAL_CLOAK_COST} festival tokens`];
     });
     return {
-        body: `${help.prose('/capes')}\n${section('Skill capes', table(['', 'Skill', 'Bonus'], rows, { cls: 'tall' }))}\n${section('Festival cloaks', `<p>A look only, sold in each weekend event's shop while it runs:</p>${table(['', 'Event', 'Price'], fest, { sort: false, cls: 'tall' })}`)}`,
+        body: `${help.prose('/capes')}\n${section('Skill capes', table(['', 'Skill', 'Bonus'], rows, { cls: 'tall' }))}\n${section('Festival cloaks', `<p>A look only, sold in the event shop while its event or festival runs:</p>${table(['', 'Event', 'Price'], fest, { sort: false, cls: 'tall' })}`)}`,
         navbox: navAll()
     };
 }

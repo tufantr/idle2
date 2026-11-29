@@ -25,6 +25,7 @@ import { starGain } from '../data/ascension.js';
 import { CLAN_BANNER, isoWeek } from '../data/social.js';
 import { HALL_ROOMS } from '../data/clanhall.js';
 import { eventStatus } from '../systems/events.js';
+import { runningFestival } from '../systems/festivals.js';
 import { levelForXp, MAX_LEVEL } from './xp.js';
 
 export const BASE = {
@@ -285,6 +286,10 @@ export function collectModifiers(state) {
     const ev = eventStatus(state, now);
     mods.event = ev.active ? ev.event.id : null;
     if (ev.active) addMods(mods, ev.event.mods);
+    // A calendar festival running for this player (data/festivals.js): beside the weekend's, its own modifiers.
+    const fest = runningFestival(state, now);
+    mods.festival = fest ? fest.festival.id : null;
+    if (fest) addMods(mods, fest.festival.mods);
 
     // Focus (idle bonus). Not farming: plots are planted with a click, so focus could never apply.
     mods.focused = isFocused(state, now);
@@ -416,7 +421,8 @@ export function deriveStats(state, mods = collectModifiers(state)) {
         // the War Tree's rules (data/talents.js talentFx), read in the fight; not in the clan boss's, which the server reckons
         talents: state.combat.mode === 'clan' ? {} : talentFx(state),
         bonfire: bonfireLit(state),
-        event: mods.event || null
+        event: mods.event || null,
+        festival: mods.festival || null
     };
 }
 

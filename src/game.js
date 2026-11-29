@@ -20,6 +20,7 @@ import { buyCampUpgrade } from './systems/camp.js';
 import { enterDungeon, returnToStages, setDungeonRepeat, keepGoing, endDungeon, assembleUnique, sealDungeons, challengeTitan, giveUpTitan, titanReady, scoreTitanCutShort } from './systems/dungeon.js';
 import { startClanFight, giveUpClanFight, clearClanResult, setClanBanner } from './systems/clanfight.js';
 import { markChangesTold } from './systems/changes.js';
+import { runningFestival, startFestival } from './systems/festivals.js';
 import { plant, plantAll, harvest, harvestAll } from './systems/farming.js';
 import { buildObstacle, upgradeObstacle } from './systems/agility.js';
 import { applyReward } from './systems/social.js';
@@ -215,7 +216,7 @@ export class Game {
             this.state.meta.playtimeMs += step;
             if (this.attending || this.now - (this.state.meta.lastInputAt || 0) < ATTEND_INPUT_MS) this.state.meta.attendedMs = (this.state.meta.attendedMs || 0) + step;
             expireMinigames(this);
-            if (this.dirty || isFocused(this.state, this.now) !== this.derived.focused || bonfireLit(this.state, this.now) !== this.derived.bonfire || this.eventId(this.now) !== this.derived.event) this.recompute();
+            if (this.dirty || isFocused(this.state, this.now) !== this.derived.focused || bonfireLit(this.state, this.now) !== this.derived.bonfire || this.eventId(this.now) !== this.derived.event || this.festivalId(this.now) !== this.derived.festival) this.recompute();
             this.state.meta.lastActiveAt = this.now;
             accrueDaily(this.state, this.now);
             syncWeekly(this.state, this.now);   // a new week notes what its Trial's laurel asks (systems/trials.js)
@@ -363,11 +364,15 @@ export class Game {
     upgradeObstacle(slot) { return this._act(() => upgradeObstacle(this, slot)); }
     applyReward(reward) { return reward && typeof reward === 'object' ? this._act(() => applyReward(this, reward)) : null; }
     eventId(now = this.now) { const s = eventStatus(this.state, now); return s.active ? s.event.id : null; }
+    /** The calendar festival running for this player, or null (systems/festivals.js). */
+    festivalId(now = this.now) { return runningFestival(this.state, now)?.festival.id || null; }
+    /** Start a calendar festival now, within its first week (systems/festivals.js). */
+    startFestival(id) { return this._act(() => startFestival(this, id)); }
     eventStatus() { return eventStatus(this.state, this.now); }
     buyEventItem(id) { return this._act(() => buyEventItem(this, id)); }
     buyEventCharm(id) { return this._act(() => buyEventCharm(this, id)); }
     /** Buy the running event's festival cloak (data/capes.js), a look to keep. */
-    buyFestivalCloak() { return this._act(() => buyFestivalCloak(this)); }
+    buyFestivalCloak(id = null) { return this._act(() => buyFestivalCloak(this, id)); }
 
     enterDungeon(id) { return this._act(() => enterDungeon(this, id)); }
     leaveDungeon() { return this._act(() => { if (this.state.combat.mode === 'dungeon') { leaveCombat(this); } }); }

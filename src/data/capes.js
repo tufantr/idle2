@@ -4,6 +4,7 @@
 // earned cape, or the rank's cloak (data/ranks.js), can be worn instead: what is worn is only a look.
 // Capes are worked out from the levels, so nothing about them is saved but the one worn (hero.cape).
 
+import { FESTIVALS } from './festivals.js';
 import { levelForXp, MAX_LEVEL } from '../core/xp.js';
 import { SPEED_SKILLS } from './skills.js';
 import { EVENTS } from './events.js';
@@ -27,7 +28,7 @@ export const CAPES = [
 // Festival cloaks: one for each weekend event (data/events.js `cloak`), bought in its shop while it runs,
 // owned for good (state.events.cloaks). A look only, worn like a cape: its key is `fest_<event id>` (the
 // sprite hero/capes/fest_<event id>, a silver hem where a skill cape's is gold).
-export const FESTIVAL_CLOAKS = EVENTS.filter(e => e.cloak).map(e => ({ skill: `fest_${e.id}`, event: e.id, name: `${e.name} cloak`, perk: '' }));
+export const FESTIVAL_CLOAKS = [...EVENTS, ...FESTIVALS].filter(e => e.cloak).map(e => ({ skill: `fest_${e.id}`, event: e.id, name: `${e.name} cloak`, perk: '' }));   // the weekend events' and the calendar's (data/festivals.js)
 export const festivalCloak = key => FESTIVAL_CLOAKS.find(c => c.skill === key) || null;
 /** Festival cloaks this hero owns. */
 export const festivalCloaksOwned = state => FESTIVAL_CLOAKS.filter(c => !!state?.events?.cloaks?.[c.event]);

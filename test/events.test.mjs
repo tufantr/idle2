@@ -118,7 +118,8 @@ test("each event's festival cloak: bought with tokens while it runs, kept, worn 
     const s = game.state;
     const e = eventStatus(s, game.now).event;
     const key = `fest_${e.id}`;
-    assert.equal(FESTIVAL_CLOAKS.length, EVENTS.length, 'one for every event');
+    const { FESTIVALS } = await import('../src/data/festivals.js');
+    assert.equal(FESTIVAL_CLOAKS.length, EVENTS.length + FESTIVALS.length, 'one for every event and every calendar festival');
     // too few tokens, then enough
     s.events.tokens = FESTIVAL_CLOAK_COST - 1;
     assert.equal(game.buyFestivalCloak(), false);

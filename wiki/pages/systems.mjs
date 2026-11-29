@@ -6,6 +6,7 @@ import { supplyPrice } from '../../src/systems/inventory.js';
 import { UNLOCKS, PLACE_GAPS_MS, WORK_GAP_MS } from '../../src/data/unlocks.js';
 import { GOLD_SHOP } from '../../src/data/perks.js';
 import { EVENTS, EVENT_MILESTONES, EVENT_SHOP, EVENT_ACTIONS_PER_TOKEN, EVENT_DAILY_CAP, FESTIVAL_CLOAK_COST, EVENT_START_DAY, EVENT_LENGTH_HOURS } from '../../src/data/events.js';
+import { FESTIVALS } from '../../src/data/festivals.js';
 import { DAILY_INTERVAL_MS, DAILY_MAX_BANKED, GREAT_CRATE_EVERY, CRATE_GOLD_KILLS, CRATE_PICKS, CRATE_PICK_QTY, CRATE_ESSENCE_PER_TIER, GREAT_CRATE_GOLD_MULT, GREAT_CRATE_REST_MULT } from '../../src/systems/daily.js';
 import { enemyForStage, goldPerKillAtStage, tokensForStage, combatXpForKill, goldForKill, BALANCE, MAX_MITIGATION } from '../../src/core/formulas.js';
 import { BASE } from '../../src/core/modifiers.js';
@@ -58,9 +59,13 @@ function eventsPage(help) {
     const rows = EVENTS.map(e => [`<span id="${e.id.replace(/_/g, '-')}" class="act">${icon(EVENT_ART[e.id], 1)} <strong>${esc(e.name)}</strong></span>`, esc(e.desc), `<span class="swatch" style="background:${e.cloak}"></span>`]);
     const ms = table(['Tokens earned in the event #', 'Reward'], EVENT_MILESTONES.map(m => [m.tokens, resList(m.reward)]), { sort: false });
     const shop = table(['Item', 'Gives', 'Tokens #'], [...EVENT_SHOP.map(e => [esc(e.name), resList(e.gives), e.cost]), ['The event\'s cloak', 'a look for your hero', FESTIVAL_CLOAK_COST]], { sort: false });
+    // the calendar's festivals (data/festivals.js): their day, how long, the bonuses and milestones of each
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const calendar = FESTIVALS.map(f => `<p id="${f.id.replace(/_/g, '-')}"><strong>${esc(f.name)}</strong> ${f.icon}: from ${f.day} ${MONTHS[f.month]}, started when you choose within ${f.startWithin} days (it begins by itself after them), for ${f.days} days. ${esc(f.desc)} Its cloak <span class="swatch" style="background:${f.cloak}"></span> is in the event shop while it runs.</p>`
+        + table(['Tokens earned in it #', 'Reward'], f.milestones.map(m => [m.tokens, resList(m.reward)]), { sort: false })).join('\n');
     return {
         infobox: infobox({ title: 'Weekend events', image: icon('res/starfruit', 3), rows: [['When', `${DAYS[EVENT_START_DAY]} 00:00 UTC, for ${EVENT_LENGTH_HOURS} hours`], ['A festival token', `every ${EVENT_ACTIONS_PER_TOKEN} actions or kills`], ['At most', `${EVENT_DAILY_CAP} a day`]] }),
-        body: `${help.prose('/events')}\n${section('The festivals', table(['Event', 'Bonuses', 'Cloak'], rows, { sort: false }))}\n${section('Milestones', ms)}\n${section('The event shop', shop)}`
+        body: `${help.prose('/events')}\n${section('The festivals', table(['Event', 'Bonuses', 'Cloak'], rows, { sort: false }))}\n${section('Milestones', ms)}\n${section('The event shop', shop)}\n${section('On the calendar', calendar)}`
     };
 }
 
