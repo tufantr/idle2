@@ -433,3 +433,21 @@ test("what the Clan \"?\" says is so: a stronger attack takes no more of the cla
     assert.ok(Math.abs(share(strong, strikes) / share(plain, strikes) - 1) < 0.005, 'striking: the same share (whole-number damage rounds a little)');
     assert.ok(share(plain, strikes) > share(plain, []) * 1.2, 'strikes in the openings raise it');
 });
+
+test("with a stock, a Shop pack says how many are left once short of full, and when more come once sold out", async () => {
+    const was = { ...BALANCE.shop };
+    try {
+        BALANCE.shop.stock = 10;
+        const game = new Game(null, 1_765_000_000_000);
+        game.state.combat.bestStage = game.state.combat.maxStage = 40;
+        game.state.gold = 1e30;
+        game.recompute();
+        const card = () => renderShop(game, {}).match(/<div class="shop-item"[^>]*>[\s\S]*?Essence Cache[\s\S]*?<\/div>\s*<\/div>/)?.[0] || '';
+        assert.doesNotMatch(card(), /stock-left/, 'full: nothing said');
+        for (let i = 0; i < 3; i++) game.buyGoldShopItem('buy_essence');
+        assert.match(card(), /7 left/);
+        for (let i = 0; i < 7; i++) game.buyGoldShopItem('buy_essence');
+        assert.match(card(), /Sold out: more in 6m/);
+        assert.match(card(), /disabled/);
+    } finally { Object.assign(BALANCE.shop, was); }
+});

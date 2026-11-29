@@ -23,7 +23,7 @@ import { masteryProgress, masteryBonus, skillMastery } from '../systems/mastery.
 import { MASTERY_SKILLS, MASTERY_MAX_LEVEL, MASTERY_CHECKPOINTS, masteryShare, checkpointsAt, forgeKey } from '../data/mastery.js';
 import { CHALLENGE_MS, PERFECT_SHARE, hasOpportunity, animatedPosition, minigameConfig, bandAt } from '../systems/minigame.js';
 import { toolsOnOffer, toolPurchase, toolReady } from '../systems/tools.js';
-import { goldShopPrice, goldShopOpen, canWear, isUpgrade, salvagePreview, bagSize, bagUpgradePrice, bagUpgradeEssence, findUpgrade, gearIsLocked, weakerInBag, bagByWorth, upgradesWaiting } from '../systems/inventory.js';
+import { goldShopPrice, goldShopOpen, goldShopStock, canWear, isUpgrade, salvagePreview, bagSize, bagUpgradePrice, bagUpgradeEssence, findUpgrade, gearIsLocked, weakerInBag, bagByWorth, upgradesWaiting } from '../systems/inventory.js';
 import { judgeOf, wallJudge } from '../systems/worth.js';
 import { nextCampCost, campPrice } from '../systems/camp.js';
 import { achievementProgress } from '../systems/progress.js';
@@ -1791,10 +1791,16 @@ export function renderShop(game, ui) {
     const goods = GOLD_SHOP.filter(e => goldShopOpen(state, e)).map(e => {   // a gem pouch once Crafting is open
         const price = goldShopPrice(game, e);
         const [resId] = Object.keys(e.gives);
-        return `<div class="shop-item" title="Priced at ${e.costKills} kills' worth of gold at the furthest stage of this run">
+        // a pack's stock (BALANCE.shop.stock, refilled over the hour): said only once it is short of full, and when it is out
+        const left = goldShopStock(state, e, game.now);
+        const full = Math.max(0, Math.floor(BALANCE.shop?.stock || 0));
+        const each = full ? 3600000 / full : 0;
+        const back = left < 1 && each ? each - ((game.now - (Number(state.shopStock?.[e.id]) || 0)) % each) : 0;
+        const stock = left === Infinity || left >= full ? '' : left < 1 ? ` <span class="stock-left out">Sold out: more in ${duration(back)}</span>` : ` <span class="stock-left">${left} left</span>`;
+        return `<div class="shop-item" title="Priced at ${e.costKills} kills' worth of gold at the furthest stage of this run${full ? `; ${full} in stock, coming back over the hour` : ''}">
             <div class="shop-art">${resIcon(resId, { scale: 1.5 })}</div>
-            <div class="shop-item-info"><span class="shop-item-name">${esc(e.name)}</span><span class="shop-item-desc">${esc(e.desc)}</span></div>
-            <button class="gold-btn" onclick="FI.buyShop('${e.id}')" ${state.gold >= price ? '' : 'disabled'}>${sprite('gold', { scale: 0.5, cls: 'soft', fallback: '🪙' })} ${fmt(price)}</button>
+            <div class="shop-item-info"><span class="shop-item-name">${esc(e.name)}</span><span class="shop-item-desc">${esc(e.desc)}${stock}</span></div>
+            <button class="gold-btn" onclick="FI.buyShop('${e.id}')" ${state.gold >= price && left >= 1 ? '' : 'disabled'}>${sprite('gold', { scale: 0.5, cls: 'soft', fallback: '🪙' })} ${fmt(price)}</button>
         </div>`;
     }).join('');
     const preview = game.prestigePreview();

@@ -3097,6 +3097,9 @@ body.reduced-motion .trial-card:has(input:checked) { transform: none; }
 .trial-week { position: absolute; top: -8px; right: 8px; z-index: 1; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #052e16; background: linear-gradient(180deg, #bbf7d0, #4ade80); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
 /* last week's Trial while its laurels wait: the same tag in amber */
 .trial-week.late { color: #3b2203; background: linear-gradient(180deg, #fde68a, #f59e0b); }
+/* a supply pack's stock in the Shop, once short of full (BALANCE.shop.stock) */
+.stock-left { display: inline-block; margin-left: 0.35rem; font-size: 0.72rem; color: #fde68a; }
+.stock-left.out { color: #fca5a5; }
 .trial-foot small .laurel, .laurel { width: 15px; height: 15px; vertical-align: -3px; color: #86efac; filter: drop-shadow(0 0 3px rgba(74, 222, 128, 0.6)); }
 
 /* ===== Dialogs on a phone: compact cards with the game in sight around them =====
