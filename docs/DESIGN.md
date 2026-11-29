@@ -2367,6 +2367,18 @@ the routes in `api/index.js`, the tables `clan_hall` and `clan_gifts` in `api/st
   The rules sit behind the hall's "?". `tools/shots.mjs clanhall,hallgive,bannerpick,hallgiven,clancloak` shoots them
   signed in, the tool answering the API.
 
+**Clan quests** (R26, the research loop's P-004; `src/data/clanquests.js`, `api/index.js` `questsOf`; December 2026). Four a
+week, the same four kinds, Monday to Monday (UTC): skill XP gained, Titans felled, dungeon clears and the clan boss's attacks.
+Nobody picks, rerolls or claims anything: the server reckons them whenever the Clan tab is opened, from each counted member's
+first upload of the week (`weekly_snapshots`) to their latest (or to the next week's first), and their attacks that week. A goal
+counts the members who played (an upload that week), never fewer than two (Idle Clans sized by the roster and its small clans
+couldn't finish, research loop 048); each member counts for up to twice their share, so one can't fill a quest alone; only
+members in the clan when the week began count. Each third of a goal pays the hall an hour of work, to the room furthest
+behind, once (`clan_quests` keeps what each quest of a week paid; the count and the work move in one statement). Last week's
+thirds are settled at the new week's first look. Sized from the last full week before them: skill XP a member's median 3.4
+million, Titans 53, clan attacks 16 each; dungeon clears 0 for many, thousands for a few. **A clan's level** (P-034) is its
+hall's room levels added up, on its header and in the clan list.
+
 ### 3.36 Settings: how the game looks, sounds and reads
 
 The Options panel of Settings stands in groups (`optionGroups` in `src/ui/render.js`), each a `fieldset` with a name a screen

@@ -1720,6 +1720,10 @@ Keeping it running:
   - **A player's fixes:** the sidebar's buttons stay put under the mouse (they flickered in Firefox), a pet's time counts
     Lucky Paws, Records stops at the last skill record there is, a clan attack's card says how much of the boss stands, and
     the Clan "?" says plainly that attack and gear don't change a member's share (only depth, strikes and the potion do)
+- [x] **Landing 4** (December 2026; `docs/patch-2026-12.md`):
+  - **Clan quests** (R26, P-004): four a week (work, Titans, dungeons, the boss's attacks), sized by the members who played,
+    a member up to twice their share, each third paying the hall an hour of work, by themselves
+  - **A clan's level** (R26, P-034): its hall's room levels added up, on its header and in the clan list
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
 A rule to settle (the owner's call):
