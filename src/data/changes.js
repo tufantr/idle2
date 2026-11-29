@@ -6,6 +6,13 @@
 
 export const CHANGES = [
     {
+        id: '2026-12-09',
+        lines: [
+            { place: 'clanquests', need: 'tab:clan', text: 'Clan quests: four goals a week, filled by what your clan does anyway, each third paying the hall.' },
+            { place: 'clanhall', need: 'tab:clan', text: "A clan's level, its hall's room levels added up, shows on its header and in the clan list." }
+        ]
+    },
+    {
         id: '2026-12-02',
         lines: [
             { place: 'clan', need: 'tab:clan', text: 'A clan attack\'s card says how much of the boss still stands, and the Clan "?" what takes more of it.' },
