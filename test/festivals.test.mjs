@@ -102,3 +102,31 @@ test('the calendar data hangs together', () => {
         assert.ok(f.milestones.at(-1).tokens <= f.days * EVENT_DAILY_CAP, 'its last milestone can be reached in its days');
     }
 });
+
+test('on the Events tab: a button to begin it while it waits, then its milestones; the shop open on a weekday; a "!" and a pill', async () => {
+    const { renderEvents, renderNav, renderHeader } = await import('../src/ui/render.js');
+    const tuesday = Date.UTC(2026, 11, 22, 12);
+    const game = new Game(null, tuesday);
+    const s = game.state;
+    s.unlocks.events = true;
+    game.recompute();
+    const open = renderEvents(game);
+    assert.match(open, /FI\.startFestival\('midwinter'\)/, 'a button to begin it');
+    assert.match(open, /Begins by itself in/);
+    assert.match(renderNav(game, { tab: 'combat' }), /Midwinter is here: begin it when you choose/, 'a "!" on the Events tab');
+    assert.equal(game.startFestival('midwinter'), true);
+    game.recompute();
+    const running = renderEvents(game);
+    assert.doesNotMatch(running, /FI\.startFestival/);
+    assert.match(running, /Ends in/);
+    assert.match(running, /ms-track[^>]*Milestones: 0 tokens earned in Midwinter/);
+    assert.match(running, /FI\.buyFestivalCloak\('midwinter'\)/, 'its cloak in the shop');
+    assert.match(running, /<h2>Event shop<\/h2><span class="muted small">Open<\/span>/, 'open on a weekday while it runs');
+    assert.doesNotMatch(renderNav(game, { tab: 'combat' }), /Midwinter is here/, 'begun: no "!"');
+    assert.match(renderHeader(game, { tab: 'combat' }, { loggedIn: false }), /festival-pill[^>]*aria-label="Midwinter, /, 'a pill while it runs');
+    // before its day, nothing of it
+    const early = new Game(null, Date.UTC(2026, 11, 1, 12));
+    early.state.unlocks.events = true;
+    early.recompute();
+    assert.doesNotMatch(renderEvents(early), /Midwinter/);
+});

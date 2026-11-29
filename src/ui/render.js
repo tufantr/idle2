@@ -38,6 +38,8 @@ import { BAIT_EXTRA_CHANCE } from '../systems/skilling.js';
 import { DISCORD_INVITE, WIKI_URL, CONTACT_EMAIL, clanReportHref, clanBossFor, CLAN_BANNER, ENDLESS, CLAN_DIVISIONS } from '../data/social.js';
 import { EVENTS, EVENT_DAILY_CAP, EVENT_MILESTONES, EVENT_SHOP, FESTIVAL_CLOAK_COST } from '../data/events.js';
 import { eventStatus } from '../systems/events.js';
+import { festivalNow, runningFestival, openFestival } from '../systems/festivals.js';
+import { FESTIVALS } from '../data/festivals.js';
 import { DAILY_MAX_BANKED, GREAT_CRATE_EVERY, cratesTowardGreat } from '../systems/daily.js';
 import { listBackups } from '../core/save.js';
 import { BASE } from '../core/modifiers.js';
@@ -165,6 +167,10 @@ function readyBadge(game, id) {
     }
     if (id === 'inventory') return !gearIsLocked(state) && state.inventory.some(i => canWear(state, i) && isUpgrade(state, i, judgeOf(game))) ? pill('▲', 'Better gear is in the bag') : '';
     if (id === 'shop') return toolReady(state) ? pill('▲', 'A better tool is ready to buy') : '';
+    if (id === 'events') {   // a calendar festival waiting to be begun (data/festivals.js)
+        const open = isUnlocked(state, 'events') ? openFestival(state, game.now) : null;
+        return open ? pill('!', `${open.festival.name} is here: begin it when you choose`, 'gold') : '';
+    }
     return '';
 }
 
@@ -297,6 +303,11 @@ export function renderHeader(game, ui, cloud) {
     const eventPill = ev.active && isUnlocked(state, 'events')
         ? `<button class="event-pill" style="--accent:${ev.event.color}" onclick="FI.switchTab('events')" title="${esc(ev.event.name)}: ${esc(ev.event.desc)}" aria-label="${esc(ev.event.name)}, ${duration(ev.endsAt - game.now)} left">${eventIcon(ev.event)} <span class="pill-text"><span class="pill-long">${esc(ev.event.name)} · </span>${duration(ev.endsAt - game.now)}<span class="pill-long"> left</span></span></button>`
         : '';
+    // a calendar festival running (data/festivals.js), beside the weekend's pill
+    const fest = isUnlocked(state, 'events') ? runningFestival(state, game.now) : null;
+    const festivalPill = fest
+        ? `<button class="event-pill festival-pill" style="--accent:${fest.festival.color}" onclick="FI.switchTab('events')" title="${esc(fest.festival.name)}: ${esc(fest.festival.desc)}" aria-label="${esc(fest.festival.name)}, ${duration(fest.endsAt - game.now)} left">${fest.festival.icon} <span class="pill-text"><span class="pill-long">${esc(fest.festival.name)} · </span>${duration(fest.endsAt - game.now)}<span class="pill-long"> left</span></span></button>`
+        : '';
     const focusPill = game.derived.focused
         ? `<span class="focus-pill" title="${esc(focusTip(game.derived))}">${glyph('spark')}<span class="pill-long"> Focused</span> +${Math.round(BASE.focusSkillSpeed * 100)}%</span>`
         : '';
@@ -329,7 +340,7 @@ export function renderHeader(game, ui, cloud) {
             ${menu}
             <div class="header-main">
                 <div class="chips">${chips.join('')}</div>
-                <div class="pills">${status}${focusPill}${bonfirePill}${eventPill}</div>
+                <div class="pills">${status}${focusPill}${bonfirePill}${eventPill}${festivalPill}</div>
             </div>
             <div class="header-right">${update}${daily}${screen}${mute}${user}</div>
         </div>`;
@@ -2107,6 +2118,9 @@ export function renderEvents(game) {
     const status = eventStatus(state, game.now);
     const ev = state.events;
     const e = status.event;
+    // a calendar festival (data/festivals.js): open to begin, or running; the shop is open while it or the weekend runs
+    const fest = FESTIVALS.map(f => festivalNow(state, f, game.now)).find(f => f.phase === 'open' || f.phase === 'running') || null;
+    const shopOpen = status.active || fest?.phase === 'running';
     const sameInstance = status.active && ev.instance === status.instance;
     const earned = sameInstance ? ev.instanceEarned : 0;
     const today = ev.day === new Date(game.now).toISOString().slice(0, 10) ? ev.earnedToday : 0;
@@ -2137,29 +2151,74 @@ export function renderEvents(game) {
             ${owned ? `<span class="owned-mark">${ICON_CHECK}</span>` : `<button class="gold-btn token-btn" onclick="FI.buyFestivalCloak()" ${status.active && ev.tokens >= FESTIVAL_CLOAK_COST ? '' : 'disabled'} aria-label="Buy the ${esc(e.name)} cloak for ${FESTIVAL_CLOAK_COST} tokens">${token(0.75)} ${FESTIVAL_CLOAK_COST}</button>`}
         </div>` : '';
     // the event's goods, then the charms the hero has opened (data/charms.js), for tokens too
-    const shop = cloak + EVENT_SHOP.map(item => {
+    // the running festival's cloak, beside the weekend's
+    const festOwned = !!(fest && ev.cloaks?.[fest.festival.id]);
+    const festCloak = fest?.phase === 'running' ? `<div class="shop-item cloak-item${festOwned ? ' owned' : ''}">
+            <div class="shop-art">${sprite(`hero/capes/fest_${fest.festival.id}`, { scale: 1.5 })}</div>
+            <div class="shop-item-info"><span class="shop-item-name">${esc(fest.festival.name)} cloak</span><span class="shop-item-desc">${festOwned ? 'Yours: wear it from Settings' : `A look to keep; it comes back with ${esc(fest.festival.name)}`}</span></div>
+            ${festOwned ? `<span class="owned-mark">${ICON_CHECK}</span>` : `<button class="gold-btn token-btn" onclick="FI.buyFestivalCloak('${fest.festival.id}')" ${ev.tokens >= FESTIVAL_CLOAK_COST ? '' : 'disabled'} aria-label="Buy the ${esc(fest.festival.name)} cloak for ${FESTIVAL_CLOAK_COST} tokens">${token(0.75)} ${FESTIVAL_CLOAK_COST}</button>`}
+        </div>` : '';
+    const shop = festCloak + cloak + EVENT_SHOP.map(item => {
         const [resId] = Object.keys(item.gives);
         return `<div class="shop-item">
             <div class="shop-art">${resIcon(resId, { scale: 1.5 })}</div>
             <div class="shop-item-info"><span class="shop-item-name">${esc(item.name)}</span><span class="shop-item-desc">${esc(item.desc)}</span></div>
-            <button class="gold-btn token-btn" onclick="FI.buyEventItem('${item.id}')" ${status.active && ev.tokens >= item.cost ? '' : 'disabled'} aria-label="Buy ${esc(item.name)} for ${item.cost} tokens">${token(0.75)} ${item.cost}</button>
+            <button class="gold-btn token-btn" onclick="FI.buyEventItem('${item.id}')" ${shopOpen && ev.tokens >= item.cost ? '' : 'disabled'} aria-label="Buy ${esc(item.name)} for ${item.cost} tokens">${token(0.75)} ${item.cost}</button>
         </div>`;
     }).join('') + charmsOnOffer(state).map(c => `<div class="shop-item">
             <div class="shop-art">${charmIcon(c, 1.5)}</div>
             <div class="shop-item-info"><span class="shop-item-name">${esc(c.name)}</span><span class="shop-item-desc">${esc(c.does)} +${fmt(c.charges)} charges</span></div>
-            <button class="gold-btn token-btn" onclick="FI.buyEventCharm('${c.id}')" ${status.active && ev.tokens >= CHARM_TOKEN_COST ? '' : 'disabled'} aria-label="Buy ${esc(c.name)} for ${CHARM_TOKEN_COST} tokens">${token(0.75)} ${CHARM_TOKEN_COST}</button>
+            <button class="gold-btn token-btn" onclick="FI.buyEventCharm('${c.id}')" ${shopOpen && ev.tokens >= CHARM_TOKEN_COST ? '' : 'disabled'} aria-label="Buy ${esc(c.name)} for ${CHARM_TOKEN_COST} tokens">${token(0.75)} ${CHARM_TOKEN_COST}</button>
         </div>`).join('');
     const rotation = EVENTS.map(x => `<span class="${x.id === e.id ? 'b' : 'muted'}">${eventIcon(x)} ${esc(x.name)}</span>`).join(' → ');
     return `${banner('events', { title: `${eventIcon(e, 1)} ${esc(e.name)}`, sub: status.active ? `Running now: ends in ${duration(status.endsAt - game.now)}` : `The next event: starts in ${duration(status.startsAt - game.now)}`,
         extra: `<div class="chip festival" title="Festival tokens${status.active ? `: ${today} of ${EVENT_DAILY_CAP} earned today` : ''}">${token(0.75)}<span>Tokens</span><b>${fmt(ev.tokens)}</b></div>` })}
+    ${fest ? renderFestivalPanel(game, fest, token) : ''}
     <section class="glass-panel event-panel painted" style="--accent:${e.color};${paintStyle('festival', 'center 30%')}">
         <p>${esc(e.desc)}</p>
         <p class="muted small event-rotation">${rotation}</p>
     </section>
     <div class="two-col">
         <section class="glass-panel ${painted('festival', 'left 60%')}"><div class="panel-header"><h2>Milestones</h2><span class="muted small">${token(0.5)} ${earned} earned this event</span></div>${milestones}</section>
-        <section class="glass-panel ${painted('festival', 'right 60%')}"><div class="panel-header"><h2>Event shop</h2><span class="muted small">${status.active ? 'Open' : 'Opens with the next event'}</span></div><div class="shop-list">${shop}</div></section>
+        <section class="glass-panel ${painted('festival', 'right 60%')}"><div class="panel-header"><h2>Event shop</h2><span class="muted small">${shopOpen ? 'Open' : 'Opens with the next event'}</span></div><div class="shop-list">${shop}</div></section>
     </div>`;
+}
+
+/**
+ * A calendar festival on the Events tab (data/festivals.js): open, one button to begin it and when it begins by itself;
+ * running, the time left and its milestones as a track (the next one lit), on its own painting.
+ */
+function renderFestivalPanel(game, fest, token) {
+    const f = fest.festival;
+    const about = aboutButton('festival');
+    if (fest.phase === 'open') {
+        return `<section class="glass-panel event-panel festival-panel painted" style="--accent:${f.color};${paintStyle(f.art, 'center 40%')}">
+            <div class="panel-header"><h2>${f.icon} ${esc(f.name)} ${about}</h2><span class="muted small">Begins by itself in ${duration(fest.startBy - game.now)}</span></div>
+            <p>${esc(f.desc)} ${f.days} days, from when you begin.</p>
+            <button class="prestige-btn festival-go" onclick="FI.startFestival('${f.id}')">${f.icon} Begin ${esc(f.name)}</button>
+        </section>`;
+    }
+    const ms = f.milestones;
+    const earned = fest.earned;
+    const at = ms.findIndex(m => earned < m.tokens);
+    const nodes = ms.map((m, i) => {
+        const done = fest.milestones.includes(m.tokens);
+        const next = i === at;
+        const from = i ? ms[i - 1].tokens : 0;
+        return `<div class="ms-node${done ? ' done' : next ? ' next' : ''}" role="listitem" title="${m.tokens} tokens in ${esc(f.name)}: ${esc(m.desc)}">
+            <span class="ms-medal">${Object.keys(m.reward).map(id => resIcon(id, { scale: 1 })).join('')}${done ? `<i class="ms-check">${ICON_CHECK}</i>` : ''}</span>
+            <b class="ms-at">${token(0.5)} ${m.tokens}</b>
+            <span class="ms-desc">${esc(m.desc)}</span>
+            ${next ? `<span class="ms-left"><i style="width:${Math.round((earned - from) / (m.tokens - from) * 100)}%"></i></span>` : ''}
+        </div>`;
+    }).join('');
+    const last = at < 0 ? ms.length - 1 : at - 1;
+    const fill = last < 0 ? 0 : last >= ms.length - 1 ? 1 : (last + (earned - ms[last].tokens) / (ms[last + 1].tokens - ms[last].tokens)) / (ms.length - 1);
+    return `<section class="glass-panel event-panel festival-panel painted" style="--accent:${f.color};${paintStyle(f.art, 'center 40%')}">
+        <div class="panel-header"><h2>${f.icon} ${esc(f.name)} ${about}</h2><span class="muted small">Ends in ${duration(fest.endsAt - game.now)}</span></div>
+        <p>${esc(f.desc)}</p>
+        <div class="ms-track" role="list" aria-label="Milestones: ${earned} tokens earned in ${esc(f.name)}" style="--f:${fill.toFixed(3)}">${nodes}</div>
+    </section>`;
 }
 
 // ---------- farming ----------

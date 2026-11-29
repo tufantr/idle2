@@ -8,7 +8,7 @@
 export const FESTIVALS = [
     {
         id: 'midwinter', name: 'Midwinter', month: 11, day: 18, startWithin: 7, days: 14,   // (month 0-11: 18 December)
-        cloak: '#6fa8dc', icon: '❄️', color: '#93c5fd', art: 'frost',
+        cloak: '#6fa8dc', icon: '❄️', color: '#93c5fd', art: 'frost', particles: 'snow',   // (the fight's air while it runs: ui/scene.js)
         desc: 'The long nights: +10% XP from every skill and +10% gold, and Festival Tokens every day.',
         mods: { xpMult: 0.10, goldMult: 0.10 },
         milestones: [

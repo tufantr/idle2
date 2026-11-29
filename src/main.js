@@ -49,6 +49,7 @@ import { RARITIES, MYTHIC, PRIMAL } from './data/items.js';
 import { playtestExport } from './systems/playtest.js';
 import { renderDeleteAccount, clanAttackLines, renderWhatsNew } from './ui/render.js';
 import { changesToTell } from './systems/changes.js';
+import { festivalById } from './data/festivals.js';
 import { trialById, TRIAL_TIERS } from './data/trials.js';
 import { talentById, respecPrice } from './data/talents.js';
 import { charmById } from './data/charms.js';
@@ -1050,7 +1051,8 @@ function soundFor(ev, onCombat) {
         case 'toolMade': return ['unlock'];
         case 'levelUp': return ['levelUp'];
         case 'unlock': case 'zoneReached': return ['unlock'];
-        case 'achievement': case 'eventMilestone': case 'dungeonMilestone': case 'trialTier': case 'laurel': return ['achievement'];
+        case 'achievement': case 'eventMilestone': case 'festivalMilestone': case 'dungeonMilestone': case 'trialTier': case 'laurel': return ['achievement'];
+        case 'festivalStart': return ['legendary'];
         case 'masteryLevel': return ev.from < 99 && ev.level >= 99 ? ['achievement'] : [50, 75].some(m => ev.from < m && ev.level >= m) ? ['gold'] : null;
         case 'masteryCheckpoint': return ['achievement'];
         case 'festivalCloak': return ['legendary'];
@@ -1390,6 +1392,8 @@ function handleEvents(events) {
                 if (isUnlocked(game.state, 'achievements')) toast(`${ev.name} ${'★'.repeat(ev.stars)} — ${fmt(ev.kills)} defeated`, 'level', pic(`mon/${ev.name}`));
                 break;
             case 'eventMilestone': rewards.celebrate({ kind: 'unlock', icon: sprite(EVENT_ART[ev.event.id], { scale: 2, fallback: ev.event.icon }), kicker: ev.event.name, title: ev.milestone.desc }); break;
+            case 'festivalStart': { const f = festivalById(ev.festival); if (f) rewards.celebrate({ key: `festival:${ev.festival}:${ev.endsAt}`, kind: 'legend', icon: `<span class="fest-icon" aria-hidden="true">${f.icon}</span>`, kicker: 'A festival begins', title: f.name, lines: [escapeHtml(f.desc), `${f.days} days`] }); break; }
+            case 'festivalMilestone': { const f = festivalById(ev.festival); if (f) rewards.celebrate({ kind: 'unlock', icon: `<span class="fest-icon" aria-hidden="true">${f.icon}</span>`, kicker: f.name, title: ev.milestone.desc }); break; }
             case 'masteryLevel':
                 if (ev.from < 99 && ev.level >= 99) rewards.celebrate({ key: `mastery:${ev.skill}:${ev.key}`, kind: 'legend', icon: tabIcon(ev.skill, 2), kicker: 'Mastery 99', title: ev.name });
                 else if ([50, 75].some(m => ev.from < m && ev.level >= m)) toast(`${ev.name}: mastery ${ev.level}!`, 'level', tabIcon(ev.skill, 0.625));
@@ -2470,6 +2474,8 @@ window.FI = {
         render();
     },
     collectOffline() { closeModal(); sound.unlock(); sound.play('chest'); },
+    /** Begin a calendar festival now (the Events tab's button: systems/festivals.js). */
+    startFestival(id) { if (game.startFestival(id)) { save(Date.now()); render(); } },
     /** The "What's new" card's button: the releases are told, and it closes. */
     seeChanges() { game.seeChanges(); save(Date.now()); closeModal(); },
     /** The title card's arrows: the next or the previous look, tried on at once. */

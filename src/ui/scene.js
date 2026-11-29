@@ -3,6 +3,7 @@
 // here is presentation: the game state is only read, and the player's clicks go out through
 // the `actions` callbacks.
 
+import { festivalById } from '../data/festivals.js';
 import { ZONES, zoneForStage, STAGES_PER_ZONE, isBossStage, isLordStage } from '../data/zones.js';
 import { clanBossFor, ENDLESS, endlessDepth, endlessDamageAt } from '../data/social.js';
 import { clanGuardOpen } from '../systems/clanfight.js';
@@ -697,10 +698,12 @@ export function createScene(root, actions) {
             const hue = c.mode === 'stages' ? landHue(zoneForStage(c.stage)) : c.mode === 'dungeon' ? dungeonTierInfo(c.dungeon?.tier).hue : 0;   // a deeper tier's dungeons (data/dungeons.js)
             if (el.battle.style.getPropertyValue('--land-hue') !== `${hue}deg`) el.battle.style.setProperty('--land-hue', `${hue}deg`);
             preloadNextLand(state);
+            // the air of the place, or a running festival's in every place (data/festivals.js: Midwinter's snow)
+            const air = (game.derived.festival && festivalById(game.derived.festival)?.particles) || PARTICLES[scene] || 'motes';
+            if (el.battle.dataset.particles !== air) el.battle.dataset.particles = air;
             if (el.battle.dataset.scene !== scene) {
                 const arriving = sceneDrawn && !quietNow();   // not on the first draw
                 el.battle.dataset.scene = scene;
-                el.battle.dataset.particles = PARTICLES[scene] || 'motes';
                 // a new place fades in out of the dark, like arriving there
                 if (arriving) el.battle.querySelector('.battle-sky')?.animate?.([{ opacity: 0, filter: 'brightness(0.3)' }, { opacity: 1, filter: 'none' }], { duration: 700, easing: 'ease-out' });
             }
