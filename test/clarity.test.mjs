@@ -257,11 +257,14 @@ test("the Stars' tip gives the Stars' own figure, as their chip does, then the w
     assert.match(chip(), /<i>×175\.0<\/i>/, "the chip keeps the Stars' own");
 });
 
-test("the Clan card's \"?\" says the War Tree's stats count in the clan fight and its rules stay out (a player's question, 19 November 2026)", () => {
+test("the Clan card's \"?\" says attack and gear don't change a member's share of the boss, and the War Tree's rules stay out (a player's questions, 19 and 26 November 2026)", () => {
     const rules = FEATURES.clan.points.join(' ');
-    assert.match(rules, /so do the War Tree's stats; its rules, Patient Hunter's seconds among them, stay out/);
+    assert.match(rules, /shown in your own hits, so a stronger attack or better gear doesn't take more of it: your depth, your strikes and your combat potion do/);
+    assert.match(rules, /The War Tree's rules, Patient Hunter's seconds among them, stay out of it/);
+    assert.doesNotMatch(rules, /War Tree's stats/, 'no word that stats change the share');
     const wiki = readFileSync(new URL('../wiki/content/clans.md', import.meta.url), 'utf8');
-    assert.match(wiki, /War Tree\]\] counts for its stats, not its rules/);
+    assert.match(wiki, /a stronger attack, better gear or an attack talent doesn't take more of it/);
+    assert.match(wiki, /War Tree's\]\] rules stay out too/);
 });
 
 test("crit chance, dodge and lifesteal at their caps: the same quiet mark on the hero's figures and on gear that adds nothing (a player's ask, 19 November 2026)", () => {
@@ -412,4 +415,21 @@ test("a clan attack's card says the boss is down, or how much of it still stands
     assert.equal(clanAttackLines({ killed: false, hp: 50.7, maxHp: 100 })[0], 'It still stands: 51% of its health left');
     assert.equal(clanAttackLines({ killed: false, hp: 0.4, maxHp: 100 })[0], 'It still stands: under 1% of its health left');
     assert.deepEqual(clanAttackLines({ killed: false, maxHp: 0, strikes: 1, capped: true }), ['1 strike through its guard', 'Flagged: at most 1% of the boss']);
+});
+
+test("what the Clan \"?\" says is so: a stronger attack takes no more of the clan boss; strikes and the potion do (the server's reckoning)", () => {
+    const T = Date.UTC(2026, 10, 27, 1, 20);
+    const strikes = [];
+    for (let t = 0; t < CLAN_FIGHT_MS; t += 250) if (clanGuardDown(t)) strikes.push(t);
+    // the server's share of the boss for one attack: its damage over the same hero's plain attack at his best (api/index.js)
+    const share = (raw, list) => { const f = clanAttackFromSave(raw, list, CLAN_FIGHT_MS, T, 0); return f.damage / (f.plain * f.scale); };
+    const game = new Game(null, T);
+    game.state.combat.bestStage = game.state.combat.maxStage = 300;
+    const plain = JSON.parse(JSON.stringify(game.state));
+    const strong = JSON.parse(JSON.stringify(game.state));
+    strong.perks.knight = 50;                                    // ×3.4 attack
+    strong.talents.ranks.sharpened_edge = 5;
+    assert.ok(Math.abs(share(strong, []) - share(plain, [])) < 1e-9, 'watching: the same share');
+    assert.ok(Math.abs(share(strong, strikes) / share(plain, strikes) - 1) < 0.005, 'striking: the same share (whole-number damage rounds a little)');
+    assert.ok(share(plain, strikes) > share(plain, []) * 1.2, 'strikes in the openings raise it');
 });
