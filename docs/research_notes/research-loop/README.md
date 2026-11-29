@@ -182,6 +182,7 @@ In order; an item done points at its file. Items found along the way are added w
 - [x] The pages the agents couldn't open, in a real browser: Ofcom's gaming guidance and dates, the UK's under-16 ban, Australia's
       model (038, 045) → `046-pages-in-a-real-browser.md`
 - [x] The measurements still open: survival off the ladder, a deep drop's worth, the boot's replay at 4× → `047-measurements-left.md`
+- [x] After the dates (29 November): Idle Clans' clan quests a month on, Melvor Idle 2's launch → `048-clan-quests-and-melvor-idle-2.md`
 
 **Next, measurements on Fantasy Idle itself** (no code changes, tools and browsers only):
 
@@ -240,10 +241,10 @@ In order; an item done points at its file. Items found along the way are added w
 
 **Next, dated (each is worth a look after its date):**
 
-- [ ] Lowbar Legends (13 November) and Melvor Idle 2 (17 November): launches, prices, what players say; the sequel's
+- [x] Melvor Idle 2 (17 November): read 29 November (048). Lowbar Legends (13 November) still to read. The sequel's
       Slayer, trees, bank, loadouts and automation (006, 010, 014, 015, 017)
 - [ ] My Own Hero Party on Steam (4 December) (016)
-- [ ] Idle Clans' quest rework a month on, from 20 November; Tap Titans 2's Clan Technology once 8.4 ships (011)
+- [x] Idle Clans' quest rework a month on (it was 20 October, with a cut on 10 November): read 29 November (048); Tap Titans 2's Clan Technology once 8.4 ships (011)
 - [ ] The KIDS Act and the Digital Fairness Act through Parliament and Council (games, small firms, age checks); Ofcom's own pages
       through a real browser (its regulation checker, gaming guidance and list of fines) and its autumn 2026 decision on the rest of
       its measures (038)
