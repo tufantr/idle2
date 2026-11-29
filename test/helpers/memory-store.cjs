@@ -348,6 +348,28 @@ function createMemoryStore() {
         async hallRooms(clanId) {
             return hallOf(clanId);
         },
+        async snapshotsOf(userIds, week) {
+            return Object.fromEntries(db.snapshots.filter(sn => sn.week === week && userIds.includes(sn.userId)).map(sn => [sn.userId, sn.metrics]));
+        },
+        async attacksByMember(clanId, week) {
+            const out = {};
+            for (const a of db.attacks) if (a.clanId === clanId && a.week === week) out[a.userId] = (out[a.userId] || 0) + 1;
+            return out;
+        },
+        async questsPaid(clanId, week) {
+            return Object.fromEntries((db.quests || []).filter(q => q.clanId === clanId && q.week === week).map(q => [q.quest, q.paid]));
+        },
+        async payQuest({ clanId, week, quest, was, steps, room, work, cap }) {
+            db.quests = db.quests || [];
+            let q = db.quests.find(x => x.clanId === clanId && x.week === week && x.quest === quest);
+            if (!q) db.quests.push(q = { clanId, week, quest, paid: 0 });
+            if (q.paid !== was) return false;
+            q.paid = steps;
+            let row = db.hall.find(h => h.clanId === clanId && h.room === room);
+            if (!row) db.hall.push(row = { clanId, room, given: 0 });
+            row.given = Math.min(row.given + work, cap);
+            return true;
+        },
         async addGift({ userId, seq: n, clanId, week, room, resource, qty, work, now, cap }) {
             if (db.gifts.some(g => g.userId === userId && g.seq === n)) throw unique('clan_gifts_seq');
             db.gifts.push({ id: ++seq.gifts, userId, seq: n, clanId, week, room, resource, qty, work, at: now });

@@ -17,6 +17,7 @@ export const trialWeekStart = now => weeklyTrialAt(now).start;
 export { supplyMult };   // the server sizes the clan boss by it (api/index.js shareOf)
 export { clanWordsOk, CLAN_WORDS_REFUSED } from '../data/social.js';   // what a clan's words may hold (api/index.js)
 export { HALL, HALL_ROOMS, HALL_STAGES, ROOM_SECONDS, WEEKLY_SECONDS, CLOAK_STAGE, BANNER_COLOURS, BANNER_EMBLEMS, roomLevel, hallLevels, hallStage, hallRoom, giftWorth, roomTakes } from '../data/clanhall.js';   // the Clan Hall's (api/index.js)
+export { CLAN_QUESTS, QUEST_STEPS, QUEST_STEP_WORK, QUEST_SHARE_CAP, questBoard, questAmounts } from '../data/clanquests.js';   // clan quests (api/index.js questsOf)
 
 /** Expected damage per second: attack × crit expectation ÷ interval. No dice. */
 export function expectedDps(derived) {

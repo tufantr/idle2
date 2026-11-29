@@ -206,6 +206,16 @@ async function ensureSchema() {
             PRIMARY KEY (clan_id, room)
         )
     `;
+    // Clan quests (src/data/clanquests.js): the thirds each quest of a clan's week has paid the hall, so each is paid once.
+    await sql`
+        CREATE TABLE IF NOT EXISTS clan_quests (
+            clan_id INTEGER NOT NULL,
+            week VARCHAR(10) NOT NULL,
+            quest VARCHAR(16) NOT NULL,
+            paid SMALLINT NOT NULL DEFAULT 0,
+            PRIMARY KEY (clan_id, week, quest)
+        )
+    `;
     await sql`
         CREATE TABLE IF NOT EXISTS clan_gifts (
             id SERIAL PRIMARY KEY,
@@ -939,6 +949,45 @@ async function addGift({ userId, seq, clanId, week, room, resource, qty, work, n
     return int(rows[0] && rows[0].given);
 }
 
+// ---------- clan quests (src/data/clanquests.js) ----------
+
+/** Members' snapshots of a week (each one's first upload of it): { userId: metrics }, none for those who didn't upload. */
+async function snapshotsOf(userIds, week) {
+    if (!userIds.length) return {};
+    const { rows } = await sql`SELECT user_id, metrics FROM weekly_snapshots WHERE week = ${week} AND user_id = ANY(${userIds}::int[])`;
+    return Object.fromEntries(rows.map(r => [r.user_id, r.metrics]));
+}
+
+/** Each member's clan boss attacks in a clan's week: { userId: count }. */
+async function attacksByMember(clanId, week) {
+    const { rows } = await sql`SELECT user_id, COUNT(*) AS n FROM clan_attacks WHERE clan_id = ${clanId}::int AND week = ${week} GROUP BY user_id`;
+    return Object.fromEntries(rows.map(r => [r.user_id, int(r.n)]));
+}
+
+/** The thirds each quest of a clan's week has paid: { quest: paid }. */
+async function questsPaid(clanId, week) {
+    const { rows } = await sql`SELECT quest, paid FROM clan_quests WHERE clan_id = ${clanId}::int AND week = ${week}`;
+    return Object.fromEntries(rows.map(r => [r.quest, int(r.paid)]));
+}
+
+/**
+ * Pay a quest's thirds from `was` to `steps`: the count moves only if it still stands at `was` (a look that paid first wins),
+ * and `work` goes to the hall's room `room`, at most `cap` there, in the same statement. True if this call paid.
+ */
+async function payQuest({ clanId, week, quest, was, steps, room, work, cap }) {
+    await sql`INSERT INTO clan_quests (clan_id, week, quest, paid) VALUES (${clanId}::int, ${week}, ${quest}, 0) ON CONFLICT (clan_id, week, quest) DO NOTHING`;
+    const { rows } = await sql`
+        WITH q AS (
+            UPDATE clan_quests SET paid = ${steps}::smallint
+            WHERE clan_id = ${clanId}::int AND week = ${week} AND quest = ${quest} AND paid = ${was}::smallint RETURNING clan_id
+        )
+        INSERT INTO clan_hall (clan_id, room, given) SELECT clan_id, ${room}, LEAST(${work}::bigint, ${cap}::bigint) FROM q
+        ON CONFLICT (clan_id, room) DO UPDATE SET given = LEAST(clan_hall.given + EXCLUDED.given, ${cap}::bigint)
+        RETURNING given
+    `;
+    return rows.length > 0;
+}
+
 /** A player's gifts: the number of their last, the work they gave this week (to any clan), and to this clan in all. */
 async function giftTotals(userId, clanId, week) {
     const { rows } = await sql`
@@ -1328,6 +1377,7 @@ module.exports = {
     addReview, reviewsSince, countSignupSource, signupSources,
     getSnapshot, putSnapshotIfMissing,
     listClans, createClan, getClan, setClanOwner, passClan, deleteClan, membershipOf, addMember, removeMember, clanMembers,
+    snapshotsOf, attacksByMember, questsPaid, payQuest,
     getBoss, createBoss, bossShares, resizeBoss, rescaleBoss, damageBoss, markBossKilled, nextLevel, markKillPaid, unsettledBosses, claimSettlement,
     recordAttack, attackByFight, deleteAttack, attacksToday, levelFighters, weeklyDamage,
     recordEndless, endlessByFight, endlessOf, endlessWeek, weekBosses, allClans, getRanking, putRanking, clanBestScore,

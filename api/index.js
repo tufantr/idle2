@@ -819,6 +819,40 @@ async function hallBuildersOf(clanId, members, now) {
     return { byMember, builders };
 }
 
+// ---------- clan quests (src/data/clanquests.js, R26) ----------
+
+/**
+ * A clan's quests in the week that begins at `start` (ms, Monday 00:00 UTC), and their thirds paid: the members counted are
+ * those in the clan when the week began (`members`: store.clanMembers); each one's part is what grew from their first upload
+ * of the week to their first of the next or, while it runs, their latest, and their clan boss attacks in it. The thirds
+ * reached and not yet paid go to the hall's room furthest behind, once each (store.payQuest). Returns { week, board, paid }.
+ */
+async function questsOf(clan, members, start) {
+    const eng = await engine();
+    const week = isoWeek(start);
+    const counted = members.filter(m => m.joinedAt < start);
+    const ids = counted.map(m => m.userId);
+    const [first, next, attacks, paid] = await Promise.all([store.snapshotsOf(ids, week), store.snapshotsOf(ids, isoWeek(start + 7 * DAY)),
+        store.attacksByMember(clan.id, week), store.questsPaid(clan.id, week)]);
+    const rows = counted.map(m => {
+        const from = first[m.userId] ? parseMetrics(first[m.userId]) : null;
+        const to = next[m.userId] ? parseMetrics(next[m.userId]) : parseMetrics(m.metrics);
+        return { userId: m.userId, active: !!from, amounts: eng.questAmounts(from, to, attacks[m.userId] || 0) };
+    });
+    const board = eng.questBoard(rows);
+    const cap = eng.ROOM_SECONDS * TENTHS;
+    for (const q of board) {
+        const was = paid[q.id] || 0;
+        if (q.steps <= was) continue;
+        const work = await store.hallRooms(clan.id);
+        // the room furthest behind (the first in the hall's order among the least built), while one still takes work
+        const room = eng.HALL_ROOMS.map(r => ({ id: r.id, given: work[r.id] || 0 })).sort((x, y) => x.given - y.given)[0];
+        const add = (q.steps - was) * eng.QUEST_STEP_WORK * TENTHS;
+        if (await store.payQuest({ clanId: clan.id, week, quest: q.id, was, steps: q.steps, room: room.id, work: room.given < cap ? add : 0, cap })) paid[q.id] = q.steps;
+    }
+    return { week, board, paid };
+}
+
 // A gift: { room, resource, qty }. The quantity is cut to what the stored bank holds (less the gifts it has yet to give), to
 // the week's work left and to what the room still takes (each by its last thing, which may go a little over); its answer is
 // the gift, the hall, and the gifts to take.
@@ -1134,6 +1168,11 @@ app.get('/api/clan', authenticateToken, route('clan', async (req, res) => {
     // the week's ranking: last week's crown (its standings kept first, so the clan's best week counts it), the clan's place
     // and best week, and the player's fights at the Endless Hydra
     const crowns = await crownsFor(now);
+    // the clan's quests (R26): last week's thirds settled, then this week's, before the hall is read (they pay into it)
+    const weekStart = weekStartOf(now);
+    await questsOf(clan, rawMembers, weekStart - 7 * DAY);
+    const quests = await questsOf(clan, rawMembers, weekStart);
+    const questEng = await engine();
     const [standing, record, endlessMine, hall, built, feed] = await Promise.all([
         liveRanking(boss.week, now).then(r => standingOf(r, clanId, kills)), store.clanBestScore(clanId), store.endlessOf(req.user.id, boss.week),
         hallOf(clan, req.user.id, now), hallBuildersOf(clanId, rawMembers, now), store.recentGifts(clanId, 8)]);
@@ -1157,6 +1196,9 @@ app.get('/api/clan', authenticateToken, route('clan', async (req, res) => {
         fightSeconds: seconds,
         maxMembers: MAX_MEMBERS,
         standing: { ...standing, record: Math.max(record, standing.score) },
+        // the week's quests: each one's goal, how far the clan is, the thirds paid, and the player's own part and its most
+        quests: { week: quests.week, endsInMs: msToWeekEnd(now), steps: questEng.QUEST_STEPS, stepWork: questEng.QUEST_STEP_WORK, counted: membership.joinedAt < weekStart,
+            list: quests.board.map(q => { const def = questEng.CLAN_QUESTS.find(x => x.id === q.id); return { id: q.id, goal: q.goal, done: q.done, steps: q.steps, paid: quests.paid[q.id] || 0, mine: q.parts[req.user.id] || 0, most: questEng.QUEST_SHARE_CAP * def.each }; }) },
         endless: {
             open: endlessOpen(now, ENDLESS.opensOnDay), opensInMs: msToEndlessOpen(now, ENDLESS.opensOnDay), endsInMs: msToWeekEnd(now),
             attacks: ENDLESS.attacks, attacksLeft: Math.max(0, ENDLESS.attacks - endlessMine.used), best: endlessMine.best,

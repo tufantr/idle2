@@ -2494,3 +2494,61 @@ test('the cleanup changes no answer the game gives: boards, crowns, the running 
     assert.equal((await (await get('/clan', a)).json()).standing.record, record, "the clan's best week stands");
     assert.ok(((await (await get('/clan', a)).json()).hall.given.total) > 0, 'nor is anything of the hall gone');
 });
+
+/** A player's snapshot of a week (their first upload of it), as if they had uploaded these numbers first. */
+peek.snapshot = async (username, week, metrics) => {
+    if (memory) {
+        const user = memory.db.users.find(u => u.username === username);
+        memory.db.snapshots = memory.db.snapshots.filter(s => !(s.userId === user.id && s.week === week));
+        memory.db.snapshots.push({ userId: user.id, week, metrics: JSON.stringify(metrics) });
+        return;
+    }
+    await pool.query('DELETE FROM weekly_snapshots WHERE week = $2 AND user_id = (SELECT id FROM users WHERE username = $1)', [username, week]);
+    await pool.query('INSERT INTO weekly_snapshots (user_id, week, metrics) SELECT id, $2, $3 FROM users WHERE username = $1', [username, week, JSON.stringify(metrics)]);
+};
+
+test("clan quests: sized by the members who played, a member up to twice their share, each third paid to the hall once", async () => {
+    toMonday(2);
+    const week = app.isoWeek(clock);
+    const lead = await register('quest_lead');
+    const mate = await register('quest_mate');
+    const late = await register('quest_late');
+    const { clanId } = await (await post('/clans', { name: 'Questers', tag: 'QST' }, lead)).json();
+    await post('/clans/join', { clanId }, mate);
+    for (const [name, token] of [['quest_lead', lead], ['quest_mate', mate]]) {
+        await post('/save', { state: heroSave({ bestStage: 60 }) }, token);
+        await peek.joinedAt(name, clock - 8 * DAY_MS);   // in the clan before the week began
+    }
+    await post('/clans/join', { clanId }, late);         // joined this week: not counted
+    const base = await peek.metrics('quest_lead');
+    const at = (o) => ({ ...base, ...o });
+    await peek.snapshot('quest_lead', week, at({ totalXp: 1e6, titanKills: 10, dungeonClears: 0 }));
+    await peek.snapshot('quest_mate', week, at({ totalXp: 1e6, titanKills: 10, dungeonClears: 0 }));
+    await peek.setMetrics('quest_lead', at({ totalXp: 9e6, titanKills: 40, dungeonClears: 0 }));   // 8M XP: twice his share counts
+    await peek.setMetrics('quest_mate', at({ totalXp: 1.6e6, titanKills: 15, dungeonClears: 0 }));
+    const hallSum = h => Object.values(h.rooms).reduce((s, x) => s + x, 0);
+    const first = await (await get('/clan', lead)).json();
+    const q = id => first.quests.list.find(x => x.id === id);
+    assert.equal(first.quests.week, week);
+    assert.equal(q('work').goal, 2e6, 'two members played: two shares');
+    assert.equal(q('work').mine, 2e6, "the lead's 8M counts as twice his share");
+    assert.deepEqual([q('work').steps, q('work').paid], [3, 3], '2.6M of 2M: done, all three thirds paid');
+    assert.equal(q('titans').goal, 40);
+    assert.deepEqual([q('titans').done, q('titans').steps], [35, 2], '30 and 5');
+    assert.equal(q('dungeons').steps, 0);
+    assert.equal(hallSum(first.hall), 5 * 3600, 'five thirds paid: five hours of hall work');
+    // a second look pays nothing again
+    const again = await (await get('/clan', mate)).json();
+    assert.equal(hallSum(again.hall), 5 * 3600);
+    const lateView = await (await get('/clan', late)).json();
+    assert.equal(lateView.quests.counted, false, 'joined this week: counted from the next');
+    assert.equal(lateView.quests.list.find(x => x.id === 'work').mine, 0);
+    // more Titans before the week ends: the last third waits for the next look, or the next week's first
+    await peek.setMetrics('quest_mate', at({ totalXp: 1.6e6, titanKills: 20, dungeonClears: 0 }));
+    toMonday(1);
+    await peek.snapshot('quest_mate', app.isoWeek(clock), at({ totalXp: 1.6e6, titanKills: 20, dungeonClears: 0 }));
+    const settled = await (await get('/clan', lead)).json();
+    assert.equal(hallSum(settled.hall), 6 * 3600, "last week's third paid at the new week's first look");
+    assert.equal(settled.quests.week, app.isoWeek(clock), 'a new week, its own quests');
+    assert.ok(settled.quests.list.every(x => x.paid === 0 && x.done === 0 || x.id === 'boss'));
+});
