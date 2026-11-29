@@ -3097,6 +3097,20 @@ body.reduced-motion .trial-card:has(input:checked) { transform: none; }
 .trial-week { position: absolute; top: -8px; right: 8px; z-index: 1; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #052e16; background: linear-gradient(180deg, #bbf7d0, #4ade80); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
 /* last week's Trial while its laurels wait: the same tag in amber */
 .trial-week.late { color: #3b2203; background: linear-gradient(180deg, #fde68a, #f59e0b); }
+/* the clan's quests this week (src/ui/render.js clanQuestsPanel): four cards, a bar and three pips each */
+.clan-quests { margin: 0.6rem 0 0.9rem; }
+.quest-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.5rem; }
+.quest-card { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0.65rem; border-radius: 10px; background: rgba(12, 9, 6, 0.55); border: 1px solid rgba(214, 170, 92, 0.22); }
+.quest-card.done { border-color: rgba(252, 211, 77, 0.6); box-shadow: 0 0 10px rgba(252, 211, 77, 0.18); }
+.quest-body { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; flex: 1; }
+.quest-name { font-family: var(--font-display); color: var(--heading); }
+.quest-bar { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.quest-bar i { display: block; height: 100%; background: linear-gradient(90deg, #d6a24a, #f3d48a); }
+.quest-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; }
+.quest-pips { display: inline-flex; gap: 3px; }
+.quest-pips i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(214, 170, 92, 0.6); }
+.quest-pips i.on { background: #f3d48a; box-shadow: 0 0 6px rgba(252, 211, 77, 0.6); }
+.quest-note { margin-top: 0.4rem; }
 /* a supply pack's stock in the Shop, once short of full (BALANCE.shop.stock) */
 .stock-left { display: inline-block; margin-left: 0.35rem; font-size: 0.72rem; color: #fde68a; }
 .stock-left.out { color: #fca5a5; }

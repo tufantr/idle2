@@ -3,6 +3,7 @@
 // every "?" button (which is where the old "How it works" paragraphs went). Paintings come from
 // assets/paint (docs/art/gemini.md); sprites from the atlas.
 
+import { CLAN_QUESTS, QUEST_MIN_MEMBERS, QUEST_SHARE_CAP, QUEST_STEP_WORK } from '../data/clanquests.js';
 import { FESTIVALS } from '../data/festivals.js';
 import { SKILLS } from '../data/skills.js';
 import { BALANCE } from '../core/formulas.js';
@@ -138,6 +139,11 @@ export const FEATURES = {
     titan: { name: 'The Titan', art: 'titan', icon: 'titan/0', blurb: `Once an hour: a ${secs(TITAN_TIME_MS)} second damage race.`,
         points: ['Deal as much damage as you can before the time runs out. Clicking helps.', `Each Titan you bring down is gone for good and leaves +${pc(TITAN_BONUS.atkMult)} attack and health. From the ${TITAN_LATE_FROM + 1}st, they stand closer together and leave half as much.`,
             `One attempt an hour; unused ones wait for you, up to ${TITAN_BANK}.`, 'When the fight is over, your hero goes back to what he was doing.'] },
+    // the clan's quests this week (data/clanquests.js), on the Clan tab
+    clanquests: { name: 'Clan quests', art: 'clanhall', icon: 'perk/scholar', blurb: 'Four goals a week, filled by what the clan does anyway, paying the hall.',
+        get points() { return [`Four quests every week, Monday to Monday (UTC): ${CLAN_QUESTS.map(q => q.unit).join(', ')}. They fill from what members do anyway, as their saves upload: nobody picks or claims anything.`,
+            `A goal counts the members who played this week, never fewer than ${QUEST_MIN_MEMBERS}, and each member counts for up to ${QUEST_SHARE_CAP} times their share.`,
+            `Each third of a goal pays the clan's hall ${QUEST_STEP_WORK / 3600} hour of work, to the room furthest behind. A member counts from the first week that begins with them in the clan.`]; } },
     // the calendar's festivals (data/festivals.js), on the Events tab: Midwinter first
     festival: { name: 'Festivals', art: 'frost', icon: 'res/starfruit', blurb: 'A few times a year, a festival of a fortnight beside the weekend events.',
         get points() { return FESTIVALS.flatMap(fx => [`${fx.icon} ${fx.name} opens on ${fx.day} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][fx.month]}. Begin it when you choose within ${fx.startWithin} days, or it begins by itself after them; it runs ${fx.days} days from then.`]).concat([
@@ -222,7 +228,7 @@ export const paintStyle = (name, focus = 'center 70%') => `--art:url(assets/pain
 export const WIKI_PAGES = {
     combat: '/combat', camp: '/camp', dungeons: '/dungeons', titan: '/titan', inventory: '/equipment', shop: '/shop', charms: '/shop#charms',
     prestige: '/prestige', ascension: '/ascension', trials: '/trials', talents: '/talents', mastery: '/mastery', achievements: '/medals', power: '/combat#sources-of-power',
-    events: '/events', festival: '/events#on-the-calendar', clan: '/clans', clanhall: '/clans#the-clan-hall', minigames: '/mini-games',
+    events: '/events', festival: '/events#on-the-calendar', clan: '/clans', clanhall: '/clans#the-clan-hall', clanquests: '/clans#clan-quests', minigames: '/mini-games',
     flagged: '/faq#settings-says-my-account-is-flagged-what-does-that-mean',
     accessibility: '/accessibility',
     ...Object.fromEntries(Object.keys(SKILLS).filter(id => id !== 'combat').map(id => [id, `/skills/${id}`]))

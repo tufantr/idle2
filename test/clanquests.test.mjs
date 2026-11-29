@@ -46,3 +46,23 @@ test("a member's amounts: what grew since the week's first upload, the boss's at
     assert.deepEqual(questAmounts(null, now, 2), { work: 0, titans: 0, dungeons: 0, boss: 2 }, 'no upload this week: only attacks');
     assert.deepEqual(questAmounts({ totalXp: 9 }, { totalXp: 3 }, 0).work, 0, 'never below nothing');
 });
+
+test("on the Clan tab: four cards, the clan's bar and its thirds as pips, and your part; nothing without the server's answer", async () => {
+    const { Game } = await import('../src/game.js');
+    const { renderClan } = await import('../src/ui/render.js');
+    const T0 = Date.UTC(2026, 11, 9, 12);
+    const quests = { week: '2026-W50', endsInMs: 3 * 86400000, steps: 3, stepWork: 3600, counted: true,
+        list: [{ id: 'work', goal: 2e6, done: 2e6, steps: 3, paid: 3, mine: 2e6, most: 2e6 }, { id: 'titans', goal: 40, done: 35, steps: 2, paid: 2, mine: 30, most: 40 },
+            { id: 'dungeons', goal: 400, done: 0, steps: 0, paid: 0, mine: 0, most: 400 }, { id: 'boss', goal: 16, done: 6, steps: 1, paid: 1, mine: 4, most: 16 }] };
+    const view = extra => renderClan(new Game(null, T0), { social: { loaded: true, clan: { id: 7, name: 'Wolves', tag: 'WLF' }, members: [], ...extra } }, { loggedIn: true });
+    const html = view({ quests });
+    assert.equal((html.match(/class="quest-card/g) || []).length, 4);
+    assert.match(html, /quest-card done/, 'a quest paid to its last third glows');
+    assert.match(html, /35 \/ 40 Titans felled/);
+    assert.equal((html.match(/<i class="on"><\/i>/g) || []).length, 6, 'the thirds paid, lit');
+    assert.match(html, /yours 2\.00M \(your most\)/);
+    assert.match(html, /Each third pays the hall 1 h of work\./);
+    assert.match(html, /FI\.about\('clanquests'\)|aboutButton|about-btn/, 'its rules behind a "?"');
+    assert.match(view({ quests: { ...quests, counted: false } }), /you count from next week/);
+    assert.doesNotMatch(view({}), /quest-card/, 'no answer yet: no panel');
+});

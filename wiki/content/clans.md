@@ -68,6 +68,15 @@ Every week the clans are ranked, and the top three wear a crown through the next
 - **The clan's depth** is its best {{ENDLESS.counted}} members' together. Accounts whose saves showed impossible numbers are left out.
 - The Clan tab shows the Hydra under the week's boss, your clan's place and depth, the week's table, last week's crowns and your clan's best week.
 
+## Clan quests
+
+Four quests every week, Monday to Monday (UTC), the same four kinds: {{CLAN_QUESTS.map(q => q.unit).join(', ')}}. They fill from what members do anyway, as their saves upload: nobody picks, rerolls or claims anything, and they pay by themselves.
+
+- **Sized by who played.** A goal counts the members who played this week, never fewer than {{QUEST_MIN_MEMBERS}}: {{CLAN_QUESTS.map(q => `${fmt(q.each)} ${q.unit}`).join(', ')}} for each.
+- **No carrying.** Each member counts for up to {{QUEST_SHARE_CAP}} times their share, so one player can't fill a quest alone.
+- **Paid in thirds.** Each third of a goal pays the clan's hall {{QUEST_STEP_WORK / 3600}} hour of work, to the room furthest behind, once.
+- **Who counts.** A member counts from the first week that begins with them in the clan. A week's last thirds are paid at the next week's first look at the clan.
+
 ## The clan hall
 
 Members build their clan a hall from what they make. The Clan tab shows it under the week's boss: its painting, which grows with it, the clan's banner, and six rooms.

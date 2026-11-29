@@ -2,6 +2,7 @@
 // active tab is re-rendered on a short interval, and a few live elements (progress bars, HP)
 // are patched every frame. Nothing in here mutates game state — handlers call window.FI.
 
+import { clanQuestById } from '../data/clanquests.js';
 import { SKILLS, SKILL_IDS, NON_COMBAT_SKILLS, GATHERING_SKILLS } from '../data/skills.js';
 import { RESOURCES, orderedByTier, foodsByHealing, foodHeal, sellValue } from '../data/resources.js';
 import { POTIONS, TIERS, potionsFor, potionsForSlot, potionEffectText } from '../data/potions.js';
@@ -2759,6 +2760,7 @@ export function renderClan(game, ui, cloud) {
             ${boss ? endlessPanel(game, social) : ''}
             ${boss && seen(game.state, 'potions') ? potionPicker(game, 'combat', 'clan-potion') : ''}
             ${clanStandings(social)}
+            ${clanQuestsPanel(social)}
             <div class="two-col">
                 <div><h3 class="section-title">This week's damage</h3>${board ? `<div class="table-wrap"><table class="data-table clan-board"><thead><tr><th>#</th><th>Member</th><th>Share</th><th>Attacks</th></tr></thead><tbody>${board}</tbody></table></div>` : '<p class="muted small">No attacks yet this week.</p>'}</div>
                 <div><h3 class="section-title">Members (${(social.members || []).length}/${social.maxMembers || 20})</h3><div class="table-wrap"><table class="data-table clan-members"><thead><tr><th>Member</th><th>Best stage</th><th>Total level</th><th title="Work given to the hall">Hall</th></tr></thead><tbody>${members}</tbody></table></div></div>
@@ -2770,6 +2772,31 @@ export function renderClan(game, ui, cloud) {
         ${status || rewards ? `<section class="glass-panel ${painted('clanhall', 'center 70%')}">${status}${rewards}</section>` : ''}
         ${body}
         ${renderLeaderboard(social)}`;
+}
+
+/**
+ * The clan's quests this week (data/clanquests.js, from the server's answer): four cards, each its picture, name and what
+ * counts, the clan's bar toward its goal with its thirds as pips (lit as they pay the hall), and the player's own part. What
+ * a third pays is said once, under them; the rules are behind the "?".
+ */
+function clanQuestsPanel(social) {
+    const q = social.quests;
+    if (!q || !Array.isArray(q.list) || !q.list.length) return '';
+    const cards = q.list.map(x => {
+        const def = clanQuestById(x.id);
+        if (!def) return '';
+        const share = x.goal > 0 ? Math.min(1, x.done / x.goal) : 0;
+        const pips = Array.from({ length: q.steps }, (_, i) => `<i class="${i < x.paid ? 'on' : ''}"></i>`).join('');
+        return `<div class="quest-card${x.paid >= q.steps ? ' done' : ''}">
+            <span class="quest-art">${sprite(def.icon, { scale: 1.5, fallback: '📜' })}</span>
+            <div class="quest-body"><b class="quest-name">${esc(def.name)}</b><span class="muted small">${fmt(x.done)} / ${fmt(x.goal)} ${esc(def.unit)}</span>
+                <span class="quest-bar" role="img" aria-label="${Math.round(share * 100)}% done"><i style="width:${(share * 100).toFixed(1)}%"></i></span>
+                <span class="quest-foot"><span class="quest-pips" aria-label="${x.paid} of ${q.steps} thirds paid">${pips}</span>${q.counted ? `<span class="muted small">yours ${fmt(x.mine)}${x.mine >= x.most ? ' (your most)' : ''}</span>` : ''}</span></div>
+        </div>`;
+    }).join('');
+    return `<div class="clan-quests"><h3 class="section-title">This week's quests ${aboutButton('clanquests')} <span class="muted small">${duration(q.endsInMs)} left</span></h3>
+        <div class="quest-grid">${cards}</div>
+        <p class="muted small quest-note">Each third pays the hall ${workTime(q.stepWork)} of work${q.counted ? '' : '; you count from next week'}.</p></div>`;
 }
 
 // ---------- the clan hall (data/clanhall.js) ----------
