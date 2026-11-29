@@ -25,7 +25,7 @@ import { starGain } from '../data/ascension.js';
 import { CLAN_BANNER, isoWeek } from '../data/social.js';
 import { HALL_ROOMS } from '../data/clanhall.js';
 import { eventStatus } from '../systems/events.js';
-import { levelForXp } from './xp.js';
+import { levelForXp, MAX_LEVEL } from './xp.js';
 
 export const BASE = {
     unarmedAtk: 5,
@@ -307,6 +307,9 @@ const TRAINED_SKILLS = SKILL_IDS.filter(id => id !== 'combat');
 export function skillLevelsTotal(state) {
     return TRAINED_SKILLS.reduce((n, id) => n + skillLevel(state, id), 0);
 }
+
+/** The skill records there are: every BASE.recordSkillLevels of the levels above, up to all of them at level 99 (19 of 990). */
+export const SKILL_RECORDS_MAX = Math.floor(TRAINED_SKILLS.length * MAX_LEVEL / BASE.recordSkillLevels);
 
 /**
  * The hero's records: { stages, uniques, seals, trials, laurels, skills, count, mult } — 25-stage steps of the best stage,

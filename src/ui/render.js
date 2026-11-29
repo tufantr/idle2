@@ -16,7 +16,7 @@ import { isUnlocked, nextGoals, goalProgress } from '../data/unlocks.js';
 import { ZONES, zoneForStage, STAGES_PER_ZONE } from '../data/zones.js';
 import { stratumById } from '../data/strata.js';
 import { levelProgress, levelForXp, MAX_LEVEL } from '../core/xp.js';
-import { actionInterval, skillLevel, bonfireBonus, bonfireDouble, bonfireLit, skillLevelsTotal, legacyMult } from '../core/modifiers.js';
+import { actionInterval, skillLevel, bonfireBonus, bonfireDouble, bonfireLit, skillLevelsTotal, SKILL_RECORDS_MAX, legacyMult } from '../core/modifiers.js';
 import { describeAffix, itemSellValue, tokensForStage, BALANCE } from '../core/formulas.js';
 import { canComplete, resolveAction, intervalFor, actionXp } from '../systems/skilling.js';
 import { masteryProgress, masteryBonus, skillMastery } from '../systems/mastery.js';
@@ -1967,7 +1967,10 @@ function renderRecords(game) {
         ['perk/scholar', `${fmt(totalLevel)}/${fmt(SKILL_IDS.length * MAX_LEVEL)}`, 'total level'],
         ...(seen(state, 'tokens') ? [
             ['token', fmt(game.derived.records.count), `records: tokens ×${fixed(game.derived.records.mult)}`],
-            ['perk/forager', `${fmt(skillLevelsTotal(state))}/${fmt((game.derived.records.skills + 1) * BASE.recordSkillLevels)}`, 'skill levels to the next record']
+            // the next skill record while there is one (Combat isn't counted, so the last is at 950 of 990, never 1,000)
+            game.derived.records.skills < SKILL_RECORDS_MAX
+                ? ['perk/forager', `${fmt(skillLevelsTotal(state))}/${fmt((game.derived.records.skills + 1) * BASE.recordSkillLevels)}`, 'skill levels to the next record']
+                : ['perk/forager', fmt(SKILL_RECORDS_MAX), 'skill records: every one there is']
         ] : []),
         [`hero/capes/${capeWorn(state)?.skill || capes[0]?.skill || 'combat'}`, `${capes.length}/${CAPES.length}`, 'skill capes'],
         ['item/Weapon/3', fmt(s.kills || 0), 'monsters defeated'],

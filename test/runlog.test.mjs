@@ -148,3 +148,25 @@ test('Records shows each tried Trial with its best stage, and the runs newest fi
     assert.equal(log.split('<li>').length - 1, 3);
     assert.equal(log.split('run-rule').length - 1, 2, 'a plain run names no Trial');
 });
+
+test("Records' next skill record stops at the last there is: Combat isn't counted, so 990 levels can't reach 1,000", async () => {
+    const { xpForLevel } = await import('../src/core/xp.js');
+    const { SKILL_RECORDS_MAX, skillLevelsTotal } = await import('../src/core/modifiers.js');
+    const { SKILL_IDS } = await import('../src/data/skills.js');
+    const game = ready(30, 40);
+    game.state.seen.tokens = true;   // the records show once tokens have been met
+    for (const id of SKILL_IDS) game.state.skills[id].xp = xpForLevel(94);
+    game.recompute();
+    assert.equal(skillLevelsTotal(game.state), 940);
+    assert.equal(SKILL_RECORDS_MAX, 19);
+    const near = records(game);
+    assert.match(near, /940\/950<\/b>|940\/950/);
+    assert.match(near, /skill levels to the next record/);
+    for (const id of SKILL_IDS) game.state.skills[id].xp = xpForLevel(99);
+    game.recompute();
+    assert.equal(game.derived.records.skills, 19);
+    const all = records(game);
+    assert.doesNotMatch(all, /\/1,000/, 'no step that can never be reached');
+    assert.match(all, /skill records: every one there is/);
+    assert.doesNotMatch(all, /skill levels to the next record/);
+});
