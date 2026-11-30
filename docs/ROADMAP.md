@@ -1282,8 +1282,9 @@ Keeping it running:
 - [x] **Saves every minute** (the owner, 18 October 2026, once the game had its own server: "traffic is not an
       issue"): the game uploads every minute while its page is open, in the background too, and on leaving unless it
       just did (it was every ten minutes and only while the player was around, for the free database on Vercel)
-- [ ] **Backups off the server** (S): the nightly backups stay on the VPS for now (14 days); a copy elsewhere
-      (Cloudflare R2, or the owner's Mac) and a restore tried once
+- [x] **Backups off the server** (S): done in November 2026: each night's dump goes to the owner's Google Drive, encrypted
+      (`deploy/vps/backup.sh`), the project's backup library keeps copies a year on the Drive and the Mac
+      (`tools/backup-library.sh`), and every rehearsal restores the newest dump into staging (`staging-setup.sh data`)
 - [x] **Sign-up by email** (the owner's ask, 18 October 2026, with Resend): a sign-up gives an email, and the account
       plays once the 6-digit code mailed there is entered; "Forgot your password?" sets a new one with a code. One
       account an email; codes last 15 minutes and take 5 tries; the mail comes from noreply@fantasyidle.com (DESIGN
