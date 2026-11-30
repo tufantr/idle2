@@ -7,6 +7,7 @@ import { deriveStats, BASE } from './modifiers.js';
 import { levelForXp, combatLevelForXp, XP_FOR_MAX_LEVEL, MAX_LEVEL } from './xp.js';
 import { enemyBaseStats, BALANCE, supplyMult } from './formulas.js';
 import { TRIALS, WEEK_MS, WEEKLY_FROM, PACT_MAX, trialTarget, trialTier, laurelsOf, weeklyTrialAt } from '../data/trials.js';
+import { capeWorn } from '../data/capes.js';
 import { CLAN_ATTACK_SECONDS, CLAN_FIGHT_MS, CLAN_GUARD, CLAN_ATTACKS_PER_DAY, CLAN_ATTACK_BANK, CLAN_BANNER, CLAN_BOSS, clanBossHealth, ENDLESS, CLAN_DIVISIONS, CLAN_TABLE, rankedAsTable, clanTable, divisionOf, endlessDepth, clanDepthScore, CLAN_POWER, clanPowerOf } from '../data/social.js';
 
 export { CLAN_ATTACK_SECONDS, CLAN_FIGHT_MS, CLAN_GUARD, CLAN_ATTACKS_PER_DAY, CLAN_ATTACK_BANK, CLAN_BANNER, CLAN_BOSS, clanBossHealth, ENDLESS, CLAN_DIVISIONS, CLAN_TABLE, rankedAsTable, clanTable, divisionOf, endlessDepth, clanDepthScore, CLAN_POWER, clanPowerOf };   // the server reads them here
@@ -170,8 +171,27 @@ export function powerSummary(rawState, now = Date.now()) {
         pets: Object.keys(state.pets || {}).filter(id => state.pets[id]),
         uniques: Object.keys(state.uniques || {}).filter(id => state.uniques[id]),
         trialTiers: Math.max(0, Math.floor(state.stats.trialTiers || 0)),
-        ascensions: Math.max(0, Math.floor(state.ascension.count || 0))
+        ascensions: Math.max(0, Math.floor(state.ascension.count || 0)),
+        // how the hero looks, for his clanmates' hall (R35, P-038): no sprite names, what ui/sprites.js heroLayers draws from
+        doll: heroDoll(state)
     };
+}
+
+/** The gear slots a hero's looks show (ui/sprites.js heroLayers). */
+export const DOLL_SLOTS = ['Boots', 'Legs', 'Body', 'Gloves', 'Head', 'Weapon', 'Shield'];
+
+/**
+ * How a hero looks, as the clan's hall draws him (R35, P-038): his body and hair (data/looks.js), the cape he wears if he has
+ * earned it (else his rank's cloak, from his prestiges), and the tier of each piece he wears, a unique's id with it.
+ */
+export function heroDoll(state) {
+    const eq = state.equipped || {};
+    const gear = {};
+    for (const slot of DOLL_SLOTS) {
+        const item = eq[slot];
+        if (item) gear[slot] = { tier: Math.max(1, Math.floor(Number(item.tier) || 1)), ...(item.uniqueId ? { uniqueId: String(item.uniqueId).slice(0, 40) } : {}) };
+    }
+    return { look: String(state.hero?.look || ''), cape: capeWorn(state)?.skill || '', prestiges: Math.max(0, Math.floor(state.prestige?.count || 0)), gear };
 }
 
 // The fastest honest climb of the best stage, by depth: the most stages the simulator's players gained

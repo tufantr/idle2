@@ -40,3 +40,22 @@ test("the server's numbers carry what the feed reads", () => {
     const m = powerSummary(game.state, 1_700_000_000_000);
     assert.deepEqual([m.pets, m.uniques, m.trialTiers, m.ascensions, m.skills99], [['fang'], ['crystal_heart'], 3, 0, []]);
 });
+
+test("a hero's look for his clanmates' hall: his body, the cape he wears, his gear's tiers; drawn back the same", async () => {
+    const { heroDoll } = await import('../src/core/power.js');
+    const { dollSprite, heroLayers } = await import('../src/ui/sprites.js');
+    const game = new Game(null, 1_700_000_000_000);
+    const s = game.state;
+    s.hero.look = 'raven';
+    s.prestige.count = 12;
+    s.equipped.Body = { id: 1, type: 'Body', tier: 4 };
+    s.equipped.Weapon = { id: 2, type: 'Weapon', tier: 5, uniqueId: 'warlord_cleaver' };
+    const doll = heroDoll(s);
+    assert.deepEqual(doll, { look: 'raven', cape: '', prestiges: 12, gear: { Body: { tier: 4 }, Weapon: { tier: 5, uniqueId: 'warlord_cleaver' } } });
+    // the hall draws the same layers as the hero's own sprite
+    const drawn = dollSprite(doll, { scale: 1 });
+    for (const key of heroLayers(s)) assert.ok(drawn.includes('spr'), key);
+    assert.equal((drawn.match(/<i class="spr/g) || []).length, heroLayers(s).length);
+    assert.equal(dollSprite(null), '');
+    assert.equal(dollSprite({ look: 'x' }), '', 'not a doll');
+});

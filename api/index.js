@@ -1208,7 +1208,7 @@ app.get('/api/clan', authenticateToken, route('clan', async (req, res) => {
         clan: { ...clan, isOwner: clan.ownerId === req.user.id, crown: crowns.get(clanId)?.crown || null, crowned: crowns.get(clanId)?.crowned || null },
         // a member's attack: their best of the past week (what an attack deals before its strikes and potion)
         members: members.map(m => ({ username: m.username, owner: m.userId === clan.ownerId, you: m.userId === req.user.id, bestStage: num(m.power?.bestStage), totalLevel: num(m.power?.totalLevel), attackDamage: bestAttack(m.power, now),
-            seenDays: seenDays(m.lastSaved, now), built: built.byMember.get(m.userId) || { week: 0, total: 0 } })),
+            seenDays: seenDays(m.lastSaved, now), built: built.byMember.get(m.userId) || { week: 0, total: 0 }, doll: m.power?.doll || null })),   // (doll: how they look, for the hall's folk)
         // the hall: its rooms, stage and banner, each room's builders, and its latest gifts
         hall: { ...hall, builders: built.builders, feed },
         // health as damage in the player's figures (the screen's); the server keeps it in the clan's attacks

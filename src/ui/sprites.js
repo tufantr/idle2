@@ -7,7 +7,7 @@ import { RESOURCES } from '../data/resources.js';
 import { TOOLS } from '../data/workshop.js';
 import { rankFor } from '../data/ranks.js';
 import { lookById } from '../data/looks.js';
-import { capeWorn, CLAN_CLOAK } from '../data/capes.js';
+import { capeWorn, capeFor, CLAN_CLOAK } from '../data/capes.js';
 import { BANNER_COLOURS, bannerColour } from '../data/clanhall.js';
 import { escapeHtml as esc } from './format.js';
 
@@ -103,10 +103,10 @@ export function slotSpriteKey(type) {
  * `tool` (a skill id) puts that skill's tool in the hand instead of the weapon; `bare` leaves both
  * hands empty (on the agility course).
  */
-export function heroLayers(state, { tool = null, bare = false } = {}) {
+export function heroLayers(state, { tool = null, bare = false, cape: worn } = {}) {
     const eq = state.equipped || {};
     const tierOf = slot => (eq[slot] ? clampTier(eq[slot].tier) : 0);
-    const cape = capeWorn(state);   // a skill's cape (data/capes.js), the clan's cloak, or the rank's cloak
+    const cape = worn !== undefined ? worn : capeWorn(state);   // a skill's cape (data/capes.js), the clan's cloak, or the rank's cloak (`cape`: as told, a clanmate's)
     const cloak = cape?.skill === CLAN_CLOAK.skill ? clanCloakKey(state.clanHall?.colour)
         : cape && hasSprite(`hero/capes/${cape.skill}`) ? `hero/capes/${cape.skill}` : `hero/cloaks/${rankFor(state.prestige?.count || 0).cloak}`;
     const look = lookById(state.hero?.look);   // the body and hair the player picked (data/looks.js)
@@ -135,6 +135,19 @@ export function heroLayers(state, { tool = null, bare = false } = {}) {
 /** The hero drawn from his layers, at `scale`. */
 export function heroSprite(state, { scale = 3, tool = null, bare = false, cls = '' } = {}) {
     return `<span class="hero-doll ${cls}" style="--k:${scale}" aria-hidden="true">${heroLayers(state, { tool, bare }).map(key => `<i class="spr${tintClass(key)}" style="${spriteStyle(key)}"></i>`).join('')}</span>`;
+}
+
+/**
+ * A clanmate drawn from the server's doll of him (core/power.js heroDoll: his look, the cape he wears, his prestiges and his
+ * gear's tiers), the clan's cloak in its colour (R35, P-038: the hall's folk). Nothing for a doll that isn't one.
+ */
+export function dollSprite(doll, { scale = 1, colour = null, cls = '' } = {}) {
+    if (!doll || typeof doll !== 'object' || !doll.gear || typeof doll.gear !== 'object') return '';
+    const equipped = {};
+    for (const [slot, g] of Object.entries(doll.gear)) if (g && Number.isFinite(Number(g.tier))) equipped[slot] = { tier: Number(g.tier), ...(g.uniqueId ? { uniqueId: String(g.uniqueId) } : {}) };
+    const state = { equipped, hero: { look: String(doll.look || '') }, prestige: { count: Math.max(0, Number(doll.prestiges) || 0) }, clanHall: { colour } };
+    const cape = doll.cape ? capeFor(String(doll.cape)) : null;
+    return `<span class="hero-doll ${cls}" style="--k:${scale}" aria-hidden="true">${heroLayers(state, { cape }).map(key => `<i class="spr${tintClass(key)}" style="${spriteStyle(key)}"></i>`).join('')}</span>`;
 }
 
 export { ATLAS };

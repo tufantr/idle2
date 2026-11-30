@@ -2522,6 +2522,12 @@ clan's life"; `tools/shots.mjs clanlife`.
   a clan's first week flies it for everyone in it, its founder first. Only memberships begun from `BANNER_RULES.from` (the
   release) on: nobody lost a banner they flew when it began.
 
+- **Clanmates in the hall** (R35, P-038). Each upload keeps how the hero looks (`heroDoll` in `src/core/power.js`: his look, the
+  cape he wears if earned, his prestiges for his rank's cloak, each worn piece's tier and unique; no sprite names), and the
+  Clan answer gives each member's. The hall's painting shows up to 20 members standing in a row above its title, the player in
+  the middle, each drawn by the game's own layers (`dollSprite` in `src/ui/sprites.js`, `heroLayers` with the cape told), at
+  ×2, at ×1 in a phone's close row; the clan's cloak in the clan's colour. A name on hover; the table below names them all.
+
 ### 3.39 A run at its wall: the dock offers the dungeon
 
 R31 (the research loop's P-120; Landing 5; `src/systems/wall.js`). The dungeons were reached from the Map's pins or the

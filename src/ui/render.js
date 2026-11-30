@@ -47,7 +47,7 @@ import { DAILY_MAX_BANKED, GREAT_CRATE_EVERY, cratesTowardGreat } from '../syste
 import { listBackups } from '../core/save.js';
 import { BASE } from '../core/modifiers.js';
 import { fmt, fixed, numbersIn, pct, seconds, duration, escapeHtml as esc, gainWords, gainMarkup, stagesWords, seenWords } from './format.js';
-import { sprite, heroSprite, itemSpriteKey, slotSpriteKey, resIcon, toolIcon, monsterSpriteKey, glyph, coinIcon, clanCloakKey } from './sprites.js';
+import { sprite, heroSprite, dollSprite, itemSpriteKey, slotSpriteKey, resIcon, toolIcon, monsterSpriteKey, glyph, coinIcon, clanCloakKey } from './sprites.js';
 import { STAGE_SKILLS } from './stage.js';
 import { CARD_ART } from '../data/cardart.js';
 import { rankFor, nextRank, RANKS } from '../data/ranks.js';
@@ -2887,6 +2887,7 @@ function hallPanel(game, social) {
     const weekLeft = hallWeekLeft(hall);
     return `<section class="glass-panel hall-panel">
         <div class="hall-scene" style="${paintStyle(stage.art, 'center 58%')}">
+            ${hallFolk(social, hall.colour)}
             <div class="hall-title">${flag}<div><h2>The ${esc(stage.name)} ${aboutButton('clanhall')}</h2><span class="small">${levels} room level${levels === 1 ? '' : 's'}${next ? ` · the ${esc(next.name)} at ${next.levels}` : ''}</span></div></div>
             <div class="hall-week" title="${esc(`Each member gives up to ${HALL.weeklyHours} hours of work a week`)}">${glyph('time')} ${weekLeft > 0
                 ? `<b>${workTime(weekLeft)}</b> <span class="small">to give this week</span>`
@@ -2895,6 +2896,15 @@ function hallPanel(game, social) {
         <div class="hall-rooms">${HALL_ROOMS.map(room => hallRoomCard(game.state, hall, room, weekLeft)).join('')}</div>
         ${hallFoot(game.state, hall)}
     </section>`;
+}
+
+/** The clan's members standing in its hall (R35, P-038), as each looks (core/power.js heroDoll), the player in the middle: up to 20, those whose look the server has. */
+function hallFolk(social, colour) {
+    const folk = (social.members || []).filter(m => m.doll && typeof m.doll === 'object').slice(0, 20);
+    if (!folk.length) return '';
+    const you = folk.findIndex(m => m.you);
+    if (you > 0) folk.splice(Math.floor(folk.length / 2), 0, ...folk.splice(you, 1));
+    return `<div class="hall-folk" aria-hidden="true">${folk.map(m => `<span class="hall-hero${m.you ? ' you' : ''}" title="${esc(m.username)}">${dollSprite(m.doll, { scale: 2, colour })}</span>`).join('')}</div>`;
 }
 
 /** A room: its painting and goods, its level as pips, the work to the next level, its bonus, and Give (lit when the bank has some). */

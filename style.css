@@ -3292,6 +3292,11 @@ body.reduced-motion .anvil-bonuses li.new { animation: none; }
     border-bottom: 1px solid rgba(214, 170, 92, 0.3);
 }
 .hall-title { display: flex; align-items: flex-end; gap: 0.8rem; min-width: 0; }
+/* the clan's members standing in its hall (R35, P-038: render.js hallFolk), as each looks, in a close row on the clearing */
+.hall-folk { order: -1; flex: 1 1 100%; display: flex; justify-content: center; padding-top: 2.2rem; pointer-events: none; }
+.hall-hero { pointer-events: auto; margin-left: -28px; line-height: 0; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.75)); }
+.hall-hero:first-child { margin-left: 0; }
+.hall-hero.you { position: relative; z-index: 1; }
 .hall-title h2 { font-size: 1.3rem; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95); }
 .hall-title .small, .hall-week .small { color: #e7dcc6; text-shadow: 0 1px 3px #000; }
 .hall-week { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.75rem; border-radius: 999px; background: rgba(12, 9, 6, 0.75); border: 1px solid var(--line); }
@@ -3366,6 +3371,9 @@ body.reduced-motion .hall-room .mini-btn.ready { animation: none; }
 @media (max-width: 900px) { .hall-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
     .hall-scene { min-height: 150px; padding: 0.8rem 0.9rem; }
+    .hall-folk { padding-top: 1.2rem; }
+    .hall-hero { margin-left: -14px; }
+    .hall-hero .hero-doll { --k: 1 !important; }   /* (a phone's row: twenty in 390 px) */
     .hall-title h2 { font-size: 1.1rem; }
     .hall-rooms { gap: 0.5rem; padding: 0.7rem 0.7rem 0.4rem; }
     .hall-room-art { height: 60px; }
