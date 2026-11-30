@@ -20,7 +20,7 @@ This page says what Fantasy Idle keeps about you, and why. The short version com
 
 - Your account, email and game: until you delete your account. We don't delete accounts that go quiet. A sign-up never confirmed goes after 30 days.
 - Sign-in counters and unused email codes: a day or two.
-- Clan fights and the boards' weekly numbers: about two weeks.
+- Clan fights and the weekly copies of your numbers: about two weeks.
 - Hall gifts: while the clan stands.
 - Backups of all of it: 14 days on our server, and up to a year as encrypted copies on our Google Drive and our own computer.
 
@@ -61,7 +61,7 @@ The Fantasy Idle developer team runs the game at fantasyidle.com and this wiki, 
 | An account whose email was never confirmed | Waiting for its first code | Deleted after 30 days, if it has no save and no clan | No one |
 | Email codes | To check the code you type. Kept only as a keyed hash, and good for 15 minutes | Deleted when used, or when a new one is sent; one left unused goes in the next night's cleanup | No one |
 | Your save: your whole game, with the name you gave your hero, your settings and when you played | Your game on any device. It goes up every minute while the game is open | One copy, replaced at each upload, until you delete your account | No one sees the save itself, or your hero's name |
-| Numbers worked out from your save (best stage, total level, Titans, dungeon clears, your attack), and the highest of each so far | The boards, the clan fights and the check on saves | With your account | Your clan's members; the boards, if you join them |
+| Numbers worked out from your save (best stage, total level, Titans, dungeon clears, your attack), and the highest of each so far | The boards, the clan fights and quests, and the check on saves | With your account | Your clan's members; the boards, if you join them |
 | When your game last saved | To show your clan who still plays, and to pass on a clan whose owner has been away 30 days | With your save | Your clan's members, in whole days only ("Seen 3 days ago") |
 | Flags: the reason for each and when | To keep the boards and clan fights fair (below) | Each one acts for 30 days, and the night's cleanup then deletes it. Your latest stays, with your account | No one. The game tells you, in Settings and on a clan fight's card |
 | The review list: a number of yours that grew faster than the check allows, from what to what, and when | For a person on our team to look at. Nothing happens to your account by itself (below) | No end date yet, with your account | No one. It comes to our team by mail each week, under your username |
@@ -70,11 +70,12 @@ The Fantasy Idle developer team runs the game at fantasyidle.com and this wiki, 
 | Your clan attacks and Endless Hydra fights: how much and when | The week's boss and ranking | About two weeks: the night's cleanup deletes them once that week's ranking is stored, or after five weeks if it never was | Your clan's members: the week's damage, by username |
 | Your hall gifts: what, how much and when | The hall | While the clan stands, even after you leave it. Once it has closed, gifts older than about two weeks become totals with no name on them, but for your latest and any your game has yet to count | Your clan's members: the hall's builders and the latest gifts, by username |
 | Clan rewards, and gifts from us | To pay each one once | Until you delete your account | No one |
-| The boards: whether you joined, and a copy of your numbers as each week begins | The "This week" boards | Your choice, until you change it; the weekly copies go after about two weeks | Every signed-in player sees your username and numbers while you are on the boards |
+| The boards: whether you joined | To show you on them, or not | Your choice, until you change it | Every signed-in player sees your username and numbers while you are on the boards |
+| A copy of your numbers as each week begins, if you are on the boards or in a clan | What you gain in the week: the "This week" boards and your clan's quests | About two weeks | The boards show your gain while you are on them; your clan's members see only its quests' totals |
 | Sign-in counters: tries counted by internet address (IP address), by account and by the username typed, each over 15 minutes to a day | To stop password guessing, and floods of accounts and mail | The night's cleanup deletes each one once it is a day old. Signing in with the right password clears one sooner | No one |
 | Our team's log: what we changed and why (a clan's words, name or tag, a username, an account closed), with the words before and after | To put things back after an appeal, and to show what we did | No end date yet. An entry about your username goes when you delete your account; the note that we closed an account stays | No one |
 
-**The night's cleanup.** Every night at 04:30 UTC a program on our server deletes what the game no longer needs: sign-in counters a day old, email codes past their time, sign-ups never confirmed after 30 days, flags past their 30 days (but your latest), the boards' weekly copies and clan fights older than this week and last, and old gifts to clans that have closed.
+**The night's cleanup.** Every night at 04:30 UTC a program on our server deletes what the game no longer needs: sign-in counters a day old, email codes past their time, sign-ups never confirmed after 30 days, flags past their 30 days (but your latest), the weekly copies of your numbers and clan fights older than this week and last, and old gifts to clans that have closed.
 
 The game doesn't ask your age, and our server doesn't record your country or where you are. If you came by a listing's link, we count one more account for that listing: a number, with no name on it.
 
@@ -137,4 +138,4 @@ Passwords and email codes are kept only as hashes. The site works only over HTTP
 
 ### Changes to this page
 
-When we change what we keep or why, we update this page and say so on the Discord. Last changed: 19 November 2026.
+When we change what we keep or why, we update this page and say so on the Discord. Last changed: 30 November 2026.

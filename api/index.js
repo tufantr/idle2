@@ -579,9 +579,11 @@ app.post('/api/save', authenticateToken, route('save', async (req, res) => {
         try { await store.addReview({ userId: req.user.id, day: dayId(savedAt), metric: g.key, value: g.value, from: g.from, allowed: g.allowed, share: g.share, now: savedAt, check: FLAG_CHECK }); }
         catch (err) { console.error('review list failed', err && err.message); }
     }
-    // "This week" leaderboards count from where the player stood when the week began: the numbers stored
-    // before this upload (the first upload of the week, an empty one say, made the whole week's gain).
-    if (metrics && current && current.optIn) await store.putSnapshotIfMissing(req.user.id, isoWeek(savedAt), JSON.stringify(previous || metrics));
+    // "This week" leaderboards and a clan's quests count from where the player stood when the week began: the numbers stored
+    // before this upload (the first upload of the week, an empty one say, made the whole week's gain). Kept for a player on the
+    // boards or in a clan, where it is used. (Before 30 November 2026 for the boards only: a member off the boards counted
+    // nothing in their clan's quests but attacks, and the rehearsal on the live data found it.)
+    if (metrics && current && (current.optIn || await store.membershipOf(req.user.id))) await store.putSnapshotIfMissing(req.user.id, isoWeek(savedAt), JSON.stringify(previous || metrics));
     // (`flagged`: this upload was; `flaggedUntil`: until when the account is, which the game tells the player)
     res.json({ success: true, timestamp: savedAt, flagged: newFlags.length > 0, flaggedUntil: flaggedUntil(JSON.stringify(flags), savedAt),
         gifts: await store.unclaimedGiftCount(req.user.id), ...await clanNews(req.user.id, savedAt, state) });

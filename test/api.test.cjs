@@ -2585,3 +2585,39 @@ test("clan quests start with their first week: none before it, and the week befo
         assert.equal(hallSum(first.hall), 0, "the week before the first isn't paid backwards");
     } finally { app.questRules.from = was; }
 });
+
+/** Has a player a snapshot of this week (the numbers their week counts from)? */
+peek.hasSnapshot = async (username, week) => {
+    if (memory) {
+        const user = memory.db.users.find(u => u.username === username);
+        return memory.db.snapshots.some(s => s.userId === user.id && s.week === week);
+    }
+    const { rows } = await pool.query('SELECT 1 FROM weekly_snapshots WHERE week = $2 AND user_id = (SELECT id FROM users WHERE username = $1)', [username, week]);
+    return rows.length > 0;
+};
+
+test("clan quests count a member who isn't on the boards: the week's first upload is kept for a clan's members too", async () => {
+    // regression (the rehearsal of 30 November 2026 on the live data): the week's first numbers were kept only for players on
+    // the boards, so 3 of the 8 clan members who played that week would have counted nothing in their clan's quests but attacks
+    toMonday(2);
+    const week = app.isoWeek(clock);
+    const lead = await register('quest_quiet');
+    const mate = await register('quest_quiet_mate');
+    const loner = await register('quest_loner');
+    const { clanId } = await (await post('/clans', { name: 'Off the Boards', tag: 'OTB' }, lead)).json();
+    await post('/clans/join', { clanId }, mate);
+    for (const name of ['quest_quiet', 'quest_quiet_mate']) await peek.joinedAt(name, clock - 8 * DAY_MS);   // in the clan before the week began
+    // none of them joined the boards: each makes the week's first upload, and the lead makes 1.5M skill XP more a day later
+    for (const token of [lead, mate, loner]) assert.equal((await post('/save', { state: heroSave({ bestStage: 60, xp: 1e6 }) }, token)).status, 200);
+    clock += DAY_MS;
+    const later = await post('/save', { state: heroSave({ bestStage: 60, xp: 2.5e6 }) }, lead);
+    assert.equal(later.status, 200);
+    assert.equal((await later.json()).flagged, false);
+    const view = await (await get('/clan', mate)).json();
+    const work = view.quests.list.find(x => x.id === 'work');
+    assert.equal(work.goal, 2e6, 'both played this week, neither on the boards: two shares');
+    assert.equal(work.done, 1.5e6, "the lead's 1.5M skill XP counts");
+    assert.equal(work.mine, 0, "the mate's own part: nothing yet");
+    assert.equal(await peek.hasSnapshot('quest_quiet', week), true);
+    assert.equal(await peek.hasSnapshot('quest_loner', week), false, 'in no clan and off the boards: no weekly copy kept');
+});

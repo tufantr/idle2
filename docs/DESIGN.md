@@ -1109,7 +1109,7 @@ page in view as it began (the machine slept with the game in front) shows the we
   | `email_codes` | a minute past their time, and a minute old | The check says "run out" with or without the row. A code used up by its tries has `expires_at` 0, and still holds the next one back for its first minute |
   | Sign-ups never confirmed (`users` with an address, not confirmed, nothing saved, in no clan) | 30 days after `created_at` | No token was ever given for one. Those made before `created_at` are dated at the first run and wait from then; accounts from before addresses have none and are never touched |
   | `users.flags` past their 30 days | at once, but for the account's last flag | A flag past 30 days no longer acts (`standing`); the last stays to show what happened |
-  | `weekly_snapshots` | older than this week and last | The boards read this week's alone |
+  | `weekly_snapshots` | older than this week and last | The boards and the clan quests read this week's (and the quests last week's, as it ends) |
   | `clan_attacks`, `clan_endless`, `clan_endless_kept` | older than this week and last, once a ranking of that week is stored, or four weeks on (it can't be stored after the week following) | The boards and the Hydra read the week running; last week's ranking is worked out from its rows at the first look after it ends, and kept. Last week's stay also so that a fight sent again after a lost answer is known for the same one |
   | `clan_gifts` to closed clans, folded into `clan_gift_totals` | older than this week and last | The week's allowance counts this week's. Each player's highest number stays (the next gift counts on from it), and any their stored save has yet to take from its bank |
 
@@ -2370,7 +2370,9 @@ the routes in `api/index.js`, the tables `clan_hall` and `clan_gifts` in `api/st
 **Clan quests** (R26, the research loop's P-004; `src/data/clanquests.js`, `api/index.js` `questsOf`; December 2026). Four a
 week, the same four kinds, Monday to Monday (UTC): skill XP gained, Titans felled, dungeon clears and the clan boss's attacks.
 Nobody picks, rerolls or claims anything: the server reckons them whenever the Clan tab is opened, from each counted member's
-first upload of the week (`weekly_snapshots`) to their latest (or to the next week's first), and their attacks that week. A goal
+first upload of the week (`weekly_snapshots`, kept for a player in a clan or on the boards; until 30 November 2026 only on the
+boards, which the rehearsal on the live data caught: 3 of the 8 members who played would have counted only their attacks) to
+their latest (or to the next week's first), and their attacks that week. A goal
 counts the members who played (an upload that week), never fewer than two (Idle Clans sized by the roster and its small clans
 couldn't finish, research loop 048); each member counts for up to twice their share, so one can't fill a quest alone; only
 members in the clan when the week began count. Each third of a goal pays the hall an hour of work, to the room furthest
