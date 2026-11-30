@@ -52,6 +52,7 @@ The clan's reward for its boss is its banner. Each level the clan fells raises i
 {{table(['Levels felled this week #', 'Clan banner'], CLAN_BANNER.slice(1).map((m, i) => [i + 1, `×${m}`]), { sort: false })}}
 
 - The first kill is the big step, so every clan wants at least one a week.
+- Joined a clan mid-week? Its banner is yours from the next Monday, so nobody joins a strong clan just for its banner. A clan's first week flies it for everyone in it.
 - It counts everywhere you fight (the stages, dungeons, the Titan), and while you are away, but not in the clan boss's own fight, and the leaderboards leave it out.
 - It shows beside your food and potion under your hero, and on the boss's panel on the Clan tab, with what the next level would bring. A card says when it rises.
 - There are no other clan rewards: no essence or diamonds (rewards from before, still waiting, can be claimed on the Clan tab).

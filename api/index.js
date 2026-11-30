@@ -749,8 +749,16 @@ async function clanNews(userId, now, state) {
     if (!mine) return { banner: null, hall: null, hallGifts };
     const week = isoWeek(now);
     const { CLAN_BOSS } = await engine();
-    return { banner: { week, kills: killsOf(await store.getBoss(mine.clan.id, week), CLAN_BOSS.levels) }, hall: await hallOf(mine.clan, userId, now), hallGifts };
+    return { banner: bannerOf(mine.clan, mine.membership, killsOf(await store.getBoss(mine.clan.id, week), CLAN_BOSS.levels), now), hall: await hallOf(mine.clan, userId, now), hallGifts };
 }
+
+// A newcomer's banner from the next week (R35, the research loop's P-015): a member who joined an older clan this week flies its
+// banner (CLAN_BANNER) from the next Monday, so nobody joins a strong clan for its banner; a clan's first week flies it for
+// everyone in it, its founder first. Only memberships begun from `from` on: none lost a banner they flew when it began.
+const BANNER_RULES = { from: Date.UTC(2026, 11, 7) };
+const newcomer = (clan, membership, now) => membership.joinedAt >= Math.max(weekStartOf(now), BANNER_RULES.from) && (Number(clan.createdAt) || 0) < weekStartOf(now);
+/** The banner a member flies this week: the clan's levels felled, none for a newcomer until the next week. */
+const bannerOf = (clan, membership, kills, now) => ({ week: isoWeek(now), kills: newcomer(clan, membership, now) ? 0 : kills });
 
 /** Who takes a clan on (`members` from store.clanMembers, the longest-serving first): the first who played this past week and isn't flagged, or null. */
 const heirOf = (members, now, leaving = null) => members.find(m => m.userId !== leaving && now - (m.lastSaved || 0) < ACTIVE_WITHIN && !recentlyFlagged(m.flags, now)) || null;
@@ -1205,7 +1213,8 @@ app.get('/api/clan', authenticateToken, route('clan', async (req, res) => {
         hall: { ...hall, builders: built.builders, feed },
         // health as damage in the player's figures (the screen's); the server keeps it in the clan's attacks
         boss: { week: boss.week, level: boss.level, maxHp: asDamage(boss.maxHp, unit), hp: asDamage(boss.hp, unit), killed: boss.killedAt > 0, lastHit: lastHit ? lastHit.username : null, endsInMs: msToWeekEnd(now), nextInMs: msToDayEnd(now), kills, levels: CLAN_BOSS.levels },
-        banner: { week: boss.week, kills },
+        banner: bannerOf(clan, membership, kills, now),
+        bannerWaits: newcomer(clan, membership, now),   // (the clan's banner flies for this member from Monday)
         // each member's share of the week's damage (and their part of the boss in the player's figures)
         board: board.map(r => ({ username: r.username, share: r.share, damage: asDamage(r.damage, unit), attacks: r.attacks, you: r.userId === req.user.id })),
         // how much harder than the hero is now your attack lands (your best of the week): the fight on screen hits so
@@ -1299,7 +1308,7 @@ app.post('/api/clan/attack', authenticateToken, route('clan attack', async (req,
     const levels = eng.CLAN_BOSS.levels;
     res.json({
         damage: asDamage(damage, unit), capped: damage < reckoned, strikes: fight?.guarded || 0, hp: asDamage(after.hp, unit), maxHp: asDamage(boss.maxHp, unit), level: boss.level, killed, attacksLeft: left,
-        kills: killsOf(killed ? { ...after, killedAt: now } : after, levels), banner: { week: boss.week, kills: killsOf(killed ? { ...after, killedAt: now } : after, levels) },
+        kills: killsOf(killed ? { ...after, killedAt: now } : after, levels), banner: bannerOf(mine.clan, mine.membership, killsOf(killed ? { ...after, killedAt: now } : after, levels), now),
         rank: board.findIndex(r => r.userId === req.user.id) + 1, of: board.length, week: boss.week
     });
 }));
@@ -1439,6 +1448,7 @@ module.exports.cleanupRules = { FLAG_MEMORY_MS, CODE_GAP_MS: RESEND_GAP_MS, gift
 module.exports.plausibilityFlags = plausibilityFlags;
 module.exports.RANKED = RANKED;
 module.exports.questRules = QUEST_RULES;   // the first week of clan quests (the tests move it)
+module.exports.bannerRules = BANNER_RULES;   // when a newcomer's banner began waiting (the tests move it)
 module.exports.firstPeaks = firstPeaks;
 module.exports.flagStands = standing;
 module.exports.isoWeek = isoWeek;

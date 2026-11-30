@@ -148,6 +148,7 @@ const realNow = Date.now;
 let clock = Date.UTC(2026, 8, 29, 12, 0, 0); // Tuesday of ISO week 2026-W40
 Date.now = () => clock;
 app.questRules.from = 0;   // clan quests from the start of the tests' calendar (live: from 30 November 2026)
+app.bannerRules.from = 0;   // a newcomer's banner waits from the start of the tests' calendar (live: from its release)
 
 let server;
 let base;
@@ -2663,4 +2664,45 @@ test("the clan's life: a member's moments from their uploads, one line a kind, n
     assert.deepEqual(swept.failed, []);
     assert.ok(swept.counts['clan life'] >= 1, JSON.stringify(swept.counts));
     assert.deepEqual(await life(mate), []);
+});
+
+test("a newcomer flies an older clan's banner from the next week; a clan's first week flies it for all", async () => {
+    toMonday(1);
+    const founder = await register('banner_founder');
+    const { clanId } = await (await post('/clans', { name: 'Old Banner', tag: 'OLD' }, founder)).json();
+    await post('/save', { state: heroSave({ tokens: 100, bestStage: 60 }) }, founder);
+    // a week on, the clan fells its boss's first level
+    toMonday(1);
+    clock += 3600e3;
+    await (await get('/clan', founder)).json();   // (the week's boss, made)
+    await peek.bossHpToOne();
+    const kill = await (await post('/clan/attack', {}, founder)).json();
+    assert.equal(kill.killed, true);
+    assert.equal(kill.banner.kills, 1, "the founder's banner");
+    // a newcomer that week: the clan's banner is shown, theirs from Monday
+    const newcomer = await register('banner_newcomer');
+    await post('/clans/join', { clanId }, newcomer);
+    const view = await (await get('/clan', newcomer)).json();
+    assert.equal(view.boss.kills, 1, "the clan's levels felled");
+    assert.deepEqual([view.banner.kills, view.bannerWaits], [0, true]);
+    assert.equal((await (await post('/save', { state: heroSave({ bestStage: 30 }) }, newcomer)).json()).banner.kills, 0, 'no banner in their saves yet');
+    assert.equal((await (await get('/load', newcomer)).json()).banner.kills, 0);
+    assert.equal((await (await get('/clan', founder)).json()).bannerWaits, false);
+    // the next week it flies for them too
+    toMonday(1);
+    assert.equal((await (await get('/clan', newcomer)).json()).bannerWaits, false);
+    // a clan made this week: its first week flies it for everyone in it
+    const first = await register('banner_first');
+    const fresh = (await (await post('/clans', { name: 'Fresh Banner', tag: 'FRB' }, first)).json()).clanId;
+    const mate = await register('banner_first_mate');
+    await post('/clans/join', { clanId: fresh }, mate);
+    assert.equal((await (await get('/clan', mate)).json()).bannerWaits, false, "a clan's first week");
+    // and a membership from before the rule began keeps its banner
+    const was = app.bannerRules.from;
+    try {
+        app.bannerRules.from = clock + 1;
+        const late = await register('banner_before');
+        await post('/clans/join', { clanId }, late);
+        assert.equal((await (await get('/clan', late)).json()).bannerWaits, false, 'joined before the rule');
+    } finally { app.bannerRules.from = was; }
 });

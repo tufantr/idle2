@@ -2516,6 +2516,12 @@ panel shows nothing until there is a line. The night's cleanup deletes older lin
 `FEED_DAYS` by a test), and an account's go with it; the privacy page says so. `test/clanfeed.test.mjs`, the API test "the
 clan's life"; `tools/shots.mjs clanlife`.
 
+- **A newcomer's banner from the next week** (R35, P-015). A member who joined an older clan this week flies its banner from
+  the next Monday (`bannerOf` in `api/index.js`: their saves, loads, attacks and the clan answer carry kills 0, and
+  `bannerWaits` tells the Clan tab, whose banner line says "yours from Monday"), so nobody joins a strong clan for its banner;
+  a clan's first week flies it for everyone in it, its founder first. Only memberships begun from `BANNER_RULES.from` (the
+  release) on: nobody lost a banner they flew when it began.
+
 ### 3.39 A run at its wall: the dock offers the dungeon
 
 R31 (the research loop's P-120; Landing 5; `src/systems/wall.js`). The dungeons were reached from the Map's pins or the

@@ -1836,7 +1836,7 @@ async function refreshSocial() {
         if (!current()) return;
         social.clan = mine.clan;
         Object.assign(social, { members: mine.members || [], boss: mine.boss || null, bossAt: Date.now(), board: mine.board || [], attacksLeft: mine.attacksLeft || 0, attacksPerDay: mine.attacksPerDay || 3, attackBank: mine.attackBank || 6, maxMembers: mine.maxMembers || 20,
-            standing: mine.standing || null, endless: mine.endless || null, quests: mine.quests || null, life: Array.isArray(mine.life) ? mine.life : [], ranking });
+            standing: mine.standing || null, endless: mine.endless || null, quests: mine.quests || null, life: Array.isArray(mine.life) ? mine.life : [], bannerWaits: mine.bannerWaits === true, ranking });
         game.setClanBanner(mine.clan ? mine.banner : null);
         social.hall = mine.clan && mine.hall ? { ...mine.hall, at: Date.now() } : null;   // (`at`: its week's end counts down from then)
         game.setClanHall(social.hall);
@@ -2045,7 +2045,7 @@ window.FI = {
             await cloudSave(false);
             const mine = await cloud.myClan();
             Object.assign(ui.social, { clan: mine.clan, members: mine.members || [], boss: mine.boss || null, bossAt: Date.now(), board: mine.board || [], attacksLeft: mine.attacksLeft || 0,
-                attacksPerDay: mine.attacksPerDay || 3, attackBank: mine.attackBank || 6, standing: mine.standing || null, endless: mine.endless || null, quests: mine.quests || null, life: Array.isArray(mine.life) ? mine.life : [] });
+                attacksPerDay: mine.attacksPerDay || 3, attackBank: mine.attackBank || 6, standing: mine.standing || null, endless: mine.endless || null, quests: mine.quests || null, life: Array.isArray(mine.life) ? mine.life : [], bannerWaits: mine.bannerWaits === true });
             const boss = mine.boss;
             if (!mine.clan || !boss) { toast('Join a clan first.', 'info'); return; }
             if (endless) {

@@ -2992,15 +2992,15 @@ export function renderBannerPicker(game, ui) {
  * The clan's banner on the boss's panel (data/social.js CLAN_BANNER): what the levels felled this week give every
  * member until Monday, and what the next would.
  */
-function clanBannerLine(boss) {
+function clanBannerLine(boss, waits = false) {
     const kills = Math.max(0, Math.min(CLAN_BANNER.length - 1, Number(boss.kills) || 0));
     const now = CLAN_BANNER[kills];
     const next = CLAN_BANNER[kills + 1];
     const shield = sprite('item/Shield/4', { scale: 0.5, cls: 'soft res-spr' });
     const what = 'attack, defence and health for everyone in the clan until the week ends';
     return `<div class="clan-banner-line small" title="${esc(`The clan banner: ${what}`)}">${shield} ${kills
-        ? `Clan banner <b>×${now}</b>${next ? ` · level ${kills + 1} brings ×${next}` : ' · the most it goes'}`
-        : `Fell it for a clan banner of <b>×${next}</b>: ${what}`}</div>`;
+        ? `Clan banner <b>×${now}</b>${waits ? ' · yours from Monday' : next ? ` · level ${kills + 1} brings ×${next}` : ' · the most it goes'}`
+        : `Fell it for a clan banner of <b>×${next}</b>: ${what}`}</div>`;   // (waits: joined an older clan this week, the server's P-015)
 }
 
 /**
@@ -3031,7 +3031,7 @@ function clanBossPanel(game, social, boss, pct) {
         <span class="clan-boss-face">${sprite(`mon/${look.name}`, { scale: 2, cls: boss.killed ? 'soft silhouette' : 'soft', fallback: '🐉' })}</span>
         <div class="clan-boss-text">
             <div><b>${esc(look.name)}</b>${boss.level ? ` <span class="clan-level">Level ${boss.level}</span>` : ''} <span class="muted small">${boss.killed ? `defeated${boss.lastHit ? ` · last hit by ${esc(boss.lastHit)}` : ''}` : `this week's boss · ends in ${duration(endsMs)}`}</span></div>
-            ${clanBannerLine(boss)}
+            ${clanBannerLine(boss, !!social.bannerWaits)}
             <div class="combat-bar"><div class="combat-fill enemy-fill" style="width:${pct}%"></div></div>
             <div class="small">${fmt(boss.hp)} / ${fmt(boss.maxHp)} HP</div>
             <div class="btn-row">${fighting ? '<span class="status-pill fighting">Fighting now</span>'
