@@ -7,6 +7,8 @@
 //   node tools/shots.mjs combat,mining,inventory  # just these (any tab id: farming, events, settings...;
 //                                                 # 'battle' is the fight filling the screen; 'map' and
 //                                                 # 'prestige' are those dialogs over the game, 'signup' the
+//                                                 # ('lordwords' a Lord's words, 'act' an act's card and
+//                                                 # 'chronicle' a veteran's story in the Records: data/story.js)
 //                                                 # account dialog's register form, 'power'
 //                                                 # the hero's Sources of power; 'anvil'
 //                                                 # is Smithing's anvil step; 'options' Settings' options;
@@ -66,6 +68,32 @@ const STEPS = {
             .map(([ago, stage, ms, trials]) => ({ at: now - ago * HOUR, stage, tokens: Math.round(stage ** 2 / 3), ms, ...(trials ? { trials } : {}) }));
         FI.switchTab('achievements'); FI.hallView('records');
         document.querySelector('.run-log')?.closest('section')?.scrollIntoView({ block: 'center' });
+    },
+    // the story (data/story.js): a Lord's words on its first fall, an act's card, and a veteran's Chronicle (its remembered story,
+    // then a Lord, a medal and an Ascension dated)
+    lordwords: async () => {
+        const { lordWords } = await import('/src/data/story.js');
+        document.head.insertAdjacentHTML('beforeend', '<style>#celebrate { display: block !important; }</style>');
+        FI.game().emit({ type: 'lordFell', ...lordWords(1500) });
+        // (it waits behind the cards the late-game save brought, a few seconds each)
+        for (let i = 0; i < 120 && !document.querySelector('.celebration.lord-words'); i++) await new Promise(r => setTimeout(r, 250));
+        await new Promise(r => setTimeout(r, 600));
+    },
+    act: async () => {
+        document.head.insertAdjacentHTML('beforeend', '<style>#celebrate { display: block !important; }</style>');
+        FI.game().emit({ type: 'act', id: 'act2', stage: 501 });
+        for (let i = 0; i < 120 && !document.querySelector('.celebration.act-card'); i++) await new Promise(r => setTimeout(r, 250));
+        await new Promise(r => setTimeout(r, 600));
+    },
+    chronicle: async () => {
+        const { rememberStory } = await import('/src/systems/chronicle.js');
+        const g = FI.game(); const s = g.state; const now = g.now;
+        Object.assign(s.combat, { lordsBeaten: Math.max(s.combat.lordsBeaten || 0, 1000), bestStage: Math.max(s.combat.bestStage, 1050) });
+        s.chronicle = s.chronicle.filter(e => !(e.kind === 'lord' && e.id === 'Iron Dragon'));
+        rememberStory(s, now);
+        s.chronicle.push({ t: now - 3600000, kind: 'medal', id: 'deep_1000' }, { t: now - 1800000, kind: 'ascension', id: '2' }, { t: now - 60000, kind: 'lord', id: 'Iron Dragon' });
+        FI.switchTab('achievements'); FI.hallView('records');
+        document.querySelector('.chronicle')?.closest('section')?.scrollIntoView({ block: 'start' });
     },
     bestiary: () => { const c = FI.game().state.combat; c.bestStage = Math.max(c.bestStage, 190); FI.switchTab('achievements'); FI.hallView('bestiary'); },
     stratum: () => { const g = FI.game(); const c = g.state.combat; c.bestStage = Math.max(c.bestStage, 190); c.maxStage = 187; g.setStage(187); g.state.trials.active = null; g.recompute(); FI.switchTab('combat'); if (!c.active) FI.toggleCombat(); },

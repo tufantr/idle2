@@ -25,7 +25,7 @@ import { heroName } from './text.js';
 import { DEFAULT_LOOK, lookById, lookOpen } from '../data/looks.js';
 import { capeEarned, festivalCloak, FESTIVAL_CLOAKS } from '../data/capes.js';
 import { PLAYTEST_KINDS, PLAYTEST_MAX } from '../systems/playtest.js';
-import { CHRONICLE_KINDS, CHRONICLE_MAX } from '../systems/chronicle.js';
+import { CHRONICLE_KINDS, rememberStory, trimChronicle } from '../systems/chronicle.js';
 import { CLAN_FIGHT_MS, CLAN_BANNER } from '../data/social.js';
 import { HALL_ROOMS, HALL_LEVELS, HALL_STAGES, BANNER_COLOURS, BANNER_EMBLEMS } from '../data/clanhall.js';
 import { emptyHall } from '../systems/clanhall.js';
@@ -659,8 +659,8 @@ function normalise(data, now) {
     }
     // The chronicle: known kinds, with times a date can hold; a save from before it begins at the save's creation.
     const story = Array.isArray(data?.chronicle) ? data.chronicle : [{ t: finite(state.meta.createdAt, now), kind: 'start', id: '' }];
-    state.chronicle = story.filter(e => isPlainObject(e) && CHRONICLE_KINDS.has(e.kind) && isDateTime(e.t))
-        .slice(-CHRONICLE_MAX).map(e => ({ t: e.t, kind: e.kind, id: text(e.id).slice(0, 40) }));
+    state.chronicle = trimChronicle(story.filter(e => isPlainObject(e) && CHRONICLE_KINDS.has(e.kind) && isDateTime(e.t))
+        .map(e => ({ t: e.t, kind: e.kind, id: text(e.id).slice(0, 40), ...(e.old === true ? { old: true } : {}) })));
     // The gear codex: known pages only, and every piece worn or carried counts (saves from before it).
     const pages = isPlainObject(state.codex) ? state.codex : {};
     state.codex = {};
@@ -960,6 +960,8 @@ function normalise(data, now) {
         mg.gainXp = Math.max(0, finite(mg.gainXp));
         if (mg.boostUntil < now) { mg.boostUntil = 0; mg.mult = 0; mg.gainId = ''; mg.gainQty = 0; mg.gainXp = 0; }
     }
+    // the story a hero met before it was told (data/story.js): its Lords' words and its acts, remembered once
+    rememberStory(state, now);
     return clampTimers(state, now);
 }
 

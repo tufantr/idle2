@@ -2475,6 +2475,27 @@ Two readouts that change no number of the game (R17 of the research loop's ranki
   nothing: no work in that skill, work stalled for materials, Farming (it grows on the clock) and the anvil and the bench
   (they go by the click). `test/rates.test.mjs` plays the work and compares.
 
+### 3.38 The story: the Lords speak, two acts, a Chronicle that keeps it
+
+R33 (the research loop's P-027, P-028, P-119; Landing 5, December 2026; `src/data/story.js`). The climb had places and
+numbers and no voice; now it has a thread toward the end below (the end boss of Landing 6, unnamed in it).
+
+- **The Lords speak.** Each of the fifteen Lords (§3.32: stages 200 to 1,600; from 1,700 they come round again and say
+  nothing new) says one line on its first fall ever: `lordsDue` emits `lordFell` before its due, and its card shows the Lord's
+  sprite on its land's painting, `Stage N · Lord of <land>`, its name and the line in italics (a line in brackets is told,
+  not said: `storyWords`). The words are the owner's: drafted for their edit, never shipped as a machine's.
+- **Two acts.** The first step ever past stage 100 (the ten lands end) and past 500 (below Pandemonium) emit `act`; its card
+  stands in for the land's (`zoneReached` carries the act), with the act's line that the stair goes on.
+- **The Chronicle keeps it** (`src/systems/chronicle.js`): each speaking Lord's fall with its words, the acts, the climb's
+  medals (`deep_*`) and each Ascension. A land's later rounds (The Weeping Dark II...) are no longer noted, and the cap
+  (`CHRONICLE_MAX`) drops the oldest others first, never the start, the first prestige, a Lord, an act or an Ascension
+  (`trimChronicle`); a land's card says its line on its first round only.
+- **Remembered.** A hero past Lords or acts before the story was told finds them in the Chronicle once (`rememberStory` in
+  `normalise`, idempotent), marked `old` and shown apart, undated and in the order met ("Before the Chronicle kept it").
+- **Away.** Lords felled and acts passed in the replay are noted when they happen; their cards show when the player is back.
+- What's new speaks of it only to a hero past a Lord (`seen:lords`, `src/systems/disclosure.js`).
+  `test/story.test.mjs`; `tools/shots.mjs lordwords,act,chronicle`.
+
 ## 4. The modifier pipeline
 
 `collectModifiers(state)` in `src/core/modifiers.js` gathers every bonus — gear and affixes, combat

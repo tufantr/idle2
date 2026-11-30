@@ -17,6 +17,7 @@ import { itemScore, isUpgrade, canWear } from './inventory.js';
 import { checkAchievements } from './progress.js';
 import { expireMinigames } from './minigame.js';
 import { PETS } from '../data/pets.js';
+import { ACTS, SPEAKING_LORDS } from '../data/story.js';
 
 export const OFFLINE_MIN_MS = 60 * 1000;
 // The replay hands control back every REPLAY_SLICE_MS of game time (offlineReplay), so a page can draw a frame
@@ -172,6 +173,7 @@ export function* offlineReplay(game, now, { minMs = OFFLINE_MIN_MS, slice = REPL
     const wasSilent = game.silent;
     game.silent = true;
     const medalsBefore = new Set(Object.keys(state.achievements || {}).filter(id => state.achievements[id]));
+    const storyBefore = { lords: state.combat.lordsBeaten || 0, best: state.combat.bestStage || 0 };   // (the story met while away: its cards below)
     const where = { from: now - simulated, to: now, at: now - simulated, mode };
 
     let mastery = null;
@@ -210,6 +212,9 @@ export function* offlineReplay(game, now, { minMs = OFFLINE_MIN_MS, slice = REPL
     for (const ach of ACHIEVEMENTS) {
         if (state.achievements?.[ach.id] && !medalsBefore.has(ach.id)) game.emit({ type: 'achievement', id: ach.id, name: ach.name, reward: ach.reward, secret: !!ach.secret, replayed: true });
     }
+    // The story met on the way (data/story.js): each act passed and each Lord's words, its card now (noted when it happened).
+    for (const act of ACTS) if (storyBefore.best <= act.after && (state.combat.bestStage || 0) > act.after) game.emit({ type: 'act', id: act.id, stage: act.after + 1, replayed: true });
+    for (const w of SPEAKING_LORDS) if (w.stage > storyBefore.lords && w.stage <= (state.combat.lordsBeaten || 0)) game.emit({ type: 'lordFell', ...w, replayed: true });
 
     const summary = { elapsed, simulated, capped: elapsed > cap, mode, stalledReason, ...diff(before, state) };
     // Where the run stands: the stage it reached and how long it has climbed without a new best since

@@ -18,6 +18,7 @@ import { BESTIARY_NAMES, starsFor } from '../data/bestiary.js';
 import { trialBite } from '../data/trials.js';
 import { SECOND_WIND_MS, RELENTLESS } from '../data/talents.js';
 import { stratumStartingAt } from '../data/strata.js';
+import { ACTS, lordWords } from '../data/story.js';
 import { checkTrial } from './trials.js';
 import { clanBossEnemy, endClanFight, noteClanStrike, clanGuardOpen, clanFightFells, clanFightTimeUp } from './clanfight.js';
 import { CLAN_GUARD } from '../data/social.js';
@@ -480,6 +481,9 @@ function lordsDue(game, enemy, drops) {
     if (enemy.stage <= (c.lordsBeaten || 0)) return;
     c.lordsBeaten = enemy.stage;
     const zone = zoneForStage(enemy.stage);
+    // its words (data/story.js): the first fall of each of the fifteen, before its due (the card shows them first)
+    const words = lordWords(enemy.stage);
+    if (words) game.emit({ type: 'lordFell', ...words });
     const top = enemy.stage < MYTHIC.from ? 'legendary' : enemy.stage >= PRIMAL.from && rng.chance(1 / PRIMAL.odds) ? 'primal' : 'mythic';
     const lag = dueSlot(state, zone, [], { rarity: top, judge: judgeOf(game) });   // (the slot that lags, unless BALANCE.rewards.dueByWorth)
     const item = generateDrop(zone.gearTier, true, state.idCounter++, zone.depth, [{ type: lag.type, weight: 1 }], { rarity: top, tier: zone.gearTier });
@@ -614,7 +618,11 @@ export function onEnemyDeath(game) {
             if ((c.stage - 1) % STAGES_PER_ZONE === 0 && zone >= 1 && zone < ZONES.length) game.emit({ type: 'zoneReached', zone: ZONES[zone].id, stage: c.stage });
             // and into each stratum of the Abyss below its first (data/strata.js)
             const stratum = stratumStartingAt(c.stage);
-            if (stratum && stratum.index > 0) game.emit({ type: 'zoneReached', zone: stratum.id, stratum: true, stage: c.stage });
+            // the story's acts (data/story.js): the first step past the ten lands and past Pandemonium; a land's card waits
+            // behind its act's, which stands in for it
+            const act = ACTS.find(a => c.stage === a.after + 1);
+            if (act) game.emit({ type: 'act', id: act.id, stage: c.stage, zone: stratum?.id || null });
+            if (stratum && stratum.index > 0) game.emit({ type: 'zoneReached', zone: stratum.id, stratum: true, stage: c.stage, act: act?.id || null });
         }
         if (c.bestStage > state.stats.maxStage) state.stats.maxStage = c.bestStage;
     }

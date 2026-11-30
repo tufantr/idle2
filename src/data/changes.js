@@ -6,6 +6,12 @@
 
 export const CHANGES = [
     {
+        id: '2026-12-16',
+        lines: [
+            { place: 'achievements', need: 'seen:lords', text: 'The Lords speak: each says one line when it first falls, and your Chronicle in Records keeps them, those you felled before too.' }
+        ]
+    },
+    {
         id: '2026-12-09',
         lines: [
             { place: 'clanquests', need: 'tab:clan', text: 'Clan quests: four goals a week, filled by what your clan does anyway, each third paying the hall.' },

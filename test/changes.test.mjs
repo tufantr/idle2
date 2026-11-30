@@ -70,7 +70,7 @@ test('every line says what it is about by a real place or piece, with a picture,
 });
 
 test('the card shows each line with its picture, and one button that marks it read', () => {
-    const html = renderWhatsNew({ id: CHANGES[0].id, lines: CHANGES[0].lines.slice(0, 2) });
+    const html = renderWhatsNew({ id: CHANGES[0].id, lines: CHANGES.flatMap(r => r.lines).slice(0, 2) });   // (two lines, whatever the newest release holds)
     assert.match(html, /What's new/);
     assert.equal((html.match(/class="wn-line"/g) || []).length, 2);
     assert.match(html, /onclick="FI\.seeChanges\(\)"/);

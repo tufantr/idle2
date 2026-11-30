@@ -15,7 +15,8 @@ import { PERKS, GOLD_SHOP, perkLevelCost } from '../data/perks.js';
 import { ACHIEVEMENTS, ACHIEVEMENT_GLOBAL_BONUS, medalShown, achievementById } from '../data/achievements.js';
 import { isUnlocked, nextGoals, goalProgress } from '../data/unlocks.js';
 import { ZONES, zoneForStage, STAGES_PER_ZONE } from '../data/zones.js';
-import { stratumById } from '../data/strata.js';
+import { stratumById, roman } from '../data/strata.js';
+import { SPEAKING_LORDS, actById, storyWords } from '../data/story.js';
 import { levelProgress, levelForXp, MAX_LEVEL } from '../core/xp.js';
 import { actionInterval, skillLevel, bonfireBonus, bonfireDouble, bonfireLit, skillLevelsTotal, SKILL_RECORDS_MAX, legacyMult } from '../core/modifiers.js';
 import { describeAffix, itemSellValue, tokensForStage, BALANCE } from '../core/formulas.js';
@@ -2074,9 +2075,17 @@ function chronicleLine(e) {
         case 'prestige': return ['res/essence', 'The first prestige'];
         case 'rank': { const r = RANKS.find(x => x.name === e.id); return r ? [`hero/cloaks/${r.cloak}`, `Rose to ${r.name}`] : null; }
         case 'skill99': return SKILLS[e.id] ? [capeFor(e.id) ? `hero/capes/${e.id}` : FEATURES[e.id]?.icon || 'crown', `${SKILLS[e.id].name} 99, and its cape`] : null;
+        // the story (data/story.js): a Lord's words, the acts, the climb's medals, each Ascension
+        case 'lord': { const w = SPEAKING_LORDS.find(x => x.lord === e.id); return w ? [`mon/${w.lord}`, `${w.lord} fell at stage ${fmt(w.stage)}: ${storyWords(w.line)}`] : null; }
+        case 'act': { const a = actById(e.id); return a ? [`mon/${zoneForStage(a.after).boss}`, `Past stage ${fmt(a.after)}: ${a.line}`] : null; }
+        case 'medal': { const m = achievementById(e.id); return m ? [`mon/${zoneForStage(Math.max(1, m.req.value - 1)).boss}`, `Won the medal ${m.name}, at stage ${fmt(m.req.value)}`] : null; }
+        case 'ascension': { const n = Math.floor(Number(e.id)) || 0; return n >= 1 ? [FEATURES.ascension?.icon || 'token', n === 1 ? 'The first Ascension' : `Ascension ${roman(n)}`] : null; }
         default: return null;
     }
 }
+
+/** Where a remembered entry (systems/chronicle.js rememberStory) stands in the story: the acts and Lords in the order they are met. */
+const storyOrder = e => (e.kind === 'act' ? (actById(e.id)?.after ?? 0) + 0.5 : SPEAKING_LORDS.find(w => w.lord === e.id)?.stage ?? 0);
 
 /** The hero's story, newest first: a date, a picture and a line for each first. */
 // (made once: a formatter built for every line made the Records slow to draw with many firsts)
@@ -2086,16 +2095,23 @@ const FULL_DATE = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', time
 const DAY_MONTH_YEAR = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 function renderChronicle(state) {
     const year = new Date().getFullYear();
-    const rows = [...(state.chronicle || [])].reverse().map(e => {
+    const all = state.chronicle || [];
+    const rows = all.filter(e => !e.old).reverse().map(e => {
         const line = chronicleLine(e);
         const d = new Date(e.t);
         if (!line || Number.isNaN(d.getTime())) return '';
         const date = (d.getFullYear() === year ? DAY_MONTH : DAY_MONTH_YEAR).format(d);
-        return `<li><time datetime="${d.toISOString()}">${esc(date)}</time><span class="ch-art">${sprite(line[0], { scale: 1 })}</span><span class="ch-text">${esc(line[1])}</span></li>`;
+        return `<li class="ch-${e.kind}"><time datetime="${d.toISOString()}">${esc(date)}</time><span class="ch-art">${sprite(line[0], { scale: 1 })}</span><span class="ch-text">${esc(line[1])}</span></li>`;
     }).join('');
-    return rows ? `<section class="glass-panel ${painted('study', 'center 40%')}">
+    // the story met before it was told (rememberStory): undated, in the order it was met, under the dated firsts
+    const before = all.filter(e => e.old).sort((a, b) => storyOrder(a) - storyOrder(b)).map(e => {
+        const line = chronicleLine(e);
+        return line ? `<li class="ch-${e.kind}"><span class="ch-when muted">Earlier</span><span class="ch-art">${sprite(line[0], { scale: 1 })}</span><span class="ch-text">${esc(line[1])}</span></li>` : '';
+    }).join('');
+    return rows || before ? `<section class="glass-panel ${painted('study', 'center 40%')}">
         <div class="panel-header"><h2>Chronicle</h2></div>
-        <ol class="chronicle">${rows}</ol>
+        ${rows ? `<ol class="chronicle">${rows}</ol>` : ''}
+        ${before ? `<h3 class="section-title">Before the Chronicle kept it</h3><ol class="chronicle remembered">${before}</ol>` : ''}
     </section>` : '';
 }
 

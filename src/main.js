@@ -43,7 +43,8 @@ import { noteWall } from './systems/walls.js';
 import { playLink, startsAsGuest } from './core/door.js';
 import { nextLook, lookForMedal } from './data/looks.js';
 import { capeFor, festivalCloak } from './data/capes.js';
-import { ZONES, STAGES_PER_ZONE } from './data/zones.js';
+import { ZONES, STAGES_PER_ZONE, zoneForStage } from './data/zones.js';
+import { actById, storyWords } from './data/story.js';
 import { RESOURCES } from './data/resources.js';
 import { RARITIES, MYTHIC, PRIMAL } from './data/items.js';
 import { playtestExport } from './systems/playtest.js';
@@ -1050,7 +1051,9 @@ function soundFor(ev, onCombat) {
         }
         case 'toolMade': return ['unlock'];
         case 'levelUp': return ['levelUp'];
-        case 'unlock': case 'zoneReached': return ['unlock'];
+        case 'unlock': return ['unlock'];
+        case 'zoneReached': return ev.act ? null : ['unlock'];   // (an act's card stands in for its land's, with its own sound)
+        case 'lordFell': case 'act': return ['legendary'];   // the story (data/story.js)
         case 'achievement': case 'eventMilestone': case 'festivalMilestone': case 'dungeonMilestone': case 'trialTier': case 'laurel': return ['achievement'];
         case 'festivalStart': return ['legendary'];
         case 'masteryLevel': return ev.from < 99 && ev.level >= 99 ? ['achievement'] : [50, 75].some(m => ev.from < m && ev.level >= m) ? ['gold'] : null;
@@ -1294,10 +1297,11 @@ function handleEvents(events) {
             case 'zoneReached': { // the first step ever into a land: its painting, its ruler (unmet), what it holds
                 if (ev.stratum) {   // a stratum of the Abyss (data/strata.js): its painting (a round's cast in new hues), its line
                     const s = stratumById(ev.zone);
-                    if (!s) break;
+                    if (!s || ev.act) break;   // (an act's card stands in for it: below)
                     const hue = s.cycle ? `;filter:hue-rotate(${((s.cycle - 1) * 47) % 360}deg)` : '';
+                    // its line once: a later round has its name and numeral (P-119: past 500, 78 of 93 cards repeated a line)
                     rewards.celebrate({ key: `zone:${s.id}`, kind: 'unlock', art: paintStyle(s.paint) + hue, icon: sprite(`mon/${s.boss}`, { scale: 2, cls: 'silhouette', fallback: '⚔️' }),
-                        kicker: s.cycle ? 'The strata come round again' : 'Deeper into the Abyss', title: s.name, note: s.line, lines: [`Stages ${ev.stage}–${ev.stage + STRATUM_STAGES - 1}`], ms: 5000 });
+                        kicker: s.cycle ? 'The strata come round again' : 'Deeper into the Abyss', title: s.name, note: s.cycle ? '' : s.line, lines: [`Stages ${ev.stage}–${ev.stage + STRATUM_STAGES - 1}`], ms: 5000 });
                     break;
                 }
                 const zone = ZONES.find(z => z.id === ev.zone);
@@ -1306,6 +1310,22 @@ function handleEvents(events) {
                 const abyss = zone === ZONES[ZONES.length - 1];
                 rewards.celebrate({ key: `zone:${zone.id}`, kind: 'unlock', art: paintStyle(zone.id), icon: sprite(`mon/${zone.boss}`, { scale: 2, cls: 'silhouette', fallback: '⚔️' }),
                     kicker: 'A new land', title: zone.name, note: ZONE_LINES[zone.id] || '', lines: [abyss ? `Stages ${ev.stage}+, without end` : `Stages ${ev.stage}–${last}`, zone.loot.map(l => resIcon(l.id)).join(' ')], ms: 5000 });
+                break;
+            }
+            case 'lordFell': { // a Lord's first fall (data/story.js): its words under its sprite, on its land's painting
+                const z = zoneForStage(ev.stage);
+                const hue = z.cycle ? `;filter:hue-rotate(${((z.cycle - 1) * 47) % 360}deg)` : '';
+                rewards.celebrate({ key: `lord:${ev.lord}`, kind: 'unlock lord-words', art: paintStyle(z.stratum || 'abyss') + hue, icon: sprite(`mon/${ev.lord}`, { scale: 3, fallback: '👑' }),
+                    kicker: `Stage ${fmt(ev.stage)} · Lord of ${String(ev.place).replace(/^The /, 'the ')}`, title: ev.lord, note: storyWords(ev.line), ms: 9000 });
+                break;
+            }
+            case 'act': { // the story's two acts (data/story.js): the ten lands end, and below Pandemonium; it stands in for its land's card
+                const act = actById(ev.id);
+                if (!act) break;
+                const z = zoneForStage(act.after + 1);
+                const hue = z.cycle ? `;filter:hue-rotate(${((z.cycle - 1) * 47) % 360}deg)` : '';
+                rewards.celebrate({ key: `act:${act.id}`, kind: 'unlock act-card', art: paintStyle(z.stratum || 'abyss') + hue, icon: sprite(`mon/${zoneForStage(act.after).boss}`, { scale: 2, fallback: '⚔️' }),
+                    kicker: act.kicker, title: z.name, note: act.line, lines: z.cycle ? [`Stages ${fmt(act.after + 1)}–${fmt(act.after + STRATUM_STAGES)}`] : [], ms: 9000 });
                 break;
             }
             case 'dungeonMilestone': { // 25, 100 or 250 clears: a bonus for good, on the dungeon's painting (in its tier's hues)
