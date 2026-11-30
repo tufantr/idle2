@@ -1726,6 +1726,15 @@ Keeping it running:
     a member up to twice their share, each third paying the hall an hour of work, by themselves; each member's week counted
     from their first upload of it, the copy kept for players in a clan as well as on the boards (the rehearsal's find)
   - **A clan's level** (R26, P-034): its hall's room levels added up, on its header and in the clan list
+- [x] **Landing 5** (built on `build/p5`, December 2026; to release once the owner's words are in; `docs/patch-2026-12.md`):
+  - **The story** (R33, P-027, P-028, P-119): the fifteen Lords each say one line on their first fall, two acts (past 100
+    and past 500), and a Chronicle that keeps it, the story a veteran met before remembered once; a land's later rounds
+    no longer repeat its line nor fill the Chronicle
+  - **The dungeon at the wall** (R31, P-120): a run at its wall, for a player without Auto, finds a dungeon he clears in
+    the dock beside Prestige
+  - **Hold to strike** (R37, P-041): an accessibility choice, off by default, on each device
+  - **Clan life** (R35, P-003, P-015, P-038): members' moments on the Clan tab, a newcomer's banner from the next week,
+    and clanmates standing in the hall's painting; the rival of the week later (the owner)
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
 A rule to settle (the owner's call):

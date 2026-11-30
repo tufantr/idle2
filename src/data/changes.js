@@ -8,7 +8,11 @@ export const CHANGES = [
     {
         id: '2026-12-16',
         lines: [
-            { place: 'achievements', need: 'seen:lords', text: 'The Lords speak: each says one line when it first falls, and your Chronicle in Records keeps them, those you felled before too.' }
+            { place: 'achievements', need: 'seen:lords', text: 'The Lords speak: each says one line when it first falls, and your Chronicle in Records keeps them, those you felled before too.' },
+            { place: 'clan', need: 'tab:clan', text: "Clan life: your clanmates' new best stages, 99s, pets and uniques, on the Clan tab." },
+            { place: 'clanhall', need: 'tab:clan', text: 'Your clanmates now stand in your clan\'s hall, each as they look.' },
+            { place: 'clan', need: 'tab:clan', text: 'Join a clan mid-week and its banner is yours from Monday; a new clan\'s first week flies it at once.' },
+            { place: 'accessibility', text: 'Hold to strike, in Settings: a press held on the monster, or Space held, strikes as often as clicking could.' }
         ]
     },
     {
