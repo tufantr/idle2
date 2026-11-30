@@ -103,6 +103,13 @@ test('the Chronicle notes the climb\'s medals and each Ascension, and its cap ke
     assert.equal(s.chronicle.at(-1).id, 'fang');
     assert.ok(!s.chronicle.some(e => e.id === 'land0'), 'the oldest land went first');
     assert.equal(trimChronicle([{ t: 1, kind: 'zone', id: 'a' }]).length, 1);
+    // a land's later rounds, noted before they were left out, go before any first
+    const rounds = [{ t: T0, kind: 'start', id: '' }, { t: T0 + 1, kind: 'zone', id: 'goblin_woods' }];
+    for (let i = 0; rounds.length < CHRONICLE_MAX + 2; i++) rounds.push({ t: T0 + 10 + i, kind: 'zone', id: `weeping-${2 + i}` });
+    const cut = trimChronicle(rounds);
+    assert.equal(cut.length, CHRONICLE_MAX);
+    assert.ok(cut.some(e => e.id === 'goblin_woods'), 'the first land stays');
+    assert.ok(!cut.some(e => e.id === 'weeping-2') && !cut.some(e => e.id === 'weeping-3'), 'the oldest rounds went');
 });
 
 test('a hero past Lords before the story was told remembers their words once, in a save that keeps them', () => {

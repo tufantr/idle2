@@ -4,13 +4,15 @@
 // the first prestige and each rank after, a skill at 99; and the story (R33, data/story.js): each Lord's first
 // fall with its words, the two acts, the climb's medals and each Ascension. Each first once.
 // A land's later rounds (The Weeping Dark II, III...) are not noted: past stage 500 they filled the chronicle with
-// repeats (P-119). Past CHRONICLE_MAX the oldest go, but never the start or the story's turns (STORY_KINDS).
+// repeats (P-119). Past CHRONICLE_MAX a land's later rounds go first, then the oldest, but never the start or the story's turns (STORY_KINDS).
 
 import { rankFor } from '../data/ranks.js';
 import { uniqueKey } from '../data/dungeons.js';
 import { ACTS, SPEAKING_LORDS, lordWords } from '../data/story.js';
 
-export const CHRONICLE_MAX = 200;
+// 240 (200 until Landing 5: a full chronicle then takes the story's turns without dropping a first, and an older game reading it
+// back keeps all it had)
+export const CHRONICLE_MAX = 240;
 export const CHRONICLE_KINDS = new Set(['start', 'zone', 'pet', 'unique', 'dungeon', 'titan', 'prestige', 'rank', 'skill99', 'seal', 'lord', 'act', 'medal', 'ascension']);
 /** Entries the cap never drops while others remain: where the story began and its turns. */
 const STORY_KINDS = new Set(['start', 'prestige', 'lord', 'act', 'ascension']);
@@ -39,12 +41,18 @@ export function chronicleEntry(state, ev) {
     }
 }
 
-/** The chronicle cut to CHRONICLE_MAX: the oldest go first, those of the story's turns last. */
+/** A land's later round (The Weeping Dark II...), noted before rounds were left out: the first to go past the cap. */
+const isRound = e => e.kind === 'zone' && /-\d+$/.test(String(e.id));
+
+/** The chronicle cut to CHRONICLE_MAX: a land's later rounds go first, then the oldest of the rest, the story's turns last. */
 export function trimChronicle(list) {
     let over = list.length - CHRONICLE_MAX;
     if (over <= 0) return list;
-    const kept = list.filter(e => (over > 0 && !STORY_KINDS.has(e.kind) ? (over--, false) : true));
-    return kept.length > CHRONICLE_MAX ? kept.slice(-CHRONICLE_MAX) : kept;
+    for (const drop of [isRound, e => !STORY_KINDS.has(e.kind)]) {
+        if (over <= 0) break;
+        list = list.filter(e => (over > 0 && drop(e) ? (over--, false) : true));
+    }
+    return list.length > CHRONICLE_MAX ? list.slice(-CHRONICLE_MAX) : list;
 }
 
 /** Note what event `ev` means for the chronicle, at time `now` (a first not yet in it). */
