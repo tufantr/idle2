@@ -172,6 +172,7 @@ export const FEATURES = {
             'Sound: Sound and, on a phone with a motor, Vibration have a switch each. Blows heard plays every hit, or only crits and kills.',
             'Reading: Text size goes to 150% on each device, and pinch zoom works. Big numbers, once you have them: letters (1.23B), Mixed (letters up to No, then 1.23e33) or Scientific (1.23e9).',
             'Keys: Tab moves between controls, Enter or Space presses one, Esc closes a dialog or folds the fight. In the fight Space strikes and M opens the map; Keyboard shortcuts turns those two off.',
+            `Hold to strike, once you have struck: a press held on the monster, or Space held, strikes as often as clicking could (one every ${BALANCE.combat.strikeGapMs / 1000} s). Off unless chosen, on each device.`,
             'Screen readers: every control is named, the fight has a summary under the heading "The fight in words", and what the screen tells in passing is read out one polite line at a time.',
             'On a phone a tap on a number or a picture shows its tip, and a long press a button\'s. Rarity is told by pips as well as colour.'] },
     // behind the "?" of Settings' line while the account is flagged (the server's check, api/index.js; the 1% is its FLAGGED_ATTACK_SHARE)

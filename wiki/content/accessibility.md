@@ -6,7 +6,7 @@ sectionPath: /guides
 icon: gear
 order: 95
 summary: The ways to make Fantasy Idle fit you: motion, sound and vibration, text size, how numbers are written, keys, screen readers and colour.
-keywords: accessibility, reduce motion, screen reader, voiceover, talkback, text size, vibration, sound, keyboard, shortcuts, colour blind, color blind, battery, notation, flashing
+keywords: accessibility, hold to strike, reduce motion, screen reader, voiceover, talkback, text size, vibration, sound, keyboard, shortcuts, colour blind, color blind, battery, notation, flashing
 ---
 Everything here is in **Settings**, under Options; the **?** beside Options says the same in short. An idle game asks for no quick reactions: your hero fights and works by himself, and tapping the monster only adds to it.
 
@@ -35,6 +35,7 @@ Everything here is in **Settings**, under Options; the **?** beside Options says
 
 - **Tab** moves between controls, **Enter** or **Space** presses one, **Esc** closes a dialog or folds the fight. A dialog keeps the focus inside it.
 - In the fight **Space** strikes and **M** opens the map. **Keyboard shortcuts** turns those two off on that device, for speech input or a keyboard you share.
+- **Hold to strike**, once you have struck the monster: a press held on it, or **Space** held, strikes as often as clicking could (one every {{BALANCE.combat.strikeGapMs / 1000}} seconds), for hands that can't click fast or long. Off unless you choose it, on each device.
 
 ## Screen readers
 

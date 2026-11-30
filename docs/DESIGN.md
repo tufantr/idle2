@@ -1472,6 +1472,12 @@ keeps:
 - **Two keys.** M opens the map (and closes it), Space strikes; Esc folds the full-screen fight. Settings turns M and
   Space off (WCAG 2.1.4: speech input types letters), on that device only (`ui.shortcuts`, kept in the browser as
   `fantasyIdle.keys`, not in the save); Enter or Space on a focused control still presses it.
+- **Hold to strike** (R37, the research loop's P-041; Landing 5). For hands that can't click fast or long: a press held on
+  the monster (pointer captured, so a slight move doesn't end it), or Space held, strikes as often as clicking could, a strike
+  every `BALANCE.combat.strikeGapMs` (the held press asks twice a gap; one inside the gap costs nothing, as a click's). The
+  click and its combo are as ever; at the clan boss it is perfect play, as a mouse macro already was (the owner: fair play).
+  Off unless chosen, on each device (`ui.holdStrike`, `fantasyIdle.holdStrike`), offered in Settings once the player has
+  struck. Checked in Chromium and WebKit, a mouse and two phones' touches: 6-7 strikes in a held 2 s, none after letting go.
 - **Clicks on the real clock.** A strike first runs the game up to the current time, so the
   auto-clicker guard (120 ms) measures real time rather than the last 100 ms tick; the first input
   after a long absence gets its welcome-back report the same way.

@@ -116,7 +116,8 @@ const PARTICLE_HTML = Array.from({ length: PARTICLE_COUNT }, (_, i) =>
 
 /**
  * Builds the scene into `root` and returns its controls.
- * `actions`: { strike() -> bool (a click on the monster; true if it landed), toggle() (enter or leave combat), stage(n) (go to stage n), map() (open the world map) }.
+ * `actions`: { strike() -> bool (a click on the monster; true if it landed), toggle() (enter or leave combat), stage(n) (go to stage n), map() (open the world map),
+ *   holdStrike() -> bool (Settings' hold to strike on), strikeGapMs() (the least time between strikes) }.
  */
 export function createScene(root, actions) {
     root.innerHTML = `
@@ -649,16 +650,36 @@ export function createScene(root, actions) {
 
     // ---------- the player's hands ----------
 
-    el.foe.addEventListener('click', event => {
-        if (lastEnemy?.chest) { actions.chest?.(); return; }   // the chest after a clear: the choice again
+    /** A strike at the monster, from a click or a held press at (x, y) on screen (none: the keyboard's). */
+    const strikeAt = (x, y) => {
         if (!actions.strike()) return;
         // a strike the clan boss's guard blocks ("Blocked") doesn't make it flinch
         if (!lastEnemy?.clan || el.battle.classList.contains('guard-down')) move(el.foeSprite, 'hurt');
-        if (event.clientX === undefined || (event.clientX === 0 && event.clientY === 0)) return; // keyboard
+        if (x === undefined || (x === 0 && y === 0)) return; // keyboard
         const box = el.fx.getBoundingClientRect();
         fxBudget = Math.max(fxBudget, 1);
-        spawnFx('click-spark', '✦', (event.clientX - box.left) / box.width * 100, (event.clientY - box.top) / box.height * 100, 450);
+        spawnFx('click-spark', '✦', (x - box.left) / box.width * 100, (y - box.top) / box.height * 100, 450);
+    };
+    el.foe.addEventListener('click', event => {
+        if (lastEnemy?.chest) { actions.chest?.(); return; }   // the chest after a clear: the choice again
+        strikeAt(event.clientX, event.clientY);
     });
+    // Hold to strike (R37, the research loop's P-041; Settings, on this device): a press held on the monster strikes as often
+    // as clicking could (BALANCE.combat.strikeGapMs, which the strike itself keeps), for hands that can't click fast or long.
+    // The click and its combo are as ever; a held press asks twice a gap, and a strike inside the gap costs nothing.
+    let held = null;
+    const letGo = () => { if (held) { clearInterval(held.timer); held = null; } };
+    el.foe.addEventListener('pointerdown', event => {
+        if (!actions.holdStrike?.() || lastEnemy?.chest || (event.pointerType === 'mouse' && event.button !== 0)) return;
+        letGo();
+        held = { id: event.pointerId, x: event.clientX, y: event.clientY, timer: setInterval(() => strikeAt(held?.x, held?.y), Math.max(50, (actions.strikeGapMs?.() || 250) / 2)) };
+        try { el.foe.setPointerCapture?.(event.pointerId); } catch { /* a pointer the page can't hold (gone already): the press still strikes until let go */ }
+    });
+    el.foe.addEventListener('pointermove', event => { if (held && event.pointerId === held.id) { held.x = event.clientX; held.y = event.clientY; } });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.foe.addEventListener(type, letGo);
+    el.foe.addEventListener('contextmenu', event => { if (actions.holdStrike?.()) event.preventDefault(); });   // (a long press on a phone)
+    window.addEventListener('blur', letGo);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
     el.cta.addEventListener('click', () => actions.toggle());
     // A pat for the pet at the hero's feet: it hops, a heart floats up, and it chirps.
     el.petFigure.addEventListener('click', () => {

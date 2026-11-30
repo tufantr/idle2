@@ -124,6 +124,11 @@ const ui = {
 // them): a switch for this device, kept in the browser, not the save.
 const SHORTCUTS_KEY = 'fantasyIdle.keys';
 ui.shortcuts = prefs.get(SHORTCUTS_KEY) !== '0';
+// Hold to strike (R37): a press held on the monster, or Space held, strikes as often as clicking could. Off unless chosen, on
+// this device (Settings, Keys and log).
+const HOLD_STRIKE_KEY = 'fantasyIdle.holdStrike';
+ui.holdStrike = prefs.get(HOLD_STRIKE_KEY) === '1';
+document.body.classList.toggle('hold-strike', ui.holdStrike);
 // A phone with a motor (iPhones have none a page can reach): only there does Settings offer the vibration's switch.
 ui.canVibrate = !!navigator.vibrate && !!window.matchMedia?.('(hover: none)').matches;
 // The battery saver (src/ui/saver.js): this device's choice, on by default on a phone.
@@ -263,6 +268,8 @@ const scene = createScene(document.getElementById('scene'), {
         return !holding() && game.clickAttack();   // (a gap found by this very strike: its replay comes first)
     },
     toggle: () => window.FI.toggleCombat(),
+    holdStrike: () => ui.holdStrike,
+    strikeGapMs: () => BALANCE.combat.strikeGapMs,
     stage: n => { game.setStage(n); render(); },
     map: () => window.FI.openMap(),
     sound: name => sound.play(name),
@@ -821,8 +828,8 @@ document.addEventListener('keydown', event => {
     }
     if (event.key === 'Escape' && ui.modalOpen && !['elsewhere', 'signin', 'catchup'].includes(ui.modalOpen)) closeModal(); // another tab plays; the game waits for an account or a guest, or its time away
     else if (event.key === 'Escape' && !ui.modalOpen && battleMode(game, ui)) window.FI.battleFull(false); // Esc folds the full-screen fight
-    // Two keys for the fight: M opens the map (and closes it again), Space strikes the monster (a press each:
-    // holding it does nothing more). Settings can turn both off (ui.shortcuts).
+    // Two keys for the fight: M opens the map (and closes it again), Space strikes the monster (a press each: holding it
+    // does nothing more, unless hold to strike is on). Settings can turn both off (ui.shortcuts).
     if (event.ctrlKey || event.metaKey || event.altKey || target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
     if (!ui.shortcuts) return;
     if (ui.modalOpen) { if ((event.key === 'm' || event.key === 'M') && ui.modalOpen === 'map') { event.preventDefault(); closeModal(); } return; }
@@ -831,7 +838,7 @@ document.addEventListener('keydown', event => {
     if ((event.key === 'm' || event.key === 'M') && c.mode !== 'titan' && c.mode !== 'clan' && seen(game.state, 'world_map')) { event.preventDefault(); window.FI.openMap(); }
     else if (event.key === ' ' && ui.tab === fightTab(game, ui) && c.active && !target?.closest?.('button, a, [role="button"]')) {
         event.preventDefault();
-        if (!event.repeat) document.querySelector('#scene .foe')?.click();
+        if (!event.repeat || ui.holdStrike) document.querySelector('#scene .foe')?.click();   // (held: again, with hold to strike on)
     }
 }, { capture: true });
 
@@ -2422,6 +2429,7 @@ window.FI = {
     },
     /** Settings' switch for the M and Space keys, on this device only. */
     setShortcuts(on) { ui.shortcuts = !!on; if (on) prefs.remove(SHORTCUTS_KEY); else prefs.set(SHORTCUTS_KEY, '0'); render(); },
+    setHoldStrike(on) { ui.holdStrike = !!on; if (on) prefs.set(HOLD_STRIKE_KEY, '1'); else prefs.remove(HOLD_STRIKE_KEY); document.body.classList.toggle('hold-strike', ui.holdStrike); render(); },
     setPlaytestLog(on) { game.setPlaytestLog(on); render(); },
     /** The playtest log as a file to keep or send (systems/playtest.js). */
     exportPlaytest() {

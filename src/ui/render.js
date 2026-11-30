@@ -2687,6 +2687,8 @@ function optionGroups(game, ui) {
         ]),
         optGroup('Keys and log', [
             optSwitch(`Keyboard shortcuts: Space strikes${seen(state, 'world_map') ? ', M opens the map' : ''}`, 'FI.setShortcuts(this.checked)', ui?.shortcuts !== false, ' title="On this device only"'),
+            // (R37: once the player has struck)
+            (state.stats.strikes || 0) > 0 ? optSwitch('Hold to strike: keep pressing the monster, or Space', 'FI.setHoldStrike(this.checked)', !!ui?.holdStrike, ' title="On this device only: a held press strikes as often as clicking could"') : '',
             optSwitch('Keep a playtest log', 'FI.setPlaytestLog(this.checked)', s.playtestLog, ` title="A timeline of what happens in play, kept on this device, to send to the game's maker if you like"`),
             s.playtestLog ? `<div class="playtest-row"><span class="muted small">${fmt((state.playtest || []).length)} moments noted</span><button class="mini-btn" onclick="FI.exportPlaytest()">Export the log</button></div>` : '',
             s.devUnlockAll ? optSwitch('Developer mode: unlock every tab and mini-game', "FI.setSetting('devUnlockAll', this.checked)", true) : ''

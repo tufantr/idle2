@@ -60,7 +60,7 @@ const STEPS = {
     anvil: () => { FI.switchTab('smithing'); FI.smithView('anvil'); },
     // work with materials under way: the header's XP an hour and time to the next level, and how long the materials last
     smelting: () => { FI.switchTab('smithing'); FI.smithView('smelt'); FI.smelt('iron_bar'); document.querySelector('.node-card.active')?.scrollIntoView({ block: 'center' }); },
-    options: () => { FI.switchTab('settings'); document.querySelector('.opt-groups')?.scrollIntoView({ block: 'center' }); },   // Settings' options, in their groups
+    options: () => { const st = FI.game().state.stats; st.strikes = Math.max(1, st.strikes || 0); FI.switchTab('settings'); document.querySelector('.opt-groups')?.scrollIntoView({ block: 'center' }); },   // Settings' options, in their groups (hold to strike's once he has struck)
     // the Hall's Records with Trials tried and runs behind it: a Trial's, a Pact's, one from a save that kept no start time
     records: () => {
         const g = FI.game(); const s = g.state; const HOUR = 3600000; const now = g.now;
