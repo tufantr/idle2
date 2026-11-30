@@ -15,6 +15,7 @@
 //   a save or a clan stay, however that came about). Accounts from before addresses have none and are never touched.
 // - Flags past their thirty days (they no longer act), but for an account's last one, kept to show what happened.
 // - The boards' weekly copies older than this week and last: only this week's is read.
+// - The clan's life's moments older than its two weeks (src/data/clanfeed.js FEED_DAYS): the Clan tab reads no older.
 // - Clan attacks and Hydra fights older than this week and last, once their week's ranking is stored. Only the week now running
 //   is read for its boards, and last week's until its ranking is stored; a week's ranking can be stored only the week after it, so
 //   past RANKING_LAPSES weeks one nobody came to see can never be, and its rows go too. Last week's stay also so that a fight sent
@@ -76,6 +77,7 @@ async function runCleanup({ store, now = Date.now(), apply = true, log = console
             return accounts;
         },
         'weekly snapshots': () => store.sweepSnapshots(lastWeek, apply),
+        'clan life': () => store.sweepFeed(now - cleanupRules.FEED_MS, apply),
         'clan attacks': () => store.sweepAttacks(lastWeek, lapsed, apply),
         'Hydra fights': () => store.sweepEndless(lastWeek, lapsed, apply),
         "closed clans' gifts": async () => {

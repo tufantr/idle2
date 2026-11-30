@@ -4,6 +4,7 @@
 // assets/paint (docs/art/gemini.md); sprites from the atlas.
 
 import { CLAN_QUESTS, QUEST_MIN_MEMBERS, QUEST_SHARE_CAP, QUEST_STEP_WORK } from '../data/clanquests.js';
+import { FEED_DAYS } from '../data/clanfeed.js';
 import { FESTIVALS } from '../data/festivals.js';
 import { SKILLS } from '../data/skills.js';
 import { BALANCE } from '../core/formulas.js';
@@ -157,7 +158,8 @@ export const FEATURES = {
             `${CLAN_ATTACKS_PER_DAY} attacks a day; those not used wait, up to ${CLAN_ATTACK_BANK}. The server works out the damage from your saved hero.`,
             `Each level felled raises the clan banner for every member, fought or not, until the week ends: ×${CLAN_BANNER[1]} attack, defence and health at the first, ×${CLAN_BANNER[CLAN_BANNER.length - 1]} at the last. The more members fight, the further it goes.`,
             ...clanRankingPoints(),
-            `A clan's owner who hasn't played for ${LEADER_AWAY_DAYS} days hands it to the longest-serving member who plays.`]; } },
+            `A clan's owner who hasn't played for ${LEADER_AWAY_DAYS} days hands it to the longest-serving member who plays.`,
+            `Clan life lists members' moments as their games upload: a new best stage at each hundred, a skill at 99, a pet, a unique, Trial tiers, an Ascension. Each stays ${FEED_DAYS} days.`]; } },
     // behind the "?" of the hero's power panel (ui/render.js renderPowerModal; systems/powerledger.js)
     power: { name: 'Sources of power', art: 'armory', focus: 'center 62%', icon: 'item/Weapon/6', blurb: "What each source adds to your hero's attack, defence and health, right now.",
         points: ["Each share is that source's part of how far your hero can climb: its attack counted in the stages it is worth against a boss's clock, its defence and health in the stages they are worth against a boss's blow.",

@@ -18,6 +18,7 @@ export { supplyMult };   // the server sizes the clan boss by it (api/index.js s
 export { clanWordsOk, CLAN_WORDS_REFUSED } from '../data/social.js';   // what a clan's words may hold (api/index.js)
 export { HALL, HALL_ROOMS, HALL_STAGES, ROOM_SECONDS, WEEKLY_SECONDS, CLOAK_STAGE, BANNER_COLOURS, BANNER_EMBLEMS, roomLevel, hallLevels, hallStage, hallRoom, giftWorth, roomTakes } from '../data/clanhall.js';   // the Clan Hall's (api/index.js)
 export { CLAN_QUESTS, QUEST_STEPS, QUEST_STEP_WORK, QUEST_SHARE_CAP, questBoard, questAmounts } from '../data/clanquests.js';   // clan quests (api/index.js questsOf)
+export { FEED_DAYS, FEED_SHOWN, feedMoments } from '../data/clanfeed.js';   // the clan's life (api/index.js, the save and the clan)
 
 /** Expected damage per second: attack × crit expectation ÷ interval. No dice. */
 export function expectedDps(derived) {
@@ -162,7 +163,14 @@ export function powerSummary(rawState, now = Date.now()) {
         weeklyTrialWeek: weeklyTrialAt(now).start,
         // laurels past what the weeks since the save began allow: the Trial's weeks, Monday to Monday (data/trials.js), the
         // one it began in among them; a Pact with the week's Trial stakes up to PACT_MAX a week
-        laurelsBeyondWeeks: Math.max(0, laurelsOf(state) - PACT_MAX * Math.max(1, weekOfTrials(now) - weekOfTrials(Number(state.meta.createdAt) || 0) + 1))
+        laurelsBeyondWeeks: Math.max(0, laurelsOf(state) - PACT_MAX * Math.max(1, weekOfTrials(now) - weekOfTrials(Number(state.meta.createdAt) || 0) + 1)),
+        // what the clan's life notices between two uploads (data/clanfeed.js feedMoments): skills at 99, pets, uniques found,
+        // Trial tiers cleared, Ascensions
+        skills99: Object.entries(state.skills).filter(([, s]) => levelForXp(s.xp || 0) >= MAX_LEVEL).map(([id]) => id),
+        pets: Object.keys(state.pets || {}).filter(id => state.pets[id]),
+        uniques: Object.keys(state.uniques || {}).filter(id => state.uniques[id]),
+        trialTiers: Math.max(0, Math.floor(state.stats.trialTiers || 0)),
+        ascensions: Math.max(0, Math.floor(state.ascension.count || 0))
     };
 }
 

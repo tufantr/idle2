@@ -24,7 +24,7 @@
 //                                                 # 'clantable' the Clan tab's one table and its
 //                                                 # crowns, 'clanswitch' its first week, last week's
 //                                                 # crowns still the divisions';
-//                                                 # 'clanhall' the Clan tab signed in ('clanquests' its quests), its hall at the
+//                                                 # 'clanhall' the Clan tab signed in ('clanquests' its quests, 'clanlife' its life), its hall at the
 //                                                 # Longhouse, 'hallgive' a gift to its Forge picked
 //                                                 # and 'bannerpick' its banner picker, 'clanwords'
 //                                                 # its owner's dialog for its words; 'account'
@@ -199,6 +199,7 @@ const CLAN_SHOTS = {
     clanmembers: () => document.querySelector('.clan-members')?.scrollIntoView({ block: 'center' }),
     // the week's quests (data/clanquests.js): four cards under the standings
     clanquests: () => document.querySelector('.clan-quests')?.scrollIntoView({ block: 'center' }),
+    clanlife: () => document.querySelector('.clan-life')?.scrollIntoView({ block: 'center' }),   // the clan's life (R35)
     // the week's one table (data/social.js CLAN_TABLE), last week's three crowns over it
     clantable: async () => {
         await fetch('/api/__shots', { method: 'POST', body: JSON.stringify({ table: 'later' }) });
@@ -271,25 +272,29 @@ const CLAN_SHOTS = {
         if (FI.game().state.resources.runite_bar !== before - 100) throw new Error(`the gift left ${FI.game().state.resources.runite_bar} runite bars of ${before}`);
     }
 };
-const FAKE_TOKEN = `x.${Buffer.from(JSON.stringify({ id: 1, username: 'Tufan' })).toString('base64url')}.x`;
+const FAKE_TOKEN = `x.${Buffer.from(JSON.stringify({ id: 1, username: 'Hero' })).toString('base64url')}.x`;
 function clanApi() {
     const week = '2026-W44';
     const hall = { clan: 7, rooms: { forge: 30500, stores: 12000, kitchen: 7400, apothecary: 2100, garden: 0, library: 41000 }, stage: 1, colour: 'forest', emblem: 'troll',
         given: { week: 4200, total: 26000 }, weekly: 10800, endsInMs: 3 * 864e5, cloak: false };
     let seq = 0;
     let shotMode = {};   // a shot's own answers (CLAN_SHOTS: `flagged` the account flagged), set by the shot and reset before each one
-    const members = [['Tufan', true, 412, 1180, 26000, 4200, 0], ['Yarraksalih', false, 388, 1104, 31000, 10800, 0], ['Shadeofnight', false, 251, 870, 9800, 0, 3], ['Brightmoor', false, 96, 512, 0, 0, 34]];
+    const members = [['Hero', true, 412, 1180, 26000, 4200, 0], ['Ironwick', false, 388, 1104, 31000, 10800, 0], ['Moss', false, 251, 870, 9800, 0, 3], ['Brightmoor', false, 96, 512, 0, 0, 34]];
     const answer = () => ({
         clan: { id: 7, name: 'Iron Wolves', tag: 'IWF', description: 'Casual, EU evenings', lookingFor: 'anyone past stage 50', isOwner: true, crown: null },
         members: members.map(([username, owner, bestStage, totalLevel, total, w, seenDays]) => ({ username, owner, you: owner, bestStage, totalLevel, attackDamage: 1e6, seenDays, built: { total, week: w } })),
-        hall: { ...hall, builders: { forge: [{ username: 'Yarraksalih', work: 18000 }, { username: 'Tufan', work: 12500 }], library: [{ username: 'Tufan', work: 41000 }] },
-            feed: [{ username: 'Yarraksalih', room: 'forge', resource: 'runite_bar', qty: 240, at: Date.now() - 36e5 }, { username: 'Tufan', room: 'library', resource: 'essence', qty: 4200, at: Date.now() - 72e5 },
-                { username: 'Shadeofnight', room: 'kitchen', resource: 'cooked_shark', qty: 180, at: Date.now() - 864e5 }] },
+        hall: { ...hall, builders: { forge: [{ username: 'Ironwick', work: 18000 }, { username: 'Hero', work: 12500 }], library: [{ username: 'Hero', work: 41000 }] },
+            feed: [{ username: 'Ironwick', room: 'forge', resource: 'runite_bar', qty: 240, at: Date.now() - 36e5 }, { username: 'Hero', room: 'library', resource: 'essence', qty: 4200, at: Date.now() - 72e5 },
+                { username: 'Moss', room: 'kitchen', resource: 'cooked_shark', qty: 180, at: Date.now() - 864e5 }] },
         boss: { week, level: 2, maxHp: 9.6e8, hp: 4.1e8, killed: false, lastHit: null, endsInMs: 3 * 864e5, nextInMs: 5e7, kills: 1, levels: 7 },
-        banner: { week, kills: 1 }, board: [{ username: 'Yarraksalih', share: 0.46, damage: 4.4e8, attacks: 5, you: false }, { username: 'Tufan', share: 0.38, damage: 3.6e8, attacks: 4, you: true }],
+        banner: { week, kills: 1 }, board: [{ username: 'Ironwick', share: 0.46, damage: 4.4e8, attacks: 5, you: false }, { username: 'Hero', share: 0.38, damage: 3.6e8, attacks: 4, you: true }],
         attackScale: 1, attacksLeft: 2, attacksPerDay: 3, attackBank: 6, fightSeconds: 30, maxMembers: 20,
         standing: { division: 'bronze', divisionName: 'Bronze', rank: 3, of: 9, score: 0, counted: 0, kills: 1, record: 14.2, ...(shotMode.table ? { table: { rank: 2, of: 6 } } : {}) },
         endless: { open: false, opensInMs: 2 * 864e5, endsInMs: 3 * 864e5, attacks: 2, attacksLeft: 2, best: 0, eligible: true },
+        // the clan's life (data/clanfeed.js, R35): its members' moments, newest first
+        life: [{ username: 'Ironwick', you: false, kind: 'stage', value: '1300', agoMs: 25 * 60e3 }, { username: 'Hero', you: true, kind: 'pet', value: 'pebble', agoMs: 3 * 36e5 },
+            { username: 'Moss', you: false, kind: 'skill99', value: 'cooking', agoMs: 9 * 36e5 }, { username: 'Ironwick', you: false, kind: 'unique', value: 'goblin_crown@2', agoMs: 26 * 36e5 },
+            { username: 'Moss', you: false, kind: 'trial', value: '12', agoMs: 50 * 36e5 }, { username: 'Ironwick', you: false, kind: 'ascension', value: '2', agoMs: 5 * 864e5 }],
         // the week's clan quests (data/clanquests.js): one done, one two-thirds, one barely begun, one not yet
         quests: { week, endsInMs: 3 * 864e5, steps: 3, stepWork: 3600, counted: true, list: [
             { id: 'work', goal: 3e6, done: 3e6, steps: 3, paid: 3, mine: 1.4e6, most: 2e6 }, { id: 'titans', goal: 60, done: 44, steps: 2, paid: 2, mine: 18, most: 40 },

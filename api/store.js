@@ -206,6 +206,19 @@ async function ensureSchema() {
             PRIMARY KEY (clan_id, room)
         )
     `;
+    // The clan's life (src/data/clanfeed.js, R35): members' moments as their saves upload, each with its kind and value, kept
+    // FEED_DAYS for the Clan tab (the night's cleanup deletes older ones; an account's go with it).
+    await sql`
+        CREATE TABLE IF NOT EXISTS clan_feed (
+            id SERIAL PRIMARY KEY,
+            clan_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            at BIGINT NOT NULL,
+            kind VARCHAR(12) NOT NULL,
+            value VARCHAR(40) NOT NULL
+        )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS clan_feed_clan ON clan_feed (clan_id, at)`;
     // Clan quests (src/data/clanquests.js): the thirds each quest of a clan's week has paid the hall, so each is paid once.
     await sql`
         CREATE TABLE IF NOT EXISTS clan_quests (
@@ -464,6 +477,7 @@ async function deleteAccount(userId, username, { keepDepths = false, fromWeek = 
         charges AS (DELETE FROM clan_charges WHERE user_id = ${userId}::int),
         paid AS (DELETE FROM rewards WHERE user_id = ${userId}::int),
         snapshots AS (DELETE FROM weekly_snapshots WHERE user_id = ${userId}::int),
+        feed AS (DELETE FROM clan_feed WHERE user_id = ${userId}::int),
         codes AS (DELETE FROM email_codes WHERE user_id = ${userId}::int),
         reviews AS (DELETE FROM flag_reviews WHERE user_id = ${userId}::int),
         team_entries AS (DELETE FROM team_log WHERE kind = 'player' AND subject = ${userId}::int),
@@ -949,6 +963,24 @@ async function addGift({ userId, seq, clanId, week, room, resource, qty, work, n
     return int(rows[0] && rows[0].given);
 }
 
+// ---------- the clan's life (src/data/clanfeed.js) ----------
+
+/** A member's moments from one upload ([{ kind, value }]), at `at`, in their clan. */
+async function addFeed(clanId, userId, at, moments) {
+    for (const m of moments) {
+        await sql`INSERT INTO clan_feed (clan_id, user_id, at, kind, value) VALUES (${clanId}::int, ${userId}::int, ${at}, ${String(m.kind).slice(0, 12)}, ${String(m.value).slice(0, 40)})`;
+    }
+}
+
+/** A clan's latest moments since `since` by its members now, newest first: [{ userId, at, kind, value }]. */
+async function clanFeed(clanId, since, limit) {
+    const { rows } = await sql`
+        SELECT f.user_id, f.at, f.kind, f.value FROM clan_feed f JOIN clan_members m ON m.user_id = f.user_id AND m.clan_id = f.clan_id
+        WHERE f.clan_id = ${clanId}::int AND f.at >= ${since} ORDER BY f.at DESC, f.id DESC LIMIT ${limit}::int
+    `;
+    return rows.map(r => ({ userId: r.user_id, at: int(r.at), kind: r.kind, value: r.value }));
+}
+
 // ---------- clan quests (src/data/clanquests.js) ----------
 
 /** Members' snapshots of a week (each one's first upload of it): { userId: metrics }, none for those who didn't upload. */
@@ -1258,6 +1290,15 @@ async function sweepSnapshots(week, apply) {
     return int(rows[0].n);
 }
 
+/** The clan's life's moments older than `before` (src/data/clanfeed.js FEED_DAYS). */
+async function sweepFeed(before, apply) {
+    const { rows } = await sql`
+        WITH gone AS (DELETE FROM clan_feed WHERE ${apply}::boolean AND at < ${before} RETURNING 1)
+        SELECT COUNT(*) AS n FROM clan_feed WHERE at < ${before}
+    `;
+    return int(rows[0].n);
+}
+
 /** Clan attacks of weeks before `week` whose ranking is stored, or from before `lapsed`, when it can no longer come to be. */
 async function sweepAttacks(week, lapsed, apply) {
     const { rows } = await sql`
@@ -1371,13 +1412,13 @@ module.exports = {
     ensureSchema, ping,
     deleteAccount, clansOwnedBy, setClanWords,
     teamClans, teamClan, teamEditClan, teamRenamePlayer, teamLogAdd, teamLog, teamLogEntry,
-    sweepAttempts, sweepEmailCodes, dateUnconfirmed, staleSignups, deleteStaleSignup, flaggedAccounts, setFlagsIf, sweepSnapshots, sweepAttacks, sweepEndless, closedClanGivers, foldClosedGifts,
+    sweepAttempts, sweepEmailCodes, dateUnconfirmed, staleSignups, deleteStaleSignup, flaggedAccounts, setFlagsIf, sweepSnapshots, sweepFeed, sweepAttacks, sweepEndless, closedClanGivers, foldClosedGifts,
     createUser, findUserByName, findUserByEmail, setEmailVerified, setPassword, putEmailCode, getEmailCode, bumpEmailCodeAttempts, expireEmailCode, deleteEmailCodes,
     userNameOf, tokenAccount, bumpTokenVersion, getSave, putSave, setOptIn, leaderboardRows,
     addReview, reviewsSince, countSignupSource, signupSources,
     getSnapshot, putSnapshotIfMissing,
     listClans, createClan, getClan, setClanOwner, passClan, deleteClan, membershipOf, addMember, removeMember, clanMembers,
-    snapshotsOf, attacksByMember, questsPaid, payQuest,
+    snapshotsOf, attacksByMember, questsPaid, payQuest, addFeed, clanFeed,
     getBoss, createBoss, bossShares, resizeBoss, rescaleBoss, damageBoss, markBossKilled, nextLevel, markKillPaid, unsettledBosses, claimSettlement,
     recordAttack, attackByFight, deleteAttack, attacksToday, levelFighters, weeklyDamage,
     recordEndless, endlessByFight, endlessOf, endlessWeek, weekBosses, allClans, getRanking, putRanking, clanBestScore,

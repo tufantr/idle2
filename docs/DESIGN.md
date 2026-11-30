@@ -2502,6 +2502,20 @@ numbers and no voice; now it has a thread toward the end below (the end boss of 
 - What's new speaks of it only to a hero past a Lord (`seen:lords`, `src/systems/disclosure.js`).
   `test/story.test.mjs`; `tools/shots.mjs lordwords,act,chronicle`.
 
+### 3.40 Clan life: members' moments as their games upload
+
+R35's first part (the research loop's P-003; Landing 5; `src/data/clanfeed.js`). The Clan tab lists what members do: a new
+best stage at each hundred, a skill at 99, a pet, a unique, Trial tiers cleared, an Ascension. The server notes them in the
+save route from the member's numbers before the upload and after it (`feedMoments`; `powerSummary` carries `skills99`, `pets`,
+`uniques`, `trialTiers`, `ascensions`), into `clan_feed` for the clan they are in; none from a first upload, one flagged for
+impossible numbers, or one the server couldn't read, and none of a number the numbers before didn't count (the first upload
+after this release would otherwise have listed every old 99). An upload adds at most one line of each kind (the latest
+hundred, the newest pet and unique) and `FEED_99S` 99s, so a member back after a month doesn't flood it. `GET /api/clan`
+answers `life`: the latest `FEED_SHOWN` of the last `FEED_DAYS` days by members now, newest first, with how long ago; the
+panel shows nothing until there is a line. The night's cleanup deletes older lines (`cleanupRules.FEED_MS`, kept equal to
+`FEED_DAYS` by a test), and an account's go with it; the privacy page says so. `test/clanfeed.test.mjs`, the API test "the
+clan's life"; `tools/shots.mjs clanlife`.
+
 ### 3.39 A run at its wall: the dock offers the dungeon
 
 R31 (the research loop's P-120; Landing 5; `src/systems/wall.js`). The dungeons were reached from the Map's pins or the

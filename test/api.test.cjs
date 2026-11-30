@@ -130,11 +130,11 @@ peek.tied = async (id, username) => {
         const { db } = memory;
         const of = list => list.filter(r => r.userId === id).length;
         counts = { users: db.users.filter(u => u.id === id).length, clan_members: of(db.members), clan_boss_shares: of(db.shares), clan_attacks: of(db.attacks), rewards: of(db.rewards), weekly_snapshots: of(db.snapshots),
-            email_codes: of(db.codes), clan_endless: of(db.endless), clan_gifts: of(db.gifts), flag_reviews: of(db.reviews), clan_charges: db.charges.has(id) ? 1 : 0,
+            email_codes: of(db.codes), clan_endless: of(db.endless), clan_gifts: of(db.gifts), flag_reviews: of(db.reviews), clan_feed: of(db.feed), clan_charges: db.charges.has(id) ? 1 : 0,
             auth_attempts: [...db.auth.keys()].filter(isItsKey).length, last_hit: db.bosses.filter(b => b.lastHitUser === id).length };
     } else {
         counts = { users: Number((await pool.query('SELECT COUNT(*) AS n FROM users WHERE id = $1', [id])).rows[0].n) };
-        for (const table of ['clan_members', 'clan_boss_shares', 'clan_attacks', 'rewards', 'weekly_snapshots', 'email_codes', 'clan_endless', 'clan_gifts', 'flag_reviews', 'clan_charges']) {
+        for (const table of ['clan_members', 'clan_boss_shares', 'clan_attacks', 'rewards', 'weekly_snapshots', 'email_codes', 'clan_endless', 'clan_gifts', 'flag_reviews', 'clan_feed', 'clan_charges']) {
             counts[table] = Number((await pool.query(`SELECT COUNT(*) AS n FROM ${table} WHERE user_id = $1`, [id])).rows[0].n);
         }
         counts.auth_attempts = (await pool.query('SELECT key FROM auth_attempts')).rows.filter(r => isItsKey(r.key)).length;
@@ -153,7 +153,7 @@ let server;
 let base;
 before(async () => {
     if (pool) await pool.query('DROP TABLE IF EXISTS users, clans, clan_members, clan_bosses, clan_boss_shares, clan_attacks, rewards, weekly_snapshots, auth_attempts, email_codes, clan_endless, clan_rankings, clan_hall, clan_gifts, flag_reviews, signup_sources');
-    if (pool) await pool.query('DROP TABLE IF EXISTS clan_charges, team_log, clan_gift_totals, clan_endless_kept');
+    if (pool) await pool.query('DROP TABLE IF EXISTS clan_charges, team_log, clan_gift_totals, clan_endless_kept, clan_quests, clan_feed');
     server = app.listen(0);
     await new Promise(resolve => server.once('listening', resolve));
     base = `http://127.0.0.1:${server.address().port}/api`;
@@ -2620,4 +2620,47 @@ test("clan quests count a member who isn't on the boards: the week's first uploa
     assert.equal(work.mine, 0, "the mate's own part: nothing yet");
     assert.equal(await peek.hasSnapshot('quest_quiet', week), true);
     assert.equal(await peek.hasSnapshot('quest_loner', week), false, 'in no clan and off the boards: no weekly copy kept');
+});
+
+test("the clan's life: a member's moments from their uploads, one line a kind, none from a flagged or a first upload", async () => {
+    toMonday(3);
+    const lead = await register('life_lead');
+    const mate = await register('life_mate');
+    const loner = await register('life_loner');
+    const { clanId } = await (await post('/clans', { name: 'Lively Ones', tag: 'LIV' }, lead)).json();
+    await post('/clans/join', { clanId }, mate);
+    const life = async token => (await (await get('/clan', token)).json()).life;
+    // a first upload: nothing before it to compare with
+    for (const token of [lead, mate, loner]) await post('/save', { state: heroSave({ bestStage: 60, xp: 1e6 }) }, token);
+    assert.deepEqual(await life(mate), []);
+    // a day later the lead's best passes 100: one line, the hundred
+    clock += DAY_MS;
+    const up = await (await post('/save', { state: heroSave({ bestStage: 104, xp: 2e6 }) }, lead)).json();
+    assert.equal(up.flagged, false);
+    const seen = await life(mate);
+    assert.deepEqual(seen.map(e => [e.username, e.kind, e.value, e.you]), [['life_lead', 'stage', '100', false]]);
+    assert.ok(seen[0].agoMs >= 0);
+    assert.equal((await life(lead))[0].you, true);
+    // an upload flagged for impossible numbers makes none
+    clock += 60e3;
+    const forged = await (await post('/save', { state: { ...heroSave({ bestStage: 300, xp: 2.2e6 }), settings: { devUnlockAll: true } } }, mate)).json();   // (a developer's switches: flagged)
+    assert.equal(forged.flagged, true);
+    assert.ok(!(await life(lead)).some(e => e.username === 'life_mate'), "a forged climb isn't the clan's news");
+    // the same hundred again, or a loner's climb outside a clan: nothing new
+    clock += 3600e3;
+    await post('/save', { state: heroSave({ bestStage: 110, xp: 2.1e6 }) }, lead);
+    await post('/save', { state: heroSave({ bestStage: 104, xp: 2e6 }) }, loner);
+    assert.equal((await life(mate)).length, 1);
+    // the account's moments are tied to it (they go with it: the deletion test counts every table it lists)
+    const data = memory || require('../api/store.js');
+    const leadId = (await data.findUserByName('life_lead')).id;
+    assert.ok((await peek.tied(leadId, 'life_lead')).clan_feed >= 1);
+    // two weeks on, the night's cleanup takes them
+    const { runCleanup } = require('../api/cleanup.js');
+    clock += 15 * DAY_MS;
+    assert.equal(app.cleanupRules.FEED_MS, (await import('../src/data/clanfeed.js')).FEED_DAYS * DAY_MS, "the cleanup's age is the feed's");
+    const swept = await runCleanup({ store: data, now: clock, apply: true, log: m => assert.fail(m) });
+    assert.deepEqual(swept.failed, []);
+    assert.ok(swept.counts['clan life'] >= 1, JSON.stringify(swept.counts));
+    assert.deepEqual(await life(mate), []);
 });

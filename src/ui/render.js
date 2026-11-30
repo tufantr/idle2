@@ -2788,6 +2788,7 @@ export function renderClan(game, ui, cloud) {
             ${boss && seen(game.state, 'potions') ? potionPicker(game, 'combat', 'clan-potion') : ''}
             ${clanStandings(social)}
             ${clanQuestsPanel(social)}
+            ${clanLifePanel(social)}
             <div class="two-col">
                 <div><h3 class="section-title">This week's damage</h3>${board ? `<div class="table-wrap"><table class="data-table clan-board"><thead><tr><th>#</th><th>Member</th><th>Share</th><th>Attacks</th></tr></thead><tbody>${board}</tbody></table></div>` : '<p class="muted small">No attacks yet this week.</p>'}</div>
                 <div><h3 class="section-title">Members (${(social.members || []).length}/${social.maxMembers || 20})</h3><div class="table-wrap"><table class="data-table clan-members"><thead><tr><th>Member</th><th>Best stage</th><th>Total level</th><th title="Work given to the hall">Hall</th></tr></thead><tbody>${members}</tbody></table></div></div>
@@ -2824,6 +2825,32 @@ function clanQuestsPanel(social) {
     return `<div class="clan-quests"><h3 class="section-title">This week's quests ${aboutButton('clanquests')} <span class="muted small">${duration(q.endsInMs)} left</span></h3>
         <div class="quest-grid">${cards}</div>
         <p class="muted small quest-note">Each third pays the hall ${workTime(q.stepWork)} of work${q.counted ? '' : '; you count from next week'}.</p></div>`;
+}
+
+/** What a moment of the clan's life (data/clanfeed.js) shows: [sprite key, words after the member's name], or null for one unknown. */
+function lifeLine(e) {
+    const n = Math.floor(Number(e.value)) || 0;
+    switch (e.kind) {
+        case 'stage': return n >= 100 ? [`mon/${zoneForStage(n).boss}`, `reached stage ${fmt(n)}`] : null;
+        case 'skill99': return SKILLS[e.value] ? [capeFor(e.value) ? `hero/capes/${e.value}` : FEATURES[e.value]?.icon || 'crown', `reached 99 ${SKILLS[e.value].name}`] : null;
+        case 'pet': { const p = PETS.find(x => x.id === e.value); return p ? [`pet/${p.id}`, `found ${p.name}`] : null; }
+        case 'unique': { const k = parseUniqueKey(e.value); const u = k && uniqueAt(k.id, k.tier); return u ? [`uniq/${k.id}`, `won the ${u.name}`] : null; }
+        case 'trial': return n >= 1 ? [FEATURES.trials?.icon || 'crown', `has cleared ${fmt(n)} Trial tier${n === 1 ? '' : 's'}`] : null;
+        case 'ascension': return n >= 1 ? [FEATURES.ascension?.icon || 'token', n === 1 ? 'Ascended for the first time' : `Ascended: Ascension ${roman(n)}`] : null;
+        default: return null;
+    }
+}
+
+/** How long ago, in its largest unit: just now, 25m, 3h, 2d. */
+const agoWords = ms => (ms < 60e3 ? 'just now' : ms < 36e5 ? `${Math.floor(ms / 60e3)}m ago` : ms < 864e5 ? `${Math.floor(ms / 36e5)}h ago` : `${Math.floor(ms / 864e5)}d ago`);
+
+/** The clan's life (R35): its members' latest moments, newest first, a picture and a line each; nothing until there is one. */
+function clanLifePanel(social) {
+    const rows = (social.life || []).map(e => {
+        const line = lifeLine(e);
+        return line ? `<li class="${e.you ? 'you-row' : ''}"><span class="ch-art">${sprite(line[0], { scale: 1 })}</span><span class="life-text"><b>${esc(e.username)}</b> ${esc(line[1])}</span><span class="muted small life-when">${esc(agoWords(Math.max(0, Number(e.agoMs) || 0)))}</span></li>` : '';
+    }).join('');
+    return rows ? `<div class="clan-life"><h3 class="section-title">Clan life</h3><ol class="life-list">${rows}</ol></div>` : '';
 }
 
 // ---------- the clan hall (data/clanhall.js) ----------

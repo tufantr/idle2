@@ -77,6 +77,10 @@ Four quests every week, Monday to Monday (UTC), the same four kinds: {{CLAN_QUES
 - **Paid in thirds.** Each third of a goal pays the clan's hall {{QUEST_STEP_WORK / 3600}} hour of work, to the room furthest behind, once.
 - **Who counts.** A member counts from the first week that begins with them in the clan. A week's last thirds are paid at the next week's first look at the clan.
 
+## Clan life
+
+The Clan tab lists what members do, as their games upload: a new best stage at each hundred, a skill at 99, a pet, a unique, Trial tiers cleared, an Ascension. An upload adds at most one line of each kind, so a member back after a long time away doesn't fill it. Each line stays {{FEED_DAYS}} days.
+
 ## The clan hall
 
 Members build their clan a hall from what they make. The Clan tab shows it under the week's boss: its painting, which grows with it, the clan's banner, and six rooms.

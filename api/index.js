@@ -579,6 +579,15 @@ app.post('/api/save', authenticateToken, route('save', async (req, res) => {
         try { await store.addReview({ userId: req.user.id, day: dayId(savedAt), metric: g.key, value: g.value, from: g.from, allowed: g.allowed, share: g.share, now: savedAt, check: FLAG_CHECK }); }
         catch (err) { console.error('review list failed', err && err.message); }
     }
+    // The clan's life (src/data/clanfeed.js, R35): this upload's moments, from the numbers before it and after, in the member's
+    // clan; none from an upload flagged for impossible numbers, or one whose numbers the server couldn't read.
+    if (metrics && metrics !== previous && previous && !newFlags.length) {
+        try {
+            const moments = eng.feedMoments(previous, metrics);
+            const mine = moments.length ? await store.membershipOf(req.user.id) : null;
+            if (mine) await store.addFeed(mine.clanId, req.user.id, savedAt, moments);
+        } catch (err) { console.error('clan feed failed', err && err.message); }   // (never at the cost of the upload)
+    }
     // "This week" leaderboards and a clan's quests count from where the player stood when the week began: the numbers stored
     // before this upload (the first upload of the week, an empty one say, made the whole week's gain). Kept for a player on the
     // boards or in a clan, where it is used. (Before 30 November 2026 for the boards only: a member off the boards counted
@@ -1182,9 +1191,11 @@ app.get('/api/clan', authenticateToken, route('clan', async (req, res) => {
     if (weekStart - 7 * DAY >= QUEST_RULES.from) await questsOf(clan, rawMembers, weekStart - 7 * DAY);
     const quests = weekStart >= QUEST_RULES.from ? await questsOf(clan, rawMembers, weekStart) : null;
     const questEng = await engine();
-    const [standing, record, endlessMine, hall, built, feed] = await Promise.all([
+    const [standing, record, endlessMine, hall, built, feed, life] = await Promise.all([
         liveRanking(boss.week, now).then(r => standingOf(r, clanId, kills)), store.clanBestScore(clanId), store.endlessOf(req.user.id, boss.week),
-        hallOf(clan, req.user.id, now), hallBuildersOf(clanId, rawMembers, now), store.recentGifts(clanId, 8)]);
+        hallOf(clan, req.user.id, now), hallBuildersOf(clanId, rawMembers, now), store.recentGifts(clanId, 8),
+        store.clanFeed(clanId, now - questEng.FEED_DAYS * DAY, questEng.FEED_SHOWN)]);
+    const nameOf = id => members.find(m => m.userId === id)?.username || null;
     res.json({
         clan: { ...clan, isOwner: clan.ownerId === req.user.id, crown: crowns.get(clanId)?.crown || null, crowned: crowns.get(clanId)?.crowned || null },
         // a member's attack: their best of the past week (what an attack deals before its strikes and potion)
@@ -1205,6 +1216,8 @@ app.get('/api/clan', authenticateToken, route('clan', async (req, res) => {
         fightSeconds: seconds,
         maxMembers: MAX_MEMBERS,
         standing: { ...standing, record: Math.max(record, standing.score) },
+        // the clan's life (R35): its members' latest moments, newest first, with how long ago
+        life: life.filter(e => nameOf(e.userId)).map(e => ({ username: nameOf(e.userId), you: e.userId === req.user.id, kind: e.kind, value: e.value, agoMs: Math.max(0, now - e.at) })),
         // the week's quests: each one's goal, how far the clan is, the thirds paid, and the player's own part and its most
         quests: quests && { week: quests.week, endsInMs: msToWeekEnd(now), steps: questEng.QUEST_STEPS, stepWork: questEng.QUEST_STEP_WORK, counted: membership.joinedAt < weekStart,
             list: quests.board.map(q => { const def = questEng.CLAN_QUESTS.find(x => x.id === q.id); return { id: q.id, goal: q.goal, done: q.done, steps: q.steps, paid: quests.paid[q.id] || 0, mine: q.parts[req.user.id] || 0, most: questEng.QUEST_SHARE_CAP * def.each }; }) },
@@ -1421,7 +1434,8 @@ app.use((err, req, res, next) => {   // eslint-disable-line no-unused-vars
 module.exports = app;
 module.exports.clanRules = { CLAN_NAME_RE, CLAN_TAG_RE, cleanText, dueHeir };   // what a clan's name, tag and words may be, and who is due to take it on (api/team.js)
 module.exports.accountRules = { USERNAME_RE, closeAccount };            // what a username may be, and an account closing (api/team.js)
-module.exports.cleanupRules = { FLAG_MEMORY_MS, CODE_GAP_MS: RESEND_GAP_MS, giftsTaken };   // what the night's cleanup goes by (api/cleanup.js)
+// (FEED_MS is src/data/clanfeed.js FEED_DAYS, here for the cleanup, which can't wait for the engine: a test keeps them equal)
+module.exports.cleanupRules = { FLAG_MEMORY_MS, CODE_GAP_MS: RESEND_GAP_MS, giftsTaken, FEED_MS: 14 * DAY };   // what the night's cleanup goes by (api/cleanup.js)
 module.exports.plausibilityFlags = plausibilityFlags;
 module.exports.RANKED = RANKED;
 module.exports.questRules = QUEST_RULES;   // the first week of clan quests (the tests move it)

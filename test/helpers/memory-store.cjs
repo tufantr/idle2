@@ -7,7 +7,7 @@ function createMemoryStore() {
     let seq = { users: 0, clans: 0, attacks: 0, rewards: 0, codes: 0, gifts: 0 };
     const unique = (constraint = null) => { const err = new Error('duplicate key value violates unique constraint'); err.code = '23505'; err.constraint = constraint; return err; };
     // the team's log, and what a clan keeps of the rows that go (api/store.js)
-    Object.assign(db, { teamLog: [], giftTotals: [], endlessKept: [] });
+    Object.assign(db, { teamLog: [], giftTotals: [], endlessKept: [], feed: [] });   // (feed: the clan's life, R35)
     seq.teamLog = 0;
     /** Gifts leaving the table add to their clan's totals. */
     const foldGifts = gifts => {
@@ -348,6 +348,13 @@ function createMemoryStore() {
         async hallRooms(clanId) {
             return hallOf(clanId);
         },
+        async addFeed(clanId, userId, at, moments) {
+            for (const m of moments) db.feed.push({ id: db.feed.length + 1, clanId, userId, at, kind: String(m.kind).slice(0, 12), value: String(m.value).slice(0, 40) });
+        },
+        async clanFeed(clanId, since, limit) {
+            return db.feed.filter(f => f.clanId === clanId && f.at >= since && db.members.some(m => m.userId === f.userId && m.clanId === clanId))
+                .sort((a, b) => b.at - a.at || b.id - a.id).slice(0, limit).map(f => ({ userId: f.userId, at: f.at, kind: f.kind, value: f.value }));
+        },
         async snapshotsOf(userIds, week) {
             return Object.fromEntries(db.snapshots.filter(sn => sn.week === week && userIds.includes(sn.userId)).map(sn => [sn.userId, sn.metrics]));
         },
@@ -435,7 +442,7 @@ function createMemoryStore() {
             if (keepDepths) db.endlessKept.push(...best.values());
             db.endless = db.endless.filter(e => e.userId !== userId);
             for (const b of db.bosses) if (b.lastHitUser === userId) b.lastHitUser = null;
-            for (const table of ['attacks', 'shares', 'members', 'rewards', 'snapshots', 'codes', 'reviews']) db[table] = db[table].filter(r => r.userId !== userId);
+            for (const table of ['attacks', 'shares', 'members', 'rewards', 'snapshots', 'codes', 'reviews', 'feed']) db[table] = db[table].filter(r => r.userId !== userId);
             db.charges.delete(userId);
             db.teamLog = db.teamLog.filter(e => !(e.kind === 'player' && e.subject === userId));
             const name = String(username).toLowerCase().slice(0, 64);
@@ -527,6 +534,11 @@ function createMemoryStore() {
             const u = db.users.find(x => x.id === userId && x.flags === was);
             if (u) u.flags = flagsJson;
             return !!u;
+        },
+        async sweepFeed(before, apply) {
+            const n = db.feed.filter(r => r.at < before).length;
+            if (apply) db.feed = db.feed.filter(r => !(r.at < before));
+            return n;
         },
         async sweepSnapshots(week, apply) {
             const n = db.snapshots.filter(r => r.week < week).length;

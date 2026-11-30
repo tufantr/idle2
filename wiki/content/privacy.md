@@ -20,7 +20,7 @@ This page says what Fantasy Idle keeps about you, and why. The short version com
 
 - Your account, email and game: until you delete your account. We don't delete accounts that go quiet. A sign-up never confirmed goes after 30 days.
 - Sign-in counters and unused email codes: a day or two.
-- Clan fights and the weekly copies of your numbers: about two weeks.
+- Clan fights, your clan's life and the weekly copies of your numbers: about two weeks.
 - Hall gifts: while the clan stands.
 - Backups of all of it: 14 days on our server, and up to a year as encrypted copies on our Google Drive and our own computer.
 
@@ -68,6 +68,7 @@ The Fantasy Idle developer team runs the game at fantasyidle.com and this wiki, 
 | Your clan: which one, and when you joined | The clan's boss, ranking and hall | While you are in it | Your clan's members |
 | Clan words: name, tag, description, "looking for" line and banner | Clans | Until the clan closes, when its last member leaves. Each finished week's ranking keeps the names and tags of its clans, with no end date | Every signed-in player |
 | Your clan attacks and Endless Hydra fights: how much and when | The week's boss and ranking | About two weeks: the night's cleanup deletes them once that week's ranking is stored, or after five weeks if it never was | Your clan's members: the week's damage, by username |
+| Your moments in your clan's life: a new best stage at each hundred, a skill at 99, a pet, a unique, Trial tiers, an Ascension, and when | The Clan tab's Clan life | About two weeks: the night's cleanup deletes older ones, and they go with your account | Your clan's members, by username |
 | Your hall gifts: what, how much and when | The hall | While the clan stands, even after you leave it. Once it has closed, gifts older than about two weeks become totals with no name on them, but for your latest and any your game has yet to count | Your clan's members: the hall's builders and the latest gifts, by username |
 | Clan rewards, and gifts from us | To pay each one once | Until you delete your account | No one |
 | The boards: whether you joined | To show you on them, or not | Your choice, until you change it | Every signed-in player sees your username and numbers while you are on the boards |
@@ -75,7 +76,7 @@ The Fantasy Idle developer team runs the game at fantasyidle.com and this wiki, 
 | Sign-in counters: tries counted by internet address (IP address), by account and by the username typed, each over 15 minutes to a day | To stop password guessing, and floods of accounts and mail | The night's cleanup deletes each one once it is a day old. Signing in with the right password clears one sooner | No one |
 | Our team's log: what we changed and why (a clan's words, name or tag, a username, an account closed), with the words before and after | To put things back after an appeal, and to show what we did | No end date yet. An entry about your username goes when you delete your account; the note that we closed an account stays | No one |
 
-**The night's cleanup.** Every night at 04:30 UTC a program on our server deletes what the game no longer needs: sign-in counters a day old, email codes past their time, sign-ups never confirmed after 30 days, flags past their 30 days (but your latest), the weekly copies of your numbers and clan fights older than this week and last, and old gifts to clans that have closed.
+**The night's cleanup.** Every night at 04:30 UTC a program on our server deletes what the game no longer needs: sign-in counters a day old, email codes past their time, sign-ups never confirmed after 30 days, flags past their 30 days (but your latest), the weekly copies of your numbers and clan fights older than this week and last, clan life older than two weeks, and old gifts to clans that have closed.
 
 The game doesn't ask your age, and our server doesn't record your country or where you are. If you came by a listing's link, we count one more account for that listing: a number, with no name on it.
 
