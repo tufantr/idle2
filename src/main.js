@@ -2389,7 +2389,7 @@ window.FI = {
     },
     /** A drawer was opened or closed; remember it, so a re-render keeps it that way. */
     setOpen(key, open) { ui.open[key] = !!open; },
-    openMap() { openModal(renderWorldMapModal(game), 'map'); },
+    openMap(pick = null) { openModal(renderWorldMapModal(game, pick), 'map'); },   // (on a dungeon's gate: the dock's at a wall)
     /** A pin on the map was tapped (a zone's index or a dungeon's id): show it under the map, which stays put. */
     mapSelect(key) {
         const info = document.querySelector('.map-info');

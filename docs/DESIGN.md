@@ -2496,6 +2496,18 @@ numbers and no voice; now it has a thread toward the end below (the end boss of 
 - What's new speaks of it only to a hero past a Lord (`seen:lords`, `src/systems/disclosure.js`).
   `test/story.test.mjs`; `tools/shots.mjs lordwords,act,chronicle`.
 
+### 3.39 A run at its wall: the dock offers the dungeon
+
+R31 (the research loop's P-120; Landing 5; `src/systems/wall.js`). The dungeons were reached from the Map's pins or the
+Dungeons tab, whose "!" is out of sight while the fight fills the screen. Measured with the fixed bot (research 039): a run at
+its wall gains by leaving it for a dungeon (+220 stages at hour 300, five Seals against two) against waiting, but Auto, which
+prestiges a stalled run, is ahead of both. So: once a run has gone `BALANCE.prestige.readyStallMs` without a new best on the
+stages (fighting, or resting after a fall at it; not staying on a stage on purpose), a player who hasn't earned Auto finds a
+dungeon in the dock beside Prestige, never in its place: the deepest open one whose boss falls well inside its time (the
+dungeon card's "You are ready"), its unique not yet his at this tier first; its line says that unique's fragments. It opens the
+Map on its gate (`FI.openMap(id)`), where Enter takes him in; the run comes back to its stage after. It doesn't glow: a glow is
+for what waits. No What's new line: the dock shows it when it matters. `test/wall.test.mjs`; `tools/shots.mjs dungeonwall`.
+
 ## 4. The modifier pipeline
 
 `collectModifiers(state)` in `src/core/modifiers.js` gathers every bonus — gear and affixes, combat

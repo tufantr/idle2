@@ -2882,6 +2882,10 @@ body.battle-full #toast-area { top: 3.6rem; bottom: auto; } /* under the top bar
 .dock-prestige, .dock-perks { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.55rem 0.85rem; text-align: left; }
 .dock-prestige span, .dock-perks span { font-size: 0.78rem; font-weight: 400; opacity: 0.92; text-align: right; }
 .dock-perks.ready, .dock-prestige.ready { border-color: #d8b4fe; box-shadow: 0 0 14px rgba(167, 139, 250, 0.4); }
+/* a run at its wall, without Auto: a dungeon he clears (systems/wall.js, R31), beside Prestige; no glow (a glow is for what waits) */
+.dock-dungeon { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.7rem; text-align: left; }
+.dock-dungeon > span { min-width: 0; display: flex; flex-direction: column; font-size: 0.8rem; line-height: 1.25; }
+.dock-dungeon > span > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; opacity: 0.92; }
 /* Prestige, and beside it once earned the Auto switch with when it will go */
 .dock-prestige-row { display: flex; gap: 0.4rem; min-width: 0; }
 .dock-prestige-row .dock-prestige { flex: 1 1 auto; min-width: 0; }

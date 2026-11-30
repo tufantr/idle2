@@ -135,12 +135,12 @@ export function renderDungeonInfo(game, id) {
     </div>`;
 }
 
-export function renderWorldMapModal(game) {
+export function renderWorldMapModal(game, pick = null) {
     const state = game.state;
     const c = state.combat;
     const here = Math.min(ZONES.length - 1, Math.floor((c.stage - 1) / STAGES_PER_ZONE));
-    // what the map opens on: the dungeon the hero is in, else his zone
-    const picked = c.mode === 'dungeon' && dungeonById(c.dungeon?.id) ? c.dungeon.id : here;
+    // what the map opens on: a dungeon asked for (the dock's at a wall: systems/wall.js), the one the hero is in, else his zone
+    const picked = typeof pick === 'string' && dungeonById(pick) ? pick : c.mode === 'dungeon' && dungeonById(c.dungeon?.id) ? c.dungeon.id : here;
     const pins = ZONES.map((zone, i) => {
         const v = zoneView(state, i);
         const [x, y] = ZONE_PINS[zone.id] || [50, 50];

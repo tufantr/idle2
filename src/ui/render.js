@@ -17,6 +17,7 @@ import { isUnlocked, nextGoals, goalProgress } from '../data/unlocks.js';
 import { ZONES, zoneForStage, STAGES_PER_ZONE } from '../data/zones.js';
 import { stratumById, roman } from '../data/strata.js';
 import { SPEAKING_LORDS, actById, storyWords } from '../data/story.js';
+import { dungeonAtWall } from '../systems/wall.js';
 import { levelProgress, levelForXp, MAX_LEVEL } from '../core/xp.js';
 import { actionInterval, skillLevel, bonfireBonus, bonfireDouble, bonfireLit, skillLevelsTotal, SKILL_RECORDS_MAX, legacyMult } from '../core/modifiers.js';
 import { describeAffix, itemSellValue, tokensForStage, BALANCE } from '../core/formulas.js';
@@ -725,6 +726,14 @@ function renderLoopActions(game) {
         // Ready, on the button itself: the first prestige at once, a later one at its wall (systems/prestige.js)
         const ready = game.prestigeReady();
         parts.push(`<div class="dock-prestige-row"><button class="prestige-btn arcane dock-prestige${ready ? ' ready' : ''}" onclick="FI.openPrestige()" ${preview.allowed ? '' : 'disabled'} title="Start a new run with permanent tokens. Stage ${Math.ceil((c.maxStage + 1) / STAGES_PER_ZONE) * STAGES_PER_ZONE} would pay ${fmt(preview.nextZoneTokens)}."><b>Prestige</b><span>${line}</span></button>${auto}</div>`);
+    }
+    // a run at its wall, for a player without Auto: a dungeon he clears, beside Prestige and never in its place (systems/wall.js,
+    // R31); the Map opens on its gate. Its line says what a visit builds: the unique's fragments, while it isn't his
+    const wall = dungeonAtWall(state, game.derived, game.now);
+    if (wall) {
+        const unique = ownsUnique(state, wall.unique, wall.tier) ? null : uniqueAt(wall.unique, wall.tier);
+        const pieces = Math.min(FRAGMENTS_PER_UNIQUE, Math.floor(state.dungeons[wall.id]?.fragments || 0));
+        parts.push(`<button class="shop-btn dock-dungeon" onclick="FI.openMap('${esc(wall.id)}')" title="${esc(`${wall.name}: its boss falls well inside its time`)}">${sprite(`mon/${wall.boss.name}`, { scale: 1, fallback: esc(wall.icon || '') })}<span><b>${esc(wall.name)}</b><span>${unique ? `${fmt(pieces)}/${fmt(FRAGMENTS_PER_UNIQUE)} ${esc(unique.name)}` : 'a sure clear'}</span></span></button>`);
     }
     if (seen(state, 'skill_points')) {
         const sp = state.prestige.skillPoints;

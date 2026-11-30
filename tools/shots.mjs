@@ -7,7 +7,8 @@
 //   node tools/shots.mjs combat,mining,inventory  # just these (any tab id: farming, events, settings...;
 //                                                 # 'battle' is the fight filling the screen; 'map' and
 //                                                 # 'prestige' are those dialogs over the game, 'signup' the
-//                                                 # ('lordwords' a Lord's words, 'act' an act's card and
+//                                                 # ('dungeonwall' the dock's dungeon at a wall: systems/wall.js;
+//                                                 # 'lordwords' a Lord's words, 'act' an act's card and
 //                                                 # 'chronicle' a veteran's story in the Records: data/story.js)
 //                                                 # account dialog's register form, 'power'
 //                                                 # the hero's Sources of power; 'anvil'
@@ -68,6 +69,17 @@ const STEPS = {
             .map(([ago, stage, ms, trials]) => ({ at: now - ago * HOUR, stage, tokens: Math.round(stage ** 2 / 3), ms, ...(trials ? { trials } : {}) }));
         FI.switchTab('achievements'); FI.hallView('records');
         document.querySelector('.run-log')?.closest('section')?.scrollIntoView({ block: 'center' });
+    },
+    // a run at its wall, without Auto: the dock offers the dungeon he clears, beside Prestige (systems/wall.js, R31)
+    dungeonwall: async () => {
+        const g = FI.game(); const s = g.state; const c = s.combat;
+        Object.assign(s.prestige, { count: 1, firstAt: g.now, tokens: Math.max(s.prestige.tokens, 5e4) });   // (one prestige: Auto not earned yet)
+        s.settings.autoPrestige = false;
+        FI.switchTab('combat'); if (!c.active) FI.toggleCombat();
+        c.stallMs = 4 * 60 * 1000;
+        g.recompute();
+        await new Promise(r => setTimeout(r, 400));
+        document.querySelector('.dock-dungeon')?.scrollIntoView({ block: 'center' });
     },
     // the story (data/story.js): a Lord's words on its first fall, an act's card, and a veteran's Chronicle (its remembered story,
     // then a Lord, a medal and an Ascension dated)
