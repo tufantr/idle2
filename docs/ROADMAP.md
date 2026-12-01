@@ -1726,7 +1726,8 @@ Keeping it running:
     a member up to twice their share, each third paying the hall an hour of work, by themselves; each member's week counted
     from their first upload of it, the copy kept for players in a clan as well as on the boards (the rehearsal's find)
   - **A clan's level** (R26, P-034): its hall's room levels added up, on its header and in the clan list
-- [x] **Landing 5** (built on `build/p5`, December 2026; to release once the owner's words are in; `docs/patch-2026-12.md`):
+- [x] **Landing 5** (built on `build/p5`, December 2026; its lines written 1 December; to release on the owner's word;
+  `docs/patch-2026-12.md`):
   - **The story** (R33, P-027, P-028, P-119): the fifteen Lords each say one line on their first fall, two acts (past 100
     and past 500), and a Chronicle that keeps it, the story a veteran met before remembered once; a land's later rounds
     no longer repeat its line nor fill the Chronicle

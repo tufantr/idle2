@@ -5,28 +5,33 @@
 //     their first fall, on a card of their own under their sprite, and the Chronicle keeps it;
 //   - two acts: where the ten lands end (the first step past stage 100) and below Pandemonium (past 500) each get a card
 //     with a line that the stair goes on.
-// The words are the owner's: drafted for their edit (the report doc's tab "Landing 5: your words") and written by them, as
-// players are quick to spot words a machine wrote (the research's Lowmoor lost most of its good will that way).
+// The lines were written at the owner's ask (1 December 2026) from the game's own world, and the owner reads them before a
+// release. Each answers its land's card (data/strata.js: the Choir's one long note, the drowned dead that soften, the world's
+// seams) or the hero's own road (the meadow and its rats, the falls and the comebacks, the kills). In order they lead toward
+// the end below (R30, Landing 6) without naming it: something sleeps under Pandemonium (the Choir sang it to sleep, Pandemonium
+// was its lid), it wakes (the Orb sees one eye open, the Weaver's seams let it look through), the stair is still being made
+// (the Iron Halls), and a crown is waiting for someone (the Hollow King only kept its throne warm). A new line keeps to that,
+// and to plain words: no line says the climb ends.
 
 import { LORDS, zoneForStage } from './zones.js';
 
 /** What each Lord says as it first falls, by its name. */
 export const LORD_LINES = {
-    'Flame Tyrant': 'Burn bright, little climber. The deep has put out brighter fires.',
-    'Storm Dragon': 'I ruled the sky. Below, there is no sky to rule.',
-    'Choirmaster': 'Our song was a warning. You heard only noise.',
-    'Pandemonium Lord': 'You think this is the bottom? The stair goes on.',
-    'Ice Dragon': 'Others climbed this far. I keep them, frozen, in the ice.',
-    'Abyssal Hydra': 'Cut one throat and the sea grows two.',
-    'Great Orb of Eyes': 'I have watched you since your first step. So has something else.',
-    'Dread Lich': 'Death is only a door. I know what waits behind it.',
-    'Tentacled Monstrosity': '(It has no words. Only the sound of the sea, saying your name.)',
-    'Iron Dragon': 'These forges were lit for the war you are walking into.',
-    'Stoker': 'I fed the fires below for an age. They are hungry still.',
-    'Bone Dragon': 'Every bone on these plains once climbed, as you climb.',
-    'Blood Prince': 'My court will mourn me for a night. Who will mourn you?',
-    'Hollow King': 'The crown was never mine. It waits at the bottom, for you.',
-    'Entropy Weaver': 'The seams are open. What sleeps below has opened its eyes.'
+    'Flame Tyrant': 'You still smell of grass and sunlight. That burns off, further down.',
+    'Storm Dragon': 'They buried a sky down here, and me with it.',
+    'Choirmaster': 'That note was not for you. We were singing something to sleep.',
+    'Pandemonium Lord': 'This was never the bottom. It was the lid.',
+    'Ice Dragon': 'Others came this far before you. Look down, into the ice.',
+    'Abyssal Hydra': 'One head says you won. The rest are still arguing.',
+    'Great Orb of Eyes': 'Below us, something has opened one eye. I would know.',
+    'Dread Lich': 'You die and come back, again and again. I only managed it once.',
+    'Tentacled Monstrosity': '(It has no words. As it falls, the walls of the maze stop moving.)',
+    'Iron Dragon': 'Every step you have come down was forged in these halls. We are not finished.',
+    'Stoker': 'I waited for you to soften, like the rest. You only got harder.',
+    'Bone Dragon': 'Most of the bones on this plain are your doing.',
+    'Blood Prince': 'Beaten by a rat-catcher. Not a word of this to the court.',
+    'Hollow King': 'The crown would not have me. I only kept the throne warm.',
+    'Entropy Weaver': 'The seams are open now, and something is looking through.'
 };
 
 /** The last stage whose Lord speaks: past it the Lords come round again, with nothing new to say. */
@@ -45,8 +50,8 @@ export const SPEAKING_LORDS = Array.from({ length: Object.keys(LORD_LINES).lengt
 
 /** The two acts: met on the first step ever past `after` (its boss's first fall). */
 export const ACTS = [
-    { id: 'act1', after: 100, kicker: 'The ten lands end', line: 'The ten lands are behind you. Below them, the stair goes down into the dark.' },
-    { id: 'act2', after: 500, kicker: 'Below Pandemonium', line: 'Pandemonium was not the bottom. The strata begin again, deeper and stranger.' }
+    { id: 'act1', after: 100, kicker: 'The ten lands end', line: 'The maps end here. The stair does not.' },
+    { id: 'act2', after: 500, kicker: 'Below Pandemonium', line: 'The lands begin again, deeper now, and not quite the colour you remember.' }
 ];
 
 export const actById = id => ACTS.find(a => a.id === id) || null;

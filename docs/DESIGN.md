@@ -2489,7 +2489,10 @@ numbers and no voice; now it has a thread toward the end below (the end boss of 
 - **The Lords speak.** Each of the fifteen Lords (§3.32: stages 200 to 1,600; from 1,700 they come round again and say
   nothing new) says one line on its first fall ever: `lordsDue` emits `lordFell` before its due, and its card shows the Lord's
   sprite on its land's painting, `Stage N · Lord of <land>`, its name and the line in italics (a line in brackets is told,
-  not said: `storyWords`). The words are the owner's: drafted for their edit, never shipped as a machine's.
+  not said: `storyWords`). The lines were written at the owner's ask from the game's own world (1 December), and the owner
+  reads them before a release: each answers its land's card or the hero's road, and in order they lead toward the end below
+  without naming it (something sleeps under Pandemonium, its lid; it wakes; the stair is still being forged; a crown waits
+  for someone). `src/data/story.js` says the thread for a new line to keep to.
 - **Two acts.** The first step ever past stage 100 (the ten lands end) and past 500 (below Pandemonium) emit `act`; its card
   stands in for the land's (`zoneReached` carries the act), with the act's line that the stair goes on.
 - **The Chronicle keeps it** (`src/systems/chronicle.js`): each speaking Lord's fall with its words, the acts, the climb's

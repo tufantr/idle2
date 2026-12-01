@@ -754,8 +754,9 @@ async function clanNews(userId, now, state) {
 
 // A newcomer's banner from the next week (R35, the research loop's P-015): a member who joined an older clan this week flies its
 // banner (CLAN_BANNER) from the next Monday, so nobody joins a strong clan for its banner; a clan's first week flies it for
-// everyone in it, its founder first. Only memberships begun from `from` on: none lost a banner they flew when it began.
-const BANNER_RULES = { from: Date.UTC(2026, 11, 7) };
+// everyone in it, its founder first. Only memberships begun from `from` on: none lost a banner they flew when it began. `from` is
+// just after the release (Landing 5, 1 December 2026): a member who joined before it flies the banner as before.
+const BANNER_RULES = { from: Date.UTC(2026, 11, 2) };
 const newcomer = (clan, membership, now) => membership.joinedAt >= Math.max(weekStartOf(now), BANNER_RULES.from) && (Number(clan.createdAt) || 0) < weekStartOf(now);
 /** The banner a member flies this week: the clan's levels felled, none for a newcomer until the next week. */
 const bannerOf = (clan, membership, kills, now) => ({ week: isoWeek(now), kills: newcomer(clan, membership, now) ? 0 : kills });

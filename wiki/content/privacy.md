@@ -139,4 +139,4 @@ Passwords and email codes are kept only as hashes. The site works only over HTTP
 
 ### Changes to this page
 
-When we change what we keep or why, we update this page and say so on the Discord. Last changed: 30 November 2026.
+When we change what we keep or why, we update this page and say so on the Discord. Last changed: 1 December 2026.
