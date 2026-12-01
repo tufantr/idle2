@@ -84,12 +84,17 @@ make_entry() {
     [ -d "$DRIVE" ] || die "CloudMounter's Google Drive is not mounted"
     mkdir -p "$LIB" || die "cannot make the library folder"
     expire
-    local stamp name n=2 base out head patch
+    local stamp name n=2 base out head patch ref live patchline
     stamp=$(date +%F); name=$stamp
     while [ -e "$LIB/$name" ]; do name="$stamp-$n"; n=$((n + 1)); done
     base=${FI_WORK:-$(mktemp -d)}; out="$base/$name"; mkdir -p "$out" || die "no work folder"
     say "entry $name, built in $out"
-    head=$(git -C "$REPO" rev-parse --short HEAD); patch=$(git -C "$REPO" rev-parse --short build/r1-r25 2>/dev/null || echo "$head")
+    # the working branch as GitHub has it (the main checkout's own HEAD lags behind: iCloud), and the newest landing's tag, the
+    # code that was live (before 1 December: the checkout's HEAD and build/r1-r25, which stopped at Landing 2)
+    git -C "$REPO" fetch -q origin --tags 2>/dev/null || say "  (no fetch: the zips are of the refs as they were)"
+    ref=${FI_REF:-origin/claude/intelligent-einstein-y5i5iq}; git -C "$REPO" rev-parse -q --verify "$ref^{commit}" >/dev/null || ref=HEAD
+    live=$(git -C "$REPO" for-each-ref --sort=-creatordate --count=1 --format='%(refname:short)' 'refs/tags/landing-*'); live=${live:-$ref}
+    head=$(git -C "$REPO" rev-parse --short "$ref^{commit}"); patch=$(git -C "$REPO" rev-parse --short "$live^{commit}")
 
     say "the git history"
     git -C "$REPO" bundle create "$out/idle2-git-all-branches.bundle" --all 2>/dev/null || die "bundle failed"
@@ -101,8 +106,10 @@ make_entry() {
     rm -rf "$base/mirror"; say "  $got refs restored and checked"
 
     say "plain copies of the files"
-    git -C "$REPO" archive --format=zip -o "$out/idle2-files-$head.zip" HEAD || die "zip failed"
-    [ "$patch" = "$head" ] || git -C "$REPO" archive --format=zip -o "$out/idle2-patch-files-$patch.zip" build/r1-r25 || die "patch zip failed"
+    git -C "$REPO" archive --format=zip -o "$out/idle2-files-$head.zip" "$ref" || die "zip failed"
+    [ "$patch" = "$head" ] || git -C "$REPO" archive --format=zip -o "$out/idle2-patch-files-$patch.zip" "$live" || die "patch zip failed"
+    if [ "$patch" = "$head" ]; then patchline="  (no second zip: the newest landing, $live, is that same commit, the code that was live)"
+    else patchline="  idle2-patch-files-$patch.zip      The same for the newest landing, $live (commit $patch): the code that was live."; fi
 
     say "what git never held"
     local keep=(); for p in art .claude/launch.json runs; do [ -e "$REPO/$p" ] && keep+=("$p"); done
@@ -139,8 +146,8 @@ database copies (the two tars below) are deleted a year after it was made, and E
 WHAT IS HERE
   idle2-git-all-branches.bundle       The whole git history: every branch and tag, the patch's build branches and the
                                       save-point tag pre-patch-8a53d4d among them. The one that matters most.
-  idle2-files-$head.zip            The project's files on the working branch (commit $head), to open without git.
-  idle2-patch-files-$patch.zip      The same for the patch in progress, build/r1-r25 (commit $patch).
+  idle2-files-$head.zip            The project's files on the working branch ($ref, commit $head), to open without git.
+$patchline
   idle2-not-in-git.tar                What git never held: the source paintings (art/), the preview settings and the simulator's runs.
   fantasyidle-backups-from-mac.tar    The Mac's ~/fantasyidle-backups: the pre-patch database dump (encrypted), the itch.io page's copy, the before-pictures.
   database-copies-from-drive.tar      Every nightly and monthly database copy on the Drive that day (encrypted), kept here beyond their rotation.
