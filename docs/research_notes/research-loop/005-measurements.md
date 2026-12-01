@@ -70,7 +70,7 @@ The simulator's sensible player, always online, with one part of the game left o
 (Medians, P10–P90 in brackets; twelve-seed medians move about 5% between batches, `batch-noise`.)
 
 - **Potions carry the climb:** without them the best stage at 150 hours falls by 30%; without both supplies, by half.
-- **Agility pays:** skipping it costs a fifth of the best stage (920 → 740). Shadeofnight's feeling that building
+- **Agility pays:** skipping it costs a fifth of the best stage (920 → 740). A player's feeling that building
   nothing is best (001) is wrong in numbers, which makes showing the course's rates (P-002) the fix.
 - **Food doesn't beat skipping it, by 150 hours (taken further in `013-supplies-at-depth.md`):** a hero without food reaches stage 400 nine hours later (15%) but ends
   at the same stage (930 against 920, within the noise), with half as many deaths again. The time not spent cooking

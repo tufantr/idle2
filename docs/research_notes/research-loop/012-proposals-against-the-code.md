@@ -62,7 +62,7 @@ Items for the queue only (a Steam path, Lowbar Legends, a percentile score) say 
 2. **Agility.** A slot's three obstacles have the same time and XP (`data/agility.js:29-78`), so choosing among them
    changes no rate: one figure a slot will do, not one a pick. Building always pays: 12,000, 16,615, 22,971, 31,680, 42,840,
    57,459 XP an hour for one to six obstacles at base, and 114,918 with all at level 5 (evaluated from `courseDef`,
-   `systems/agility.js:78`). The lap goes from 3 s to 25.5 s, as Shadeofnight saw, and the rate rises at every slot. An
+   `systems/agility.js:78`). The lap goes from 3 s to 25.5 s, as a player saw, and the rate rises at every slot. An
    upgrade's +25% XP is said nowhere (`ui/render.js:2078`).
 3. **100% is out of reach.** Completion counts all 54 medals (`systems/completion.js:33`), among them Reach Stage 3,000 to
    10,000 (`data/achievements.js:33-34`). Stage 10,000 is the last a save can hold (`core/state.js:351`). The server calls a best
