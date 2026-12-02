@@ -33,7 +33,7 @@ const STRIKE_SHARE = shareInWords(BALANCE.combat.manualHitMult);   // a strike's
 
 // Backdrop per place: zone ids, each dungeon's own painting (DUNGEON_ART) and the Titan (see style.css, .battle[data-scene]).
 const PARTICLES = { meadow: 'motes', forest: 'fireflies', caves: 'sparkles', marsh: 'bubbles', highland: 'rain', ruins: 'bubbles', volcano: 'embers', frost: 'snow', skyreach: 'motes', abyss: 'void', dungeon: 'embers', titan: 'rain',
-    warren: 'embers', depths: 'sparkles', stronghold: 'embers', lair: 'embers', citadel: 'void', maw: 'void', necropolis: 'bubbles', hellforge: 'embers',
+    warren: 'embers', depths: 'sparkles', stronghold: 'embers', lair: 'embers', citadel: 'void', maw: 'void', necropolis: 'bubbles', hellforge: 'embers', cradle: 'motes',
     // the Abyss's strata (data/strata.js)
     weeping: 'motes', bone: 'motes', ember: 'embers', frozen: 'snow', writhing: 'fireflies', shadow: 'motes', storm: 'rain', starless: 'bubbles',
     iron: 'embers', hollow: 'motes', choir: 'embers', glass: 'sparkles', rot: 'fireflies', rift: 'void', pandemonium: 'embers' };
@@ -754,7 +754,7 @@ export function createScene(root, actions) {
             const d = game.derived;
             if (performance.now() - wordsAt >= SUMMARY_MS) { wordsAt = performance.now(); setText(el.words, fightSummary(game)); }
             const scene = sceneFor(state);
-            const hue = c.mode === 'stages' ? landHue(zoneForStage(c.stage)) : c.mode === 'dungeon' ? dungeonTierInfo(c.dungeon?.tier).hue : c.mode === 'unsung' ? UNSUNG.hue : 0;   // a deeper tier's dungeons (data/dungeons.js)
+            const hue = c.mode === 'stages' ? landHue(zoneForStage(c.stage)) : c.mode === 'dungeon' ? dungeonTierInfo(c.dungeon?.tier).hue : 0;   // a deeper tier's dungeons (data/dungeons.js)
             if (el.battle.style.getPropertyValue('--land-hue') !== `${hue}deg`) el.battle.style.setProperty('--land-hue', `${hue}deg`);
             preloadNextLand(state);
             // the air of the place, or a running festival's in every place (data/festivals.js: Midwinter's snow)

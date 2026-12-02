@@ -41,7 +41,7 @@ pixel by pixel in `tools/resource_art.py` and are original to this project.
 `paint/*.webp` are AI-generated with Google Gemini from the prompts in `docs/art/gemini.md`,
 then scaled by `tools/paint.py`: the seventeen backdrops, the eight dungeons (warren, depths,
 stronghold, lair, citadel, maw, necropolis, hellforge; the maw painted in October 2026, with a small
-figure on its horizon painted out by hand), the fifteen strata of the Abyss (weeping, bone, ember,
+figure on its horizon painted out by hand), the end boss's Cradle (December 2026), the fifteen strata of the Abyss (weeping, bone, ember,
 frozen, writhing, shadow, storm, starless, iron, hollow, choir, glass, rot, rift, pandemonium; painted
 in October 2026), the pictures for cards and banners (market, shrine, hall, festival, clanhall,
 farm, course; the farm and the course are also the Farming and Agility stages), the world map, and

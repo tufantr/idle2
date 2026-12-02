@@ -24,7 +24,7 @@ export const UNSUNG = Object.freeze({
     blow: 150,                    // its blow in theirs: about a twelfth of a hero's health where it falls
     riseAt: 0.5,                  // the share of its health left when it rises
     risenBlow: 1.6,               // and how much harder it hits then
-    art: 'maw', hue: 75           // its place until it has a painting of its own: the Maw's stars, cast violet
+    art: 'cradle'                 // its place: a crib's ribs of stone, a mobile of small bells, and a round door shut like an eye
 });
 
 /** Its few words: on the card as a door opens, as it rises, and as it falls (an Echo's are its own). */

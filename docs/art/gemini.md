@@ -204,6 +204,12 @@ the figure was painted out by hand (filled row by row from the haze beside it) b
 Back to the backdrop set: same style and rules as the place backdrops (side view at eye level, wide 16:9, the bottom quarter flat open ground running straight across with nothing standing on it in the middle, the scenery in the distance and at the left and right edges, no people, no creatures, no text). Next, Abyssal Maw: the deepest pit of the Abyss, a colossal cavern shaped like an open maw, curved black stone fangs the size of towers rising from below and hanging from above at the left and right edges, a vast starless dark in the back with a faint ring of cold teal light around a bottomless chasm, drifting motes of pale light like dying stars, thin strands of dark mist; a flat ledge of cracked black basalt with faint teal veins across the bottom.
 ```
 
+`cradle.jpeg` (the Cradle, where the Unsung sleeps: `src/data/endboss.js`), painted on 2 December 2026 in the same chat, at the owner's word; the first picture was it.
+Its round door shut like an eye is the story's: the Orb of Eyes saw what lies there open one. Imported with `python3 tools/paint.py <folder> --trim 0`:
+```text
+Back to the backdrop set, a fresh picture: same style and rules as the place backdrops (side view at eye level, wide 16:9, the bottom quarter flat open ground running straight across with nothing standing on it in the middle, the scenery in the distance and at the left and right edges, no people, no creatures, no text). Please create the image now. Next, The Cradle: an immense silent hollow far below everything, shaped like a cradle, great curved ribs of pale worn stone rising at the left and right edges like the sides of a crib, hundreds of thin silver threads hanging down from an unseen height with small dim golden bells and faded little stars on them like the mobile over a child's bed, far in the back a huge round stone door shut like a closed eyelid with a thin line of soft gold light along its seam, deep violet and indigo shadows, drifting pale dust; a smooth floor of dark worn stone with shallow ripples like folded cloth across the bottom.
+```
+
 ## The Abyss's strata and the two late dungeons
 
 Below its first stage the Abyss is sixteen strata of 25 stages each (`src/data/strata.js`), and two

@@ -2667,8 +2667,8 @@ through, and a crown waited that the Hollow King could not wear. So: the **Unsun
 - **Echoes**: the next door stands 1,500 stages deeper (3,500, 5,000, ... to the stages' end, and further when they go deeper), a round of the strata, where Pandemonium ends on a Lord's stage again. The deepest live
   hero stood at about 3,450 on 2 December.
 - **First to fell** (P-029) is a leaderboard, "The Cradle": falls, then whoever came first (`felledAt` in the server's numbers, the upload it came in). Opt-in as the boards are; it shows once the door is in sight.
-- **Saves:** `unsung` { falls, best, tries, firstAt, before }, kept in `meta.unsung` too for a page running the older game; falls are never more than the doors his best stage has come to. Its place is the Maw's
-  painting cast violet until it has one of its own. `test/endboss.test.mjs`, the API test "the Cradle's board"; `tools/shots.mjs cradleshut,cradle,cradlemap,unsung,unsungrisen,unsungfalls,crown`.
+- **Saves:** `unsung` { falls, best, tries, firstAt, before }, kept in `meta.unsung` too for a page running the older game; falls are never more than the doors his best stage has come to. Its place has its own
+  painting (`cradle`, Gemini, 2 December 2026: a crib's ribs of stone, a mobile of small bells, a round door shut like an eye with gold light along its seam). `test/endboss.test.mjs`, the API test "the Cradle's board"; `tools/shots.mjs cradleshut,cradle,cradlemap,unsung,unsungrisen,unsungfalls,crown`.
 
 ## 4. The modifier pipeline
 

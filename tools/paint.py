@@ -38,6 +38,7 @@ END = '/* paint:end */'
 BATTLE = ['meadow', 'forest', 'caves', 'marsh', 'highland', 'ruins', 'volcano', 'frost', 'skyreach', 'abyss', 'dungeon', 'titan',
           'warren', 'depths', 'stronghold', 'lair', 'citadel', 'maw',   # one per dungeon (src/ui/features.js, DUNGEON_ART)
           'necropolis', 'hellforge',
+          'cradle',   # the Unsung's (src/data/endboss.js)
           # the Abyss's strata below its first (src/data/strata.js; the scene's data-scene is the stratum's id)
           'weeping', 'bone', 'ember', 'frozen', 'writhing', 'shadow', 'storm', 'starless', 'iron', 'hollow', 'choir', 'glass', 'rot', 'rift',
           'pandemonium']

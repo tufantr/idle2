@@ -2562,8 +2562,7 @@ export function cradleView(game) {
         : `You would fell it in time${lasts}.`;
     return { falls, door, open, line, cls: odds.short > 60 ? 'ready-bad' : odds.short > 0 || odds.seconds < clock * 0.6 ? 'ready-close' : 'ready-good' };
 }
-export const cradleStyle = `${paintStyle(UNSUNG.art, 'center 40%')};--land-hue:${UNSUNG.hue}deg`;
-export const cradleCard = `${paintStyle(UNSUNG.art, 'center 40%')};filter:hue-rotate(${UNSUNG.hue}deg)`;   // (a card's painting is an element of its own)
+export const cradleCard = paintStyle(UNSUNG.art, 'center 30%');   // (its door and the bells)
 function renderCradle(game) {
     const state = game.state;
     if (!doorInSight(state)) return '';
@@ -2572,7 +2571,7 @@ function renderCradle(game) {
     const c = state.combat;
     const won = v.falls ? ` · felled${v.falls > 1 ? ` ${v.falls} times` : ''}` : '';
     const name = v.door ? (v.open ? doorName(v.door.n) : v.falls ? doorName(v.door.n) : 'Something sleeps here') : UNSUNG.name;
-    return `<section class="glass-panel titan-panel cradle-panel" style="${cradleStyle}">
+    return `<section class="glass-panel titan-panel cradle-panel" style="${paintStyle(UNSUNG.art, 'center 34%')}">
         <div class="panel-header"><h2>${UNSUNG.place} ${aboutButton('unsung')}</h2></div>
         <div class="titan-row">
             <span class="dungeon-icon cradle-face">${sprite(`mon/${UNSUNG.name}`, { scale: 2, cls: v.open || v.falls ? '' : 'silhouette', fallback: '👁️' })}</span>
@@ -2863,7 +2862,7 @@ function optionGroups(game, ui) {
 // How the game was made, said in full at the foot of Settings (P-020 in the research loop: a disclosure that
 // understates draws anger). PAINTINGS counts the files under assets/paint/ (a test keeps it true); assets/CREDITS.md
 // names every source.
-export const PAINTINGS = 161;
+export const PAINTINGS = 162;
 function madeWith() {
     return `<section class="glass-panel made-with ${painted('study', 'center 85%')}">
         <div class="panel-header"><h2>How it was made</h2></div>
