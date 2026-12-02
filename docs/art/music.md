@@ -2,8 +2,7 @@
 
 The game's music (R36) is an album of its own, made with Taksym, the owner's music service (Google's Lyria behind it: AI music, and said so
 in Settings' credits and in itch.io's disclosure). The owner is Taksym's, so the licence is theirs to give. `src/data/music.js` says which piece a
-place has; `src/ui/music.js` plays it. Nothing is generated before the owner's yes to the cost (about $0.30 a take; two takes of each to choose from, and
-a cover: about $7).
+place has; `src/ui/music.js` plays it. A song costs $0.08 (Google's price list, 2 December 2026); three takes of each are about $2.40.
 
 ## What every piece keeps to
 
@@ -45,5 +44,5 @@ When all ten are there: `MUSIC_READY = true` in `src/data/music.js`, Taksym in S
 
 ## Choosing
 
-Two takes of each, heard one after another in the game itself at its own volume (30%), with the fight's sounds on, for five minutes: the one that is forgotten while playing and missed when it
-stops. A take with a voice that sings words, a click at its seam, or a tune that comes back louder is out.
+Three takes of each, heard by the owner on a private page that plays them as the game does (each round and round, its end crossing its beginning, at the game's volume or at full): the one that is
+forgotten while playing and missed when it stops. A take with a voice that sings words, a click at its seam, or a tune that comes back louder is out.
