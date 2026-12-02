@@ -113,13 +113,14 @@ def samples(path):
     return np.frombuffer(raw, dtype='<f4').reshape(-1, 2)
 
 
-def loudness(path, start=0.0, end=None):
-    """ffmpeg's own measure (EBU R128) of a file, or a part of it: { lufs, range, peak }."""
-    span = ['-ss', f'{start:.3f}'] + (['-to', f'{end:.3f}'] if end else [])
-    err = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', *span, '-i', str(path), '-af', f'loudnorm=I={LUFS}:TP={PEAK}:print_format=json', '-f', 'null', '-'],
-                         capture_output=True, text=True, check=True).stderr
-    said = json.loads(err[err.rindex('{'):err.rindex('}') + 1])
-    return {'lufs': float(said['input_i']), 'range': float(said['input_lra']), 'peak': float(said['input_tp'])}
+def loudness(path, start=0.0, end=None, sound=None):
+    """How loud (EBU R128, ffmpeg's ebur128) a file or a part of it is, or `sound` as numpy: { lufs, range, peak }."""
+    given = ['-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', '-'] if sound is not None else ['-ss', f'{start:.3f}', *(['-to', f'{end:.3f}'] if end else []), '-i', str(path)]
+    said = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', *given, '-af', 'ebur128=peak=true:framelog=quiet', '-f', 'null', '-'],
+                          input=None if sound is None else sound.astype('<f4').tobytes(), capture_output=True, check=True).stderr.decode()
+    said = said[said.rindex('Summary:'):]
+    value = lambda name: float(re.search(rf'{name}:\s+(-?[\d.]+|-inf)', said).group(1))
+    return {'lufs': value('I'), 'range': value('LRA'), 'peak': value('Peak')}
 
 
 def levels(x, seconds):
@@ -189,12 +190,9 @@ def bring_in(path, piece, m, out):
     body = np.concatenate([loop[-e:], loop, loop[:e]])
     m['loop'] = len(loop) / RATE
     out.parent.mkdir(parents=True, exist_ok=True)
-    raw = ['-f', 'f32le', '-ar', str(RATE), '-ac', '2']
-    said = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', *raw, '-i', '-', '-af', f'loudnorm=I={LUFS}:TP={PEAK}:print_format=json', '-f', 'null', '-'],
-                          input=body.astype('<f4').tobytes(), capture_output=True, check=True).stderr.decode()
-    now = json.loads(said[said.rindex('{'):said.rindex('}') + 1])
-    gain = min(LUFS - float(now['input_i']), PEAK - float(now['input_tp']))
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', *raw, '-i', '-', '-ar', str(RATE), '-codec:a', 'libmp3lame', '-b:a', f'{KBPS}k',
+    now = loudness(None, sound=body)
+    gain = min(LUFS - now['lufs'], PEAK - now['peak'])
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', '-', '-ar', str(RATE), '-codec:a', 'libmp3lame', '-b:a', f'{KBPS}k',
                     '-metadata', f'title={PIECES[piece][0]}', '-metadata', 'album=Fantasy Idle', str(out)], input=(body * 10 ** (gain / 20)).astype('<f4').tobytes(), check=True)
     return gain
 
