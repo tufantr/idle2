@@ -495,7 +495,9 @@ test('pets: Melvor chance per action, found once, a permanent bonus that survive
     try {
         const pet = rollPet(game, 'mining', 3000);
         assert.equal(pet.id, 'pebble');
-        assert.equal(rollPet(game, 'mining', 3000), null, 'each pet is found once');
+        rollPet(game, 'mining', 3000);
+        assert.deepEqual([game.state.stats.petsFound, game.state.gildedPets], [1, { pebble: true }], 'each pet is found once; then its gilded form can turn up, a look only');
+        assert.equal(rollPet(game, 'mining', 3000), null);
     } finally {
         rng.setSource(seededRandom(8));
     }

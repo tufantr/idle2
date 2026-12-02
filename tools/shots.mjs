@@ -19,6 +19,8 @@
 //                                                 # with the week's picked, and 'trialfight' a fight
 //                                                 # in a Pact; 'ascend' the
 //                                                 # dialog's Ascend row with what it opens, 'ascended' its card,
+//                                                 # 'pets' the Collection, 'capes' Settings' capes, 'medals' their
+//                                                 # ladders, 'petfight' a gilded pet in the fight;
 //                                                 # 'beasts' the bestiary with hunts, 'beastcard' a
 //                                                 # kind's card, 'hunting' the fight in a hunt and
 //                                                 # 'landpicks' Settings' lands to stand in;
@@ -155,6 +157,15 @@ const STEPS = {
         for (const id of ['meadow', 'ember', 'starless', 'crystal_depths', 'pandemonium']) for (const m of BESTIARY.find(b => b.id === id).monsters) kills[m.name] = 1000;
         g.setHeroLand('ember'); FI.switchTab('settings'); document.querySelector('.land-picks')?.scrollIntoView({ block: 'center' });
     },
+    // collections without power (R34): the pets with one gilded and the dungeons' companions, one at his side; Settings' capes, two trimmed; the medals' ladders
+    pets: async () => {
+        const g = FI.game(); const s = g.state; Object.assign(s.combat, { bestStage: 620 }); for (const id of ['pebble', 'twig', 'scout', 'fang', 'finn', 'crumb', 'sprout']) s.pets[id] = true;
+        s.gildedPets = { pebble: true, fang: true }; s.bossPets = { kinglet: true, junior: true, nibbles: true, puddle: true }; g.setCompanion('nibbles'); FI.switchTab('achievements'); FI.hallView('collection');
+    },
+    capes: () => { const g = FI.game(); const s = g.state; for (const id of ['mining', 'combat', 'cooking']) s.skills[id].xp = 2 * 13034431; s.skills.smithing.xp = 14e6; g.recompute(); g.setHeroCape('mining'); FI.switchTab('settings'); document.querySelector('.cape-picks')?.scrollIntoView({ block: 'center' }); },
+    medals: () => { const g = FI.game(); if (g.state.combat.active) FI.toggleCombat(); g.state.unlocks.achievements = true; g.state.settings.devUnlockAll = false; FI.switchTab('achievements'); FI.hallView('medals'); },
+    companions: () => { const g = FI.game(); const s = g.state; if (s.combat.active) FI.toggleCombat(); s.settings.devUnlockAll = true; Object.assign(s.combat, { bestStage: 620 }); s.bossPets = { kinglet: true, junior: true, nibbles: true, puddle: true }; g.setCompanion('nibbles'); FI.switchTab('achievements'); FI.hallView('collection'); [...document.querySelectorAll('.pet-grid')][1]?.closest('section')?.scrollIntoView({ block: 'center' }); },
+    petfight: () => { const g = FI.game(); const s = g.state; s.bossPets = { nibbles: true }; s.pets.fang = true; s.gildedPets = { fang: true }; g.setCompanion('fang'); FI.switchTab('combat'); if (!s.combat.active) FI.toggleCombat(); },
     // Hold the Line (data/trials.js): a boss on its last sliver, the hero with seconds still to stand
     holdline: () => {
         const g = FI.game(); const s = g.state;

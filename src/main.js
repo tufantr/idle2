@@ -11,6 +11,7 @@ import { droppingIn } from './systems/combat.js';
 import { achievementById } from './data/achievements.js';
 import { renderAboutCard, FEATURES, EVENT_ART, DUNGEON_ART, ZONE_LINES, paintStyle, placeArt, fightTab, ASCENSION_OPENS } from './ui/features.js';
 import { landById } from './data/bestiary.js';
+import { petSprite } from './data/pets.js';
 import { ascensionOpens } from './data/ascension.js';
 import { renderWorldMapModal, renderZoneInfo, renderDungeonInfo } from './ui/worldmap.js';
 import { TOOLS } from './data/workshop.js';
@@ -27,7 +28,7 @@ import { createGuide } from './ui/guide.js';
 import { renderCatchUp, paintCatchUp, renderReentry, backgroundLine } from './ui/reentry.js';
 import { OFFLINE_MIN_MS } from './systems/offline.js';
 import { reentryFacts, gapTelling } from './systems/reentry.js';
-import { ATLAS, sprite, heroSprite, heroLayers, resIcon, toolIcon, itemSpriteKey, monsterSpriteKey, glyph, tintDefs } from './ui/sprites.js';
+import { ATLAS, sprite, heroSprite, heroLayers, resIcon, toolIcon, itemSpriteKey, monsterSpriteKey, glyph, tintDefs, petFigure } from './ui/sprites.js';
 import { rankFor } from './data/ranks.js';
 import { isUnlocked } from './data/unlocks.js';
 import { fmt, fixed, numbersIn, setNotation, escapeHtml, gainMarkup, stagesWords, duration } from './ui/format.js';
@@ -1073,8 +1074,8 @@ function soundFor(ev, onCombat) {
         case 'death': case 'bossTimeout': return ['defeat'];
         case 'dungeonFail': return ev.lost ? ['defeat'] : null;   // leaving by choice is no defeat
         case 'prestige': return ev.ascend ? null : ['prestige'];
-        case 'ascend': return ['legendary'];
-        case 'pet': return ['pet'];
+        case 'ascend': case 'capeTrimmed': return ['legendary'];
+        case 'pet': case 'petGilded': return ['pet'];
         case 'unique': return ['legendary'];
         case 'dungeonSeal': return ['legendary'];
         case 'dungeonClear': return ['chest'];
@@ -1367,7 +1368,11 @@ function handleEvents(events) {
             case 'clanFight':   // the clan fight is over: what was done is sent; the Clan tab shows the clan again (the hold above)
                 sendClanResult(true);
                 break;
-            case 'pet': rewards.celebrate({ key: `pet:${ev.pet.id}`, kind: 'pet', icon: sprite(`pet/${ev.pet.id}`, { scale: 2, fallback: ev.pet.icon }), kicker: 'A companion joins you', title: ev.pet.name, lines: [escapeHtml(ev.pet.desc)] }); break;
+            case 'capeTrimmed':   // a skill trained to twice level 99's XP: its cape edged in gold (data/capes.js)
+                rewards.celebrate({ key: `trim:${ev.skill}`, kind: 'legend', icon: heroSprite({ ...game.state, hero: { ...game.state.hero, cape: ev.skill } }, { scale: 3 }), kicker: `${SKILLS[ev.skill].name}, to the very end`, title: 'A cape trimmed in gold', lines: ['Wear it from Settings'] });
+                break;
+            case 'petGilded': rewards.celebrate({ key: `gilded:${ev.pet.id}`, kind: 'pet', icon: petFigure(game.state, ev.pet.id, { scale: 2 }), kicker: 'Turned to gold', title: `Gilded ${ev.pet.name}`, lines: ['A look only, and very rare'] }); break;
+            case 'pet': rewards.celebrate({ key: `pet:${ev.pet.id}`, kind: 'pet', icon: sprite(petSprite(ev.pet.id), { scale: 2, fallback: ev.pet.icon }), kicker: 'A companion joins you', title: ev.pet.name, lines: [escapeHtml(ev.pet.desc)] }); break;
             case 'ascend': {   // tokens given up for Stars: the biggest card there is, with what it opened (data/ascension.js ascensionOpens)
                 const opened = ASCENSION_OPENS[ascensionOpens(ev.count)];
                 rewards.celebrate({ key: `ascend:${ev.count}`, kind: 'legend', icon: '<i class="coin-dot stars big" aria-hidden="true"></i>', kicker: `Ascension ${ev.count}`, title: `+${fmt(ev.stars)} Stars`,

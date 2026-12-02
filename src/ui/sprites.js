@@ -1,13 +1,14 @@
 // Sprites from the atlas (assets/sprites.png, see tools/atlas.py): which cell stands for a monster,
 // an item or a layer of the hero. Everything draws as a 32x32 cell scaled up crisp (CSS .spr).
 
+import { petSprite } from '../data/pets.js';
 import { ATLAS, SPRITES } from '../data/sprites.js';
 import { TITAN_NAMES } from '../data/dungeons.js';
 import { RESOURCES } from '../data/resources.js';
 import { TOOLS } from '../data/workshop.js';
 import { rankFor } from '../data/ranks.js';
 import { lookById } from '../data/looks.js';
-import { capeWorn, capeFor, CLAN_CLOAK } from '../data/capes.js';
+import { capeWorn, capeFor, capeTrimmed, CLAN_CLOAK } from '../data/capes.js';
 import { BANNER_COLOURS, bannerColour } from '../data/clanhall.js';
 import { escapeHtml as esc } from './format.js';
 
@@ -22,6 +23,9 @@ const tintClass = key => (TINTED.test(key) ? ' tinted' : '');
 /** The white cloak in the clan's colour, as a sprite key (the hero's layer when he wears the clan's cloak). */
 export const clanCloakKey = colour => `tint/${bannerColour(colour).id}/hero/cloaks/white`;
 
+/** How tall sprite `key` is before scaling (32 px, or a taller cell's). */
+export const spriteHeight = key => SPRITES[untinted(key)]?.[2] || ATLAS.cell;
+
 export function hasSprite(key) {
     return Object.hasOwn(SPRITES, untinted(key));
 }
@@ -31,7 +35,7 @@ export function spriteStyle(key) {
     const cell = SPRITES[untinted(key)];
     if (!cell) return null;
     const colour = TINTED.exec(key)?.[1];
-    return `--sx:${cell[0]};--sy:${cell[1]}${colour ? `;--tint:url(#tint-${colour})` : ''}`;
+    return `--sx:${cell[0]};--sy:${cell[1]}${cell[2] ? `;--ph:${cell[2]}` : ''}${colour ? `;--tint:url(#tint-${colour})` : ''}`;   // (a taller cell's height: tools/atlas.py TALL)
 }
 
 /** An element showing sprite `key` at `scale` (integer, crisp), or `fallback` HTML (an emoji) when unknown. */
@@ -103,7 +107,7 @@ export function slotSpriteKey(type) {
  * `tool` (a skill id) puts that skill's tool in the hand instead of the weapon; `bare` leaves both
  * hands empty (on the agility course).
  */
-export function heroLayers(state, { tool = null, bare = false, cape: worn } = {}) {
+export function heroLayers(state, { tool = null, bare = false, cape: worn, trim } = {}) {
     const eq = state.equipped || {};
     const tierOf = slot => (eq[slot] ? clampTier(eq[slot].tier) : 0);
     const cape = worn !== undefined ? worn : capeWorn(state);   // a skill's cape (data/capes.js), the clan's cloak, or the rank's cloak (`cape`: as told, a clanmate's)
@@ -111,7 +115,9 @@ export function heroLayers(state, { tool = null, bare = false, cape: worn } = {}
         : cape && hasSprite(`hero/capes/${cape.skill}`) ? `hero/capes/${cape.skill}` : `hero/cloaks/${rankFor(state.prestige?.count || 0).cloak}`;
     const look = lookById(state.hero?.look);   // the body and hair the player picked (data/looks.js)
     const base = `hero/look/${look.id}/base`;
-    const layers = [hasSprite(cloak) ? cloak : 'hero/cloak', hasSprite(base) ? base : 'hero/base'];
+    // a skill cape trained to its end is edged in gold (data/capes.js capeTrimmed; `trim`: as told, a clanmate's)
+    const trimmed = trim !== undefined ? trim : !!cape && capeTrimmed(state, cape.skill);
+    const layers = [hasSprite(cloak) ? cloak : 'hero/cloak', ...(trimmed && cloak.startsWith('hero/capes/') ? ['hero/capes/trim'] : []), hasSprite(base) ? base : 'hero/base'];
     const boots = tierOf('Boots');
     if (boots) layers.push(`hero/boots/${boots}`);
     const legs = tierOf('Legs');
@@ -132,6 +138,9 @@ export function heroLayers(state, { tool = null, bare = false, cape: worn } = {}
     return layers.filter(hasSprite);
 }
 
+/** A pet as he is: a skill's or a dungeon's companion (data/pets.js petSprite), in gold once his gilded form is found. */
+export const petFigure = (state, id, { scale = 1, cls = '', fallback = '' } = {}) => sprite(petSprite(id), { scale, cls: `${cls}${state?.gildedPets?.[id] ? ' gilded-pet' : ''}`.trim(), fallback });
+
 /** The hero drawn from his layers, at `scale`. */
 export function heroSprite(state, { scale = 3, tool = null, bare = false, cls = '' } = {}) {
     return `<span class="hero-doll ${cls}" style="--k:${scale}" aria-hidden="true">${heroLayers(state, { tool, bare }).map(key => `<i class="spr${tintClass(key)}" style="${spriteStyle(key)}"></i>`).join('')}</span>`;
@@ -147,7 +156,7 @@ export function dollSprite(doll, { scale = 1, colour = null, cls = '' } = {}) {
     for (const [slot, g] of Object.entries(doll.gear)) if (g && Number.isFinite(Number(g.tier))) equipped[slot] = { tier: Number(g.tier), ...(g.uniqueId ? { uniqueId: String(g.uniqueId) } : {}) };
     const state = { equipped, hero: { look: String(doll.look || '') }, prestige: { count: Math.max(0, Number(doll.prestiges) || 0) }, clanHall: { colour } };
     const cape = doll.cape ? capeFor(String(doll.cape)) : null;
-    return `<span class="hero-doll ${cls}" style="--k:${scale}" aria-hidden="true">${heroLayers(state, { cape }).map(key => `<i class="spr${tintClass(key)}" style="${spriteStyle(key)}"></i>`).join('')}</span>`;
+    return `<span class="hero-doll ${cls}" style="--k:${scale}" aria-hidden="true">${heroLayers(state, { cape, trim: doll.trim === true }).map(key => `<i class="spr${tintClass(key)}" style="${spriteStyle(key)}"></i>`).join('')}</span>`;
 }
 
 export { ATLAS };

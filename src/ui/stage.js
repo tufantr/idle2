@@ -14,7 +14,7 @@ import { resolveAction, intervalFor, actionXp } from '../systems/skilling.js';
 import { plotReady } from '../systems/farming.js';
 import { courseDef } from '../systems/agility.js';
 import { fmt, seconds, duration } from './format.js';
-import { heroSprite, heroLayers, sprite, resIcon, glyph } from './sprites.js';
+import { heroSprite, heroLayers, sprite, resIcon, glyph, petFigure } from './sprites.js';
 import { FEATURES } from './features.js';
 
 export const STAGE_SKILLS = [...NON_COMBAT_SKILLS, ...WORKSHOP_SKILLS, 'farming', 'agility'];
@@ -140,8 +140,8 @@ export function createStage(root, { sound = () => {}, pat = () => {} } = {}) {
             const owned = PETS.filter(p => p.skill === skill && state.pets?.[p.id]);
             const own = (place === 'fishing' && owned.find(p => p.id === 'finn')) || owned.find(p => p.id !== 'finn') || owned[0];
             const petId = own ? own.id : companionPet(state);
-            const petKey = petId ? `${petId}|${phone()}` : '';
-            if (petKey !== el.pet.dataset.key) { el.pet.dataset.key = petKey; el.pet.innerHTML = petKey ? sprite(`pet/${petId}`, { scale: phone() ? 1 : 2 }) : ''; }
+            const petKey = petId ? `${petId}|${phone()}${state.gildedPets?.[petId] ? '|gold' : ''}` : '';
+            if (petKey !== el.pet.dataset.key) { el.pet.dataset.key = petKey; el.pet.innerHTML = petKey ? petFigure(state, petId, { scale: phone() ? 1 : 2 }) : ''; }
             let view;
             if (skill === 'farming') view = farmView(game);
             else {

@@ -1036,6 +1036,26 @@ def skill_cape(cloak, cloth, hem=CAPE_HEM):
     return a.astype(np.uint8)
 
 
+def cape_trim(cloak):
+    """Gold thread along a cape's whole edge, laid over any skill's cape once its skill is trained to twice level 99's XP
+    (src/data/capes.js capeTrimmed): the fabric's outermost pixels down both sides, and a third row of gold over the hem."""
+    a = from_image(cloak).astype(float)
+    r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+    fabric = (al > 0) & (r > g + 25)
+    v = np.maximum(np.maximum(r, g), b)
+    h, w = fabric.shape
+    out = np.zeros_like(a)
+    gold = np.array((255, 216, 110), float)
+    for y, x in zip(*np.nonzero(fabric)):
+        row = np.nonzero(fabric[y])[0]
+        col = np.nonzero(fabric[:, x])[0]
+        if x - row.min() < 1 or row.max() - x < 1 or col.max() - y < 3:   # the two sides, and the hem three rows deep
+            shade = 0.62 + 0.5 * v[y, x] / v[fabric].max()
+            out[y, x, :3] = np.clip(gold * shade, 0, 255)
+            out[y, x, 3] = 255
+    return out.astype(np.uint8)
+
+
 def build_icons(tiles):
     """Cells for the game's own things: perk/<id>, tool/<id>, obstacle/<id>, icon/<id> (the glyphs beside
     numbers), the crate, the gear, the campfire, the crown (a medal), the festival token, the hero's hoe
@@ -1098,6 +1118,11 @@ def build_festival_cloaks(tiles):
     """The weekend events' festival cloaks, hero/capes/fest_<event> (packed after everything else)."""
     cloak = Image.open(f'{tiles}/player/cloak/red.png').convert('RGBA')
     return {f'hero/capes/fest_{event}': to_image(skill_cape(cloak, cloth, FESTIVAL_HEM)) for event, cloth in FESTIVAL_CLOTH.items()}
+
+
+def build_cape_trim(tiles):
+    """The trim of a skill cape trained to its end, hero/capes/trim: a layer over the cape (packed after everything else)."""
+    return {'hero/capes/trim': to_image(cape_trim(Image.open(f'{tiles}/player/cloak/red.png').convert('RGBA')))}
 
 
 def build_calendar_cloaks(tiles):

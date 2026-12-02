@@ -16,7 +16,7 @@ import { potionFragmentChance } from '../data/potions.js';
 import { addItem, dropTypesFor } from './inventory.js';
 import { spawnEnemy, enterCombat } from './combat.js';
 import { doingNow, resumeDoing } from './resume.js';
-import { log, bumpStat } from './progress.js';
+import { log, bumpStat, rollBossPet } from './progress.js';
 
 // ---------- tiers ----------
 
@@ -145,6 +145,7 @@ function startRun(game) {
     const c = game.state.combat;
     c.dungeon.index = 0;
     c.dungeon.choiceLeft = 0;
+    c.dungeon.at = game.now;   // when this run began: how long a clear took (rollBossPet)
     c.hp = game.derived.maxHp;
     spawnEnemy(game);
     game.markDirty();
@@ -267,6 +268,7 @@ function completeDungeon(game, d) {
     const record = state.dungeons[d.id];
     record.clears += 1;
     bumpStat(game, 'dungeonClears');
+    rollBossPet(game, d.id, game.now - (state.combat.dungeon?.at ?? game.now));
 
     const parts = [];
     let kept = null;

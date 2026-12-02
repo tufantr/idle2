@@ -23,6 +23,7 @@ import { MASTERY_SKILLS, MASTERY_XP_DIVISOR, MASTERY_MAX_LEVEL, masteryActions }
 import { BESTIARY_NAMES, bestiaryStars, landKnown } from '../data/bestiary.js';
 import { heroName } from './text.js';
 import { DEFAULT_LOOK, lookById, lookOpen } from '../data/looks.js';
+import { PETS, BOSS_PETS, petHeld } from '../data/pets.js';
 import { capeEarned, festivalCloak, FESTIVAL_CLOAKS } from '../data/capes.js';
 import { PLAYTEST_KINDS, PLAYTEST_MAX } from '../systems/playtest.js';
 import { CHRONICLE_KINDS, rememberStory, trimChronicle } from '../systems/chronicle.js';
@@ -118,6 +119,8 @@ export function createDefaultState(now = Date.now()) {
         // emblem, whether the hero wears the clan's cloak; and the number of the hero's last gift to it the bank has given
         clanHall: emptyHall(),
         pets: {},
+        bossPets: {},          // the dungeons' companions found, and the skill pets' gilded forms (data/pets.js): looks only
+        gildedPets: {},
         bonfire: { until: 0 },             // wall-clock time the bonfire burns out
         farming: { plots: [] },            // [{ crop, plantedAt, readyAt }] one per plot
         agility: { built: [], levels: [] }, // obstacle id per course slot (or null) and its level
@@ -688,7 +691,13 @@ function normalise(data, now) {
     state.settings.volume = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 1;
     const hero = isPlainObject(state.hero) ? state.hero : {};
     const look = lookById(hero.look);
-    state.hero = { name: heroName(hero.name || ''), look: lookOpen(state, look) ? look.id : DEFAULT_LOOK, pet: typeof hero.pet === 'string' && state.pets[hero.pet] ? hero.pet : '',
+    // the dungeons' companions and the gilded pets (data/pets.js): from `meta.finds` too, when an older page dropped them; gold only of a pet he has
+    const finds = isPlainObject(data?.meta?.finds) ? data.meta.finds : {};
+    const foundIn = (key, id) => !!(isPlainObject(data?.[key]) && data[key][id]) || !!(isPlainObject(finds[key]) && finds[key][id]);
+    state.bossPets = Object.fromEntries(BOSS_PETS.filter(p => foundIn('bossPets', p.id)).map(p => [p.id, true]));
+    state.gildedPets = Object.fromEntries(PETS.filter(p => state.pets[p.id] && foundIn('gildedPets', p.id)).map(p => [p.id, true]));
+    state.meta.finds = { bossPets: { ...state.bossPets }, gildedPets: { ...state.gildedPets } };
+    state.hero = { name: heroName(hero.name || ''), look: lookOpen(state, look) ? look.id : DEFAULT_LOOK, pet: typeof hero.pet === 'string' && petHeld(state, hero.pet) ? hero.pet : '',
         cape: typeof hero.cape === 'string' && capeEarned(state, hero.cape) ? hero.cape : '',    // a skill's cape worn (data/capes.js), '' for the rank's cloak
         land: typeof hero.land === 'string' && landKnown(state.stats.killsByMonster, hero.land) ? hero.land : '' };   // where his portrait stands (data/bestiary.js), '' for the meadow
     if (!Array.isArray(state.log)) state.log = [];
@@ -878,7 +887,7 @@ function normalise(data, now) {
         // the room reached; whether the player chose to keep going; the wait at the chest after a clear
         const choiceLeft = Math.max(0, Math.min(DUNGEON_CHOICE_MS, finite(Number(run.choiceLeft), 0)));
         const index = choiceLeft > 0 ? runDungeon.monsters.length + 1 : Math.max(0, Math.min(runDungeon.monsters.length, Math.floor(Number(run.index) || 0)));
-        state.combat.dungeon = { id: run.id, index, repeat: run.repeat === true, choiceLeft, tier: intIn(run.tier, 1, state.dungeonTier, state.dungeonTier) };   // (a run from before the tiers: the open one)
+        state.combat.dungeon = { id: run.id, index, repeat: run.repeat === true, choiceLeft, tier: intIn(run.tier, 1, state.dungeonTier, state.dungeonTier), at: Math.min(now, Math.max(0, finite(run.at, now))) };   // (a run from before the tiers: the open one)
         if (choiceLeft > 0) state.combat.enemy = null;
     }
     delete state.combat.autoRepeat;   // the old switch for every visit: now each visit asks after its first clear

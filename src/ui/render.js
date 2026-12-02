@@ -32,7 +32,7 @@ import { nextCampCost, campPrice } from '../systems/camp.js';
 import { achievementProgress } from '../systems/progress.js';
 import { DUNGEONS, dungeonById, DUNGEON_MILESTONES, FRAGMENTS_PER_UNIQUE, TITAN_TIME_MS, TITAN_UNLOCK_STAGE, TITAN_BONUS, DUNGEON_CHOICE_MS, titanBonusUnits, dungeonAt, dungeonTierInfo, dungeonBossTime, uniqueAt, parseUniqueKey, DUNGEON_TIER_CLEARS, DUNGEON_TIER_STAGES, SEAL_RECORDS } from '../data/dungeons.js';
 import { dungeonUnlocked, titanReady, titanCharges, titanUnlocked, titanLevel, titanEnemy, fightPreview, dungeonPreview, ownsUnique, choosingAfterClear, dungeonTier, dungeonNow, sealProgress, sealsOf, foundUnique } from '../systems/dungeon.js';
-import { PETS, PET_BASE, companionPet } from '../data/pets.js';
+import { PETS, PET_BASE, companionPet, petById, petSprite, petToFind, bossPetOf, BOSS_PET_HOURS, GILDED_PET_ODDS } from '../data/pets.js';
 import { FARMING_PLOTS, CROPS, cropById } from '../data/farming.js';
 import { AGILITY_SLOTS, obstacleById } from '../data/agility.js';
 import { plotUnlocked, seedCost, growTime, plotReady } from '../systems/farming.js';
@@ -47,12 +47,12 @@ import { DAILY_MAX_BANKED, GREAT_CRATE_EVERY, cratesTowardGreat } from '../syste
 import { listBackups } from '../core/save.js';
 import { BASE } from '../core/modifiers.js';
 import { fmt, fixed, numbersIn, pct, seconds, duration, escapeHtml as esc, gainWords, gainMarkup, stagesWords, seenWords } from './format.js';
-import { sprite, heroSprite, dollSprite, itemSpriteKey, slotSpriteKey, resIcon, toolIcon, monsterSpriteKey, glyph, coinIcon, clanCloakKey } from './sprites.js';
+import { sprite, heroSprite, dollSprite, itemSpriteKey, slotSpriteKey, resIcon, toolIcon, monsterSpriteKey, glyph, coinIcon, clanCloakKey, petFigure } from './sprites.js';
 import { STAGE_SKILLS } from './stage.js';
 import { CARD_ART } from '../data/cardart.js';
 import { rankFor, nextRank, RANKS } from '../data/ranks.js';
 import { LOOKS, lookOpen, lookForMedal } from '../data/looks.js';
-import { CAPES, capeFor, capeEarned, capesEarned, capeWorn, festivalCloaksOwned, CLAN_CLOAK } from '../data/capes.js';
+import { CAPES, capeFor, capeEarned, capesEarned, capeWorn, festivalCloaksOwned, CLAN_CLOAK, capeTrimmed, TRIM_XP } from '../data/capes.js';
 import { HALL, HALL_ROOMS, HALL_STAGES, HALL_LEVELS, LEVEL_AT, ROOM_SECONDS, WEEKLY_SECONDS, CLOAK_STAGE, BANNER_COLOURS, BANNER_EMBLEMS, bannerColour, bannerEmblem, roomLevel, hallLevels, hallRoom, giftWorth, roomTakes } from '../data/clanhall.js';
 import { HERO_NAME_MAX, withArticle } from '../core/text.js';
 import { BESTIARY, BESTIARY_SIZE, BESTIARY_MAX_STARS, KILL_STARS, starsFor, nextStarAt, bestiaryStars, landOf, landKnown, landsKnown } from '../data/bestiary.js';
@@ -1914,9 +1914,8 @@ export function renderHall(game, ui) {
 
 function hallBanner(game) {
     const done = ACHIEVEMENTS.filter(a => game.state.achievements[a.id]).length;
-    const shown = ACHIEVEMENTS.filter(a => medalShown(game.state, a)).length;   // a secret medal counts once found
     const whole = completion(game.state).share;
-    return banner('achievements', { extra: `<span class="banner-count" title="Each medal also gives +${Math.round(ACHIEVEMENT_GLOBAL_BONUS * 100)}% attack, defence and skill speed: +${done}% so far"><b>${done}</b> / ${shown}</span>
+    return banner('achievements', { extra: `<span class="banner-count" title="Each medal also gives +${Math.round(ACHIEVEMENT_GLOBAL_BONUS * 100)}% attack, defence and skill speed: +${done}% so far"><b>${done}</b> medal${done === 1 ? '' : 's'}</span>
         <button class="banner-count completion-pill" onclick="FI.hallView('records')" title="How much of the game you have done: the parts are under Records"><b>${pctDone(whole)}</b> done</button>` });
 }
 
@@ -2134,7 +2133,7 @@ function chronicleLine(e) {
             const z = ZONES.find(x => x.id === e.id) || stratumById(e.id);
             return z ? [`mon/${z.boss}`, `Reached ${z.name}`] : null;
         }
-        case 'pet': { const p = PETS.find(x => x.id === e.id); return p ? [`pet/${p.id}`, `${p.name} joined the hero`] : null; }
+        case 'pet': { const p = petById(e.id); return p ? [petSprite(p.id), `${p.name} joined the hero`] : null; }
         case 'unique': { const k = parseUniqueKey(e.id); const u = k && uniqueAt(k.id, k.tier); return u ? [`uniq/${k.id}`, `Won the ${u.name}`] : null; }
         case 'seal': { const t = Number(e.id) || 1; return ['crown', `The Seal of the dungeons' tier ${dungeonTierInfo(t).numeral || 'I'}: they went deeper`]; }
         case 'dungeon': { const d = dungeonById(e.id); return d ? [`mon/${d.boss.name}`, `First clear of the ${d.name}`] : null; }
@@ -2583,9 +2582,20 @@ function renderCollection(game) {
         const petMult = Math.max(1, Number(game.derived?.petMult) || 1);
         const hours = Math.max(1, Math.round(PET_BASE / level / petMult / 3600));
         const hint = `~${fmt(hours)} h of ${p.skill} at level ${level} on average${petMult > 1 ? `, with pets ×${fixed(petMult, 1)} as likely now` : ''}; the chance grows with your level (~${Math.round(PET_BASE / 99 / petMult / 3600)} h at 99)`;
-        const body = `<span class="pet-icon">${sprite(`pet/${p.id}`, { scale: 1.5, cls: found ? '' : 'silhouette', fallback: found ? p.icon : '❔' })}</span><div><b>${found ? esc(p.name) : 'Unknown pet'}</b><div class="muted small">${esc(p.skill)} · ${found ? esc(p.desc) : `~${fmt(hours)} h at Lv ${level}`}</div></div>`;
+        const gold = !!state.gildedPets?.[p.id];
+        const body = `<span class="pet-icon">${petFigure(state, p.id, { scale: 1.5, cls: found ? '' : 'silhouette', fallback: found ? p.icon : '❔' })}</span><div><b>${found ? `${gold ? 'Gilded ' : ''}${esc(p.name)}` : 'Unknown pet'}</b><div class="muted small">${esc(p.skill)} · ${found ? esc(p.desc) : `~${fmt(hours)} h at Lv ${level}`}</div></div>`;
         if (!found) return `<div class="pet-card" title="${esc(hint)}">${body}</div>`;
         // a found pet is a button: the one tapped follows the hero into the fight
+        const at = companion === p.id;
+        return `<button type="button" class="pet-card found${at ? ' companion' : ''}" onclick="FI.setCompanion('${p.id}')" aria-pressed="${at}" title="${at ? 'At your side in the fight' : 'Tap to take into the fight'}${gold || petToFind(state, p.skill) ? '' : `. Its gilded form: ~${fmt(hours * GILDED_PET_ODDS)} h more of ${p.skill} on average`}">${body}${at ? `<span class="pet-at">${glyph('heart')}</span>` : ''}</button>`;
+    }).join('');
+    // the dungeons' companions (data/pets.js BOSS_PETS), of the dungeons open to him: a small one of each boss, for looks only
+    const bossPets = DUNGEONS.filter(d => dungeonUnlocked(state, d)).map(d => {
+        const p = bossPetOf(d.id);
+        if (!p) return '';
+        const found = !!state.bossPets?.[p.id];
+        const body = `<span class="pet-icon">${sprite(petSprite(p.id), { scale: 1.5, cls: found ? '' : 'silhouette', fallback: '❔' })}</span><div><b>${found ? esc(p.name) : 'Unknown companion'}</b><div class="muted small">${found ? `A small ${esc(p.boss)}` : `~${BOSS_PET_HOURS} h in the ${esc(d.name.replace(/^The /, ''))}`}</div></div>`;
+        if (!found) return `<div class="pet-card" title="${esc(`Each clear of the ${d.name.replace(/^The /, '')} may bring it, about ${BOSS_PET_HOURS} hours of it on average`)}">${body}</div>`;
         const at = companion === p.id;
         return `<button type="button" class="pet-card found${at ? ' companion' : ''}" onclick="FI.setCompanion('${p.id}')" aria-pressed="${at}" title="${at ? 'At your side in the fight' : 'Tap to take into the fight'}">${body}${at ? `<span class="pet-at">${glyph('heart')}</span>` : ''}</button>`;
     }).join('');
@@ -2606,6 +2616,10 @@ function renderCollection(game) {
         <div class="panel-header"><h2>Pets</h2><span class="muted small">${PETS.filter(p => state.pets[p.id]).length}/${PETS.length} · rare finds while training, kept forever</span></div>
         <div class="pet-grid">${pets}</div>
     </section>
+    ${bossPets ? `<section class="glass-panel ${painted('dungeon', 'center 45%')}">
+        <div class="panel-header"><h2>Dungeon companions</h2><span class="muted small">A small one of each boss, for looks only</span></div>
+        <div class="pet-grid">${bossPets}</div>
+    </section>` : ''}
     <section class="glass-panel ${painted('vault', 'center 40%')}">
         <div class="panel-header"><h2>Unique items</h2><span class="muted small">Assembled from dungeon fragments, or found in a chest; each is a record once found</span></div>
         <div class="pet-grid">${uniques}</div>
@@ -2648,11 +2662,11 @@ function capePicks(state) {
     if (!earned.length) return '';
     const worn = capeWorn(state)?.skill || '';
     const rank = rankFor(state.prestige?.count || 0);
-    const pick = (skill, key, name, tip) => `<button class="cape-pick${worn === skill ? ' on' : ''}" onclick="FI.setHeroCape('${skill}')" aria-label="${esc(name)}" aria-pressed="${worn === skill}" title="${esc(tip)}">${sprite(key, { scale: 2 })}</button>`;
+    const pick = (skill, key, name, tip, trim = false) => `<button class="cape-pick${worn === skill ? ' on' : ''}" onclick="FI.setHeroCape('${skill}')" aria-label="${esc(name)}" aria-pressed="${worn === skill}" title="${esc(tip)}">${trim ? `<span class="cape-trim">${sprite(key, { scale: 2 })}${sprite('hero/capes/trim', { scale: 2 })}</span>` : sprite(key, { scale: 2 })}</button>`;
     const picks = [pick('', `hero/cloaks/${rank.cloak}`, `${rank.name}'s cloak`, `The ${rank.cloak} cloak of a ${rank.name}`)];
     for (const c of earned) picks.push(c === CLAN_CLOAK ? pick(c.skill, clanCloakKey(state.clanHall?.colour), c.name, "Your clan's cloak, in its banner's colour")
         : c.event ? pick(c.skill, `hero/capes/${c.skill}`, c.name, `${c.name}, from its weekend event`)
-        : pick(c.skill, `hero/capes/${c.skill}`, `${SKILLS[c.skill].name} cape`, `${SKILLS[c.skill].name} cape: ${c.perk}`));
+        : pick(c.skill, `hero/capes/${c.skill}`, `${SKILLS[c.skill].name} cape`, `${SKILLS[c.skill].name} cape: ${c.perk}. ${capeTrimmed(state, c.skill) ? 'Trimmed in gold: trained to its very end' : `Trimmed in gold at ${fmt(TRIM_XP)} XP (${pct((state.skills[c.skill].xp || 0) / TRIM_XP)} of the way)`}`, capeTrimmed(state, c.skill)));
     const next = CAPES.filter(c => !capeEarned(state, c.skill)).sort((a, b) => state.skills[b.skill].xp - state.skills[a.skill].xp)[0];
     if (next) picks.push(`<span class="cape-pick locked" title="${esc(`${SKILLS[next.skill].name} cape, at level 99 in ${SKILLS[next.skill].name}: ${next.perk}`)}">${sprite(`hero/capes/${next.skill}`, { scale: 2, cls: 'silhouette' })}</span>`);
     return `<div class="cape-picks" role="group" aria-label="Your hero's cloak">${picks.join('')}</div>`;
@@ -2908,7 +2922,7 @@ function lifeLine(e) {
     switch (e.kind) {
         case 'stage': return n >= 100 ? [`mon/${zoneForStage(n).boss}`, `reached stage ${fmt(n)}`] : null;
         case 'skill99': return SKILLS[e.value] ? [capeFor(e.value) ? `hero/capes/${e.value}` : FEATURES[e.value]?.icon || 'crown', `reached 99 ${SKILLS[e.value].name}`] : null;
-        case 'pet': { const p = PETS.find(x => x.id === e.value); return p ? [`pet/${p.id}`, `found ${p.name}`] : null; }
+        case 'pet': { const p = petById(e.value); return p ? [petSprite(p.id), `found ${p.name}`] : null; }
         case 'unique': { const k = parseUniqueKey(e.value); const u = k && uniqueAt(k.id, k.tier); return u ? [`uniq/${k.id}`, `won the ${u.name}`] : null; }
         case 'trial': return n >= 1 ? [FEATURES.trials?.icon || 'crown', `has cleared ${fmt(n)} Trial tier${n === 1 ? '' : 's'}`] : null;
         case 'ascension': return n >= 1 ? [FEATURES.ascension?.icon || 'token', n === 1 ? 'Ascended for the first time' : `Ascended: Ascension ${roman(n)}`] : null;
@@ -3444,7 +3458,7 @@ export function renderWelcomeBack(summary, game, { strip = null } = {}) {
     const finds = [
         summary.place ? `<div class="wb-find place" style="--i:${next()}">${sprite(feature(summary.place).icon, { scale: 1, fallback: '🔓' })}<span>Ready for you: <b>${esc(feature(summary.place).name)}</b></span></div>` : '',
         summary.prestiges > 0 ? `<div class="wb-find" style="--i:${next()}">${sprite(FEATURES.prestige.icon, { scale: 1 })}<span>Prestiged <b>${summary.prestiges === 1 ? 'once' : `${fmt(summary.prestiges)} times`}</b> on its own: +${fmt(summary.tokens)} tokens</span></div>` : '',
-        ...(summary.petIds || []).map(id => { const p = PETS.find(x => x.id === id); return `<div class="wb-find pet" style="--i:${next()}">${sprite(`pet/${id}`, { scale: 1.5, fallback: p?.icon || '🐾' })}<span>A pet found you: <b>${esc(p?.name || id)}</b></span></div>`; }),
+        ...(summary.petIds || []).map(id => { const p = petById(id); return `<div class="wb-find pet" style="--i:${next()}">${sprite(petSprite(id), { scale: 1.5, fallback: p?.icon || '🐾' })}<span>A pet found you: <b>${esc(p?.name || id)}</b></span></div>`; }),
         summary.uniques > 0 ? `<div class="wb-find unique" style="--i:${next()}">${sprite(FEATURES.achievements.icon, { scale: 1 })}<span><b>${summary.uniques}</b> unique item${summary.uniques > 1 ? 's' : ''} found</span></div>` : '',
         summary.items > 0 && summary.best ? welcomeBestFind(summary, next())
             : summary.items > 0 ? `<div class="wb-find" style="--i:${next()}">${sprite(FEATURES.inventory.icon, { scale: 1 })}<span><b>${summary.items}</b> ${summary.items > 1 ? 'items' : 'item'} ${summary.mode === 'combat' ? 'found' : 'made'}${summary.salvaged > 0 ? ` (${summary.salvaged} more salvaged)` : ''}</span></div>`
@@ -3474,7 +3488,7 @@ export function renderWelcomeBack(summary, game, { strip = null } = {}) {
     const readyRow = ready.length ? `<div class="wb-ready">${ready.map(([act, art, text]) => `<button class="wb-ready-btn" onclick="FI.collectOffline(); ${act}">${art}<span>${text}</span></button>`).join('')}</div>` : '';
     // the hero who did the work, with the tool of it in hand (the sword after a fight), and the pet
     const pet = companionPet(state);
-    const hero = `<div class="wb-hero" aria-hidden="true">${heroSprite(state, { scale: 2, tool: summary.mode === 'skill' ? state.action?.skill || null : null })}${pet ? sprite(`pet/${pet}`, { scale: 1, cls: 'wb-pet' }) : ''}</div>`;
+    const hero = `<div class="wb-hero" aria-hidden="true">${heroSprite(state, { scale: 2, tool: summary.mode === 'skill' ? state.action?.skill || null : null })}${pet ? petFigure(state, pet, { scale: 1, cls: 'wb-pet' }) : ''}</div>`;
     return `<div class="modal-content welcome-back ${painted('guildhall', 'center 45%')}">
         ${hero}
         <div class="modal-header">Welcome back</div>

@@ -68,12 +68,22 @@ export const ACHIEVEMENTS = [
     { id: 'unbroken',     name: 'Unbroken',          desc: 'Get back up after 100 falls',     req: stat('recoveries', 100),     reward: '+5% Max HP',              mods: { hpMult: 0.05 }, secret: true }
 ];
 
+// Medals for more of the same deed (a deeper stage, more monsters, a higher level of one skill) are a ladder, and a ladder shows its
+// next rung only (R34, the research loop's P-118; the owner, December 2026: there is no 100% to count toward, the game grows).
+const ladderOf = a => (a.req.type === 'stat' ? a.req.key : `${a.req.type}/${a.req.skill}`);
+const needOf = a => a.req.value ?? a.req.level;
+const LADDERS = new Map();
+for (const a of ACHIEVEMENTS) LADDERS.set(ladderOf(a), [...(LADDERS.get(ladderOf(a)) || []), a]);
+/** Is every lower rung of the medal's ladder won? */
+const nextRung = (state, a) => (LADDERS.get(ladderOf(a)) || []).every(b => needOf(b) >= needOf(a) || !!state.achievements[b.id]);
+
 /**
- * Is medal `a` shown in the Hall? Every open medal, a secret one once it is earned, and one `after` a
- * piece of the game (systems/disclosure.js) once the player has met it (a new player sees only what they
- * have met).
+ * Is medal `a` shown in the Hall? Every open medal, a secret one once it is earned, one `after` a piece of the game
+ * (systems/disclosure.js) once the player has met it (a new player sees only what they have met), and of a ladder of medals for the
+ * same deed those won and the next.
  */
-export const medalShown = (state, a) => (!a.secret || !!state.achievements[a.id])
+export const medalShown = (state, a) => (!!state.achievements[a.id] || nextRung(state, a) || !!state.settings?.devUnlockAll)
+    && (!a.secret || !!state.achievements[a.id])
     && (!a.after || !!state.seen?.[a.after] || !!state.achievements[a.id] || !!state.settings?.devUnlockAll);
 
 export function achievementById(id) {

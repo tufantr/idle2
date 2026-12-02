@@ -19,7 +19,7 @@ import { titanLevel, foundUnique } from '../systems/dungeon.js';
 import { doseMs } from '../systems/potions.js';
 import { seen } from '../systems/disclosure.js';
 import { fmt, seconds, duration, escapeHtml as esc, shareInWords, gainParts } from './format.js';
-import { sprite, heroSprite, heroLayers, monsterSpriteKey, itemSpriteKey, resIcon, glyph } from './sprites.js';
+import { sprite, heroSprite, heroLayers, monsterSpriteKey, itemSpriteKey, resIcon, glyph, petFigure } from './sprites.js';
 import { DUNGEON_ART, fightTab } from './features.js';
 import { activeTrials, nextTrialTarget } from '../systems/trials.js';
 import { combatLevelForXp } from '../core/xp.js';
@@ -778,9 +778,10 @@ export function createScene(root, actions) {
             const layers = `${scale}|${heroLayers(state).join(',')}`;
             // A pet keeps him company: Fang, the fighting pet, or else the first pet he found.
             const pet = companionPet(state);
-            if (`${scale}|${pet}` !== lastPet) {
-                lastPet = `${scale}|${pet}`;
-                el.petFigure.innerHTML = pet ? sprite(`pet/${pet}`, { scale: Math.max(1, Math.floor(scale / 2)) }) : '';
+            const petNow = `${scale}|${pet}|${state.gildedPets?.[pet] ? 'gold' : ''}`;
+            if (petNow !== lastPet) {
+                lastPet = petNow;
+                el.petFigure.innerHTML = pet ? petFigure(state, pet, { scale: Math.max(1, Math.floor(scale / 2)) }) : '';
                 el.petFigure.style.setProperty('--hk', scale);
             }
             if (layers !== lastHeroLayers) {

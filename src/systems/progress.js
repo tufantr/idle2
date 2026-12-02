@@ -5,8 +5,8 @@ import { ACHIEVEMENTS } from '../data/achievements.js';
 import { evaluateUnlocks, openWaitingPlace } from '../data/unlocks.js';
 import { evaluateDisclosures } from './disclosure.js';
 import { levelForXp, combatLevelForXp, MAX_LEVEL, XP_FOR_MAX_LEVEL, COMBAT_XP_CAP } from '../core/xp.js';
-import { petToFind, petChance } from '../data/pets.js';
-import { capeFor } from '../data/capes.js';
+import { petToFind, petChance, petToGild, bossPetOf, BOSS_PET_HOURS, GILDED_PET_ODDS } from '../data/pets.js';
+import { capeFor, capeTrimmed } from '../data/capes.js';
 import { trialBite } from '../data/trials.js';
 import { WAR_XP_SHARE } from '../data/talents.js';
 import { rng } from '../core/rng.js';
@@ -26,6 +26,7 @@ export function grantXp(game, skillId, amount) {
     const skill = game.state.skills[skillId];
     if (!skill || !(amount > 0)) return 0;
     const before = levelForXp(skill.xp);
+    const trimmed = capeTrimmed(game.state, skillId);
     // Combat's XP goes on past 99 for the War Tree (data/talents.js); every other skill's stops at twice level 99's
     const combat = skillId === 'combat';
     const warBefore = combat ? combatLevelForXp(skill.xp) : 0;
@@ -33,6 +34,11 @@ export function grantXp(game, skillId, amount) {
     const below = combat ? Math.max(0, Math.min(amount, XP_FOR_MAX_LEVEL - skill.xp)) : amount;
     skill.xp = Math.min(combat ? COMBAT_XP_CAP : XP_FOR_MAX_LEVEL * 2, skill.xp + below + (amount - below) * (combat ? WAR_XP_SHARE : 1));
     const after = levelForXp(skill.xp);
+    if (!trimmed && capeTrimmed(game.state, skillId)) {   // the end of the skill's XP: its cape is edged in gold (data/capes.js)
+        log(game, `${SKILLS[skillId].icon} ${SKILLS[skillId].name}, trained to the very end: its cape is trimmed in gold.`, 'achievement');
+        game.emit({ type: 'capeTrimmed', skill: skillId });
+        game.markDirty();
+    }
     if (combat) {
         const warAfter = combatLevelForXp(skill.xp);
         if (warAfter > warBefore && warAfter > MAX_LEVEL) {   // a level past 99: a talent point (systems/talents.js)
@@ -129,13 +135,44 @@ export function bumpStat(game, key, amount = 1) {
 /** Roll for the skill's pet after an action (Melvor's formula; see data/pets.js). */
 export function rollPet(game, skill, actionMs) {
     const pet = petToFind(game.state, skill);
-    if (!pet) return null;
     const level = levelForXp(game.state.skills[skill]?.xp || 0);
+    if (!pet) return rollGilded(game, skill, petChance(actionMs, level));
     if (!rng.chance(petChance(actionMs, level) * (game.derived?.petMult || 1))) return null;
     game.state.pets[pet.id] = true;
     bumpStat(game, 'petsFound');
     log(game, `🐾 A pet found you: ${pet.icon} ${pet.name} (${pet.desc}).`, 'achievement');
     game.emit({ type: 'pet', pet });
+    game.markDirty();
+    return pet;
+}
+
+// (kept in `meta.finds` too, as the second War Tree build is: a page running the older game drops `bossPets` and `gildedPets`, a hundred hours' find)
+const keepFinds = state => { state.meta.finds = { bossPets: { ...state.bossPets }, gildedPets: { ...state.gildedPets } }; };
+
+/** Every pet of the skill is found: the same work can turn up their gilded forms, ten times as rare (data/pets.js), a look only. */
+function rollGilded(game, skill, chance) {
+    const pet = petToGild(game.state, skill);
+    if (!pet || !rng.chance(chance * (game.derived?.petMult || 1) / GILDED_PET_ODDS)) return null;
+    game.state.gildedPets[pet.id] = true;
+    keepFinds(game.state);
+    log(game, `🐾 ${pet.name} turned to gold: a gilded ${pet.name} (a look only).`, 'achievement');
+    game.emit({ type: 'petGilded', pet });
+    game.markDirty();
+    return pet;
+}
+
+/**
+ * A dungeon's clear may bring the small one of its boss (data/pets.js BOSS_PETS): the chance is the run's own length over
+ * BOSS_PET_HOURS, so about a hundred hours of the dungeon whoever runs it. For looks only.
+ */
+export function rollBossPet(game, dungeonId, runMs) {
+    const pet = bossPetOf(dungeonId);
+    if (!pet || game.state.bossPets[pet.id] || !(runMs > 0)) return null;
+    if (!rng.chance(Math.min(runMs, 1_800_000) / (BOSS_PET_HOURS * 3_600_000) * (game.derived?.petMult || 1))) return null;
+    game.state.bossPets[pet.id] = true;
+    keepFinds(game.state);
+    log(game, `🐾 ${pet.name} followed you out: a small ${pet.boss} (a companion, for looks only).`, 'achievement');
+    game.emit({ type: 'pet', pet: { ...pet, desc: `A small ${pet.boss}, for looks only` } });
     game.markDirty();
     return pet;
 }

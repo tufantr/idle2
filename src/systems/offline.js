@@ -16,7 +16,7 @@ import { RARITIES } from '../data/items.js';
 import { itemScore, isUpgrade, canWear } from './inventory.js';
 import { checkAchievements } from './progress.js';
 import { expireMinigames } from './minigame.js';
-import { PETS } from '../data/pets.js';
+import { petsHeld } from '../data/pets.js';
 import { ACTS, SPEAKING_LORDS } from '../data/story.js';
 
 export const OFFLINE_MIN_MS = 60 * 1000;
@@ -36,7 +36,7 @@ function snapshot(state) {
         salvaged: state.stats.itemsSalvaged || 0,
         deaths: state.stats.deaths,
         dungeons: Object.fromEntries(DUNGEONS.map(d => [d.id, { ...state.dungeons[d.id] }])),
-        pets: { ...state.pets },
+        pets: { ...state.pets, ...state.bossPets },
         uniques: state.stats.uniquesFound || 0,
         prestiges: state.prestige.count,
         tokens: state.prestige.tokens,
@@ -87,8 +87,8 @@ function diff(before, state) {
         deaths: state.stats.deaths - before.deaths,
         dungeonClears: DUNGEONS.map(d => ({ id: d.id, name: dungeonAt(d, state.dungeonTier).name, clears: state.dungeons[d.id].clears - before.dungeons[d.id].clears, fragments: state.dungeons[d.id].fragments - before.dungeons[d.id].fragments }))
             .filter(d => d.clears > 0),
-        pets: PETS.filter(p => state.pets[p.id] && !before.pets[p.id]).map(p => `${p.icon} ${p.name}`),
-        petIds: PETS.filter(p => state.pets[p.id] && !before.pets[p.id]).map(p => p.id),
+        pets: petsHeld(state).filter(p => !before.pets[p.id]).map(p => `${p.icon ? `${p.icon} ` : ''}${p.name}`),
+        petIds: petsHeld(state).filter(p => !before.pets[p.id]).map(p => p.id),
         uniques: (state.stats.uniquesFound || 0) - before.uniques,
         prestiges: state.prestige.count - before.prestiges,   // by the auto-prestige
         tokens: state.prestige.tokens - before.tokens,

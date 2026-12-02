@@ -1654,6 +1654,8 @@ body.reduced-motion .battle-banner.show .chest-loot .cl { animation: none; opaci
     animation: gildShine 2.4s ease-in-out infinite;
 }
 @keyframes gildShine { 0%, 30% { background-position: -150% 0; } 70%, 100% { background-position: 150% 0; } }
+/* a skill pet's gilded form (data/pets.js): the gilded monsters' gold */
+.gilded-pet { filter: grayscale(1) sepia(1) saturate(5.5) hue-rotate(8deg) brightness(1.4) contrast(1.15) drop-shadow(0 0 5px rgba(252, 211, 77, 0.6)) !important; }
 .corpse.gilded .spr { filter: grayscale(1) sepia(1) saturate(5.5) hue-rotate(8deg) brightness(1.4) contrast(1.15); }
 .dmg.gilded-gold { font-family: var(--font-display); font-size: 1.5rem; color: #fde68a; text-shadow: 0 2px 0 #7a5410, 0 0 16px rgba(252, 211, 77, 0.9); animation: dmgRise 1.4s ease-out forwards; }
 body.reduced-motion .foe.gilded .fighter-sprite::after, body.reduced-motion .foe.gilded .foe-aura { animation: none; }
@@ -1933,7 +1935,7 @@ body.reduced-motion .nav-ready { animation: none; }
    A cell is 32px; --k scales it up with hard pixels. The hero is a stack of cells. */
 :root { --k: 2; --atlas-w: 512px; --atlas-h: 640px; }
 .spr {
-    display: inline-block; width: calc(32px * var(--k)); height: calc(32px * var(--k)); vertical-align: middle;
+    display: inline-block; width: calc(32px * var(--k)); height: calc(var(--ph, 32) * 1px * var(--k)); vertical-align: middle;   /* --ph: a taller cell's height */
     background-image: var(--atlas, url(assets/sprites.png)); background-repeat: no-repeat;
     background-size: calc(var(--atlas-w) * var(--k)) calc(var(--atlas-h) * var(--k));
     background-position: calc(var(--sx) * -32px * var(--k)) calc(var(--sy) * -32px * var(--k));
@@ -2599,6 +2601,8 @@ button.beast:hover { transform: translateY(-2px); border-color: var(--accent-hov
 .beast-note { margin: 0.7rem 0 0; }
 .beast-card .modal-footer .spr { vertical-align: middle; }
 /* where his portrait stands (Settings): the lands he knows */
+.cape-trim { position: relative; display: inline-block; line-height: 0; }
+.cape-trim .spr + .spr { position: absolute; inset: 0; }
 .land-picks { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
 .land-pick { width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 2px solid #5c4318; background: var(--art) var(--art-at) / 300% auto no-repeat; box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5); }
 button.land-pick { cursor: pointer; }

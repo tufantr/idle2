@@ -5,7 +5,7 @@
 // Capes are worked out from the levels, so nothing about them is saved but the one worn (hero.cape).
 
 import { FESTIVALS } from './festivals.js';
-import { levelForXp, MAX_LEVEL } from '../core/xp.js';
+import { levelForXp, MAX_LEVEL, XP_FOR_MAX_LEVEL } from '../core/xp.js';
 import { SPEED_SKILLS } from './skills.js';
 import { EVENTS } from './events.js';
 
@@ -47,6 +47,12 @@ export const capeEarned = (state, skill) => {
     if (fest) return !!state?.events?.cloaks?.[fest.event];
     return !!CAPES.find(c => c.skill === skill) && levelForXp(state?.skills?.[skill]?.xp || 0) >= MAX_LEVEL;
 };
+
+// A trimmed cape (R34, the research loop's P-040; Landing 6, December 2026): a skill trained to the very end of its XP, twice level
+// 99's, has its cape edged in gold (the layer hero/capes/trim over it). XP past 99 had no use but the totals': this is a collector's
+// goal, for looks only, and as long again as the road to 99. Worked out from the XP, so nothing is saved.
+export const TRIM_XP = 2 * XP_FOR_MAX_LEVEL;
+export const capeTrimmed = (state, skill) => CAPES.some(c => c.skill === skill) && (state?.skills?.[skill]?.xp || 0) >= TRIM_XP;
 
 /** Every cape this hero has earned. */
 export const capesEarned = state => CAPES.filter(c => capeEarned(state, c.skill));

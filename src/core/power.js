@@ -7,7 +7,7 @@ import { deriveStats, BASE } from './modifiers.js';
 import { levelForXp, combatLevelForXp, XP_FOR_MAX_LEVEL, MAX_LEVEL } from './xp.js';
 import { enemyBaseStats, BALANCE, supplyMult } from './formulas.js';
 import { TRIALS, WEEK_MS, WEEKLY_FROM, PACT_MAX, trialTarget, trialTier, laurelsOf, weeklyTrialAt } from '../data/trials.js';
-import { capeWorn } from '../data/capes.js';
+import { capeWorn, capeTrimmed } from '../data/capes.js';
 import { CLAN_ATTACK_SECONDS, CLAN_FIGHT_MS, CLAN_GUARD, CLAN_ATTACKS_PER_DAY, CLAN_ATTACK_BANK, CLAN_BANNER, CLAN_BOSS, clanBossHealth, ENDLESS, CLAN_DIVISIONS, CLAN_TABLE, rankedAsTable, clanTable, divisionOf, endlessDepth, clanDepthScore, CLAN_POWER, clanPowerOf } from '../data/social.js';
 
 export { CLAN_ATTACK_SECONDS, CLAN_FIGHT_MS, CLAN_GUARD, CLAN_ATTACKS_PER_DAY, CLAN_ATTACK_BANK, CLAN_BANNER, CLAN_BOSS, clanBossHealth, ENDLESS, CLAN_DIVISIONS, CLAN_TABLE, rankedAsTable, clanTable, divisionOf, endlessDepth, clanDepthScore, CLAN_POWER, clanPowerOf };   // the server reads them here
@@ -168,7 +168,7 @@ export function powerSummary(rawState, now = Date.now()) {
         // what the clan's life notices between two uploads (data/clanfeed.js feedMoments): skills at 99, pets, uniques found,
         // Trial tiers cleared, Ascensions
         skills99: Object.entries(state.skills).filter(([, s]) => levelForXp(s.xp || 0) >= MAX_LEVEL).map(([id]) => id),
-        pets: Object.keys(state.pets || {}).filter(id => state.pets[id]),
+        pets: [...Object.keys(state.pets || {}).filter(id => state.pets[id]), ...Object.keys(state.bossPets || {}).filter(id => state.bossPets[id])],   // (the dungeons' companions too: data/pets.js)
         uniques: Object.keys(state.uniques || {}).filter(id => state.uniques[id]),
         trialTiers: Math.max(0, Math.floor(state.stats.trialTiers || 0)),
         ascensions: Math.max(0, Math.floor(state.ascension.count || 0)),
@@ -191,7 +191,8 @@ export function heroDoll(state) {
         const item = eq[slot];
         if (item) gear[slot] = { tier: Math.max(1, Math.floor(Number(item.tier) || 1)), ...(item.uniqueId ? { uniqueId: String(item.uniqueId).slice(0, 40) } : {}) };
     }
-    return { look: String(state.hero?.look || ''), cape: capeWorn(state)?.skill || '', prestiges: Math.max(0, Math.floor(state.prestige?.count || 0)), gear };
+    const cape = capeWorn(state)?.skill || '';
+    return { look: String(state.hero?.look || ''), cape, ...(capeTrimmed(state, cape) ? { trim: true } : {}), prestiges: Math.max(0, Math.floor(state.prestige?.count || 0)), gear };
 }
 
 // The fastest honest climb of the best stage, by depth: the most stages the simulator's players gained

@@ -34,6 +34,7 @@ import { startTrial, syncWeekly } from './systems/trials.js';
 import { learnTalent, unlearnTalents, chooseBuild } from './systems/talents.js';
 import { startHunt, startLandHunt, stopHunt, dropHunt } from './systems/hunt.js';
 import { landKnown } from './data/bestiary.js';
+import { petHeld, companionPet } from './data/pets.js';
 import { buyCharm } from './systems/charms.js';
 import { setClanHall, applyHallGifts } from './systems/clanhall.js';
 import { doAscend, ascendPreview } from './systems/ascension.js';
@@ -276,14 +277,14 @@ export class Game {
     /** Pick the pet that follows the hero into the fight (one found); '' goes back to the default. */
     setCompanion(id) {
         return this._act(() => {
-            if (id && !this.state.pets[id]) return false;
+            if (id && !petHeld(this.state, id)) return false;
             this.state.hero.pet = id || '';
             this.markDirty();
             return true;
         });
     }
     /** A pat for the pet (the scene's and the stage's); counted for a secret medal. */
-    patPet() { return this._act(() => { if (!Object.values(this.state.pets).some(Boolean)) return false; bumpStat(this, 'petPats'); this.markDirty(); return true; }); }
+    patPet() { return this._act(() => { if (!companionPet(this.state)) return false; bumpStat(this, 'petPats'); this.markDirty(); return true; }); }
     /** Wear the cape of skill `skill` (data/capes.js), once earned; '' wears the rank's cloak again. */
     setHeroCape(skill) {
         return this._act(() => {

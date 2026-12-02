@@ -2,10 +2,10 @@
 // assets/sprites.png holds each sprite. Keys: mon/<monster name>, titan/<n>, item/<Type>/<tier>,
 // uniq/<uniqueId>, hero/<layer>[/<tier or kind>], gold, res/<resource id>, pet/<pet id>, farm/<stage>,
 // perk/<perk id>, tool/<tool id>, obstacle/<obstacle id>, crate, gear, campfire, crown, token,
-// hero/cloaks/<rank cloak>, hero/capes/<skill>.
+// hero/cloaks/<rank cloak>, hero/capes/<skill>. A third number is the height in px of a taller one.
 // See assets/CREDITS.md.
 
-export const ATLAS = { url: 'assets/sprites.png?v=348957994f', cell: 32, cols: 16, rows: 35 };
+export const ATLAS = { url: 'assets/sprites.png?v=72851c69d8', cell: 32, cols: 16, rows: 37 };
 
 export const SPRITES = {
     "mon/Slime": [0, 0],
@@ -559,5 +559,9 @@ export const SPRITES = {
     "res/skill_potion_6": [4, 34],
     "res/ranarr_leaf": [5, 34],
     "res/torstol_leaf": [6, 34],
-    "hero/capes/fest_midwinter": [7, 34]
+    "hero/capes/fest_midwinter": [7, 34],
+    "hero/capes/trim": [8, 34],
+    "hero/crown": [9, 34],
+    "mon/The Unsung": [0, 35, 48],
+    "mon/The Unsung, risen": [1, 35, 48]
 };
