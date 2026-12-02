@@ -1940,8 +1940,10 @@ defence for his attack, so a weapon, the Whetstone, Knight and every attack bonu
 speed and the combo count as ever. From stage ~700 armour was a number (§3.6, research 047); here it is the weapon, and deep it is the lesser one, as attack has more
 bonuses: measured on the same 24 heroes it costs 3–7 stages at best 320–600, 17–23 at 800–1,000, 13–30 at 1,300–1,700 and about 60 at 2,000, with no tuning; the War Tree's builds
 are within ten stages of each other in it. The measure of gear and of the camp (`systems/worth.js`) reckons by the rule while the run lasts: the dock offers the plate, the Armour
-Rack says the stages, the Whetstone none. **Gear is kept through every run, so the bag asks the hero's other runs too** (`judge.usual`): without that, the Weaker auto-salvage and a full
-bag would have melted a better sword found there. Nor does a best stage made in it note the camp that pushed the wall (`noteWallCamp`).
+Rack says the stages, the Whetstone none. **Gear is kept through every run, so in any Trial's run the bag asks the hero's other runs too, under no rule** (`judge.usual`): without that,
+the Weaker auto-salvage and a full bag melted a better sword found there, and a plate of crits put aside for a thicker one (in Hold the Line and Rusted Gear alone as well, live from 2 December
+until this). A Lord's due, the bosses' due and the War Tree's second piece go by that judge alone: they are for good. Nor does a best stage made in Shield Arm note the camp that pushed the wall
+(`noteWallCamp`).
 
 What Hold the Line does to the pace (`tools/batch.mjs --seeds=7 --hours=400 --auto`, the same seeds with it and without): nothing before the first
 Ascension (stage 400 at hour 50 either way), then about a thirtieth more. By hour 400 the hero is at best stage 2,130 (2,120–2,150)
@@ -2050,7 +2052,9 @@ itself begins, and a Trial's too. Measured from the first prestige on, so the mo
 31 minutes against 33. On eight heroes of best 450 to 2,000 it saves a run its first one to three minutes and ends it at the same stage; none fell at the start, not even with no tokens
 (an Ascension's own run, Faithless) or in a Pact of Faithless, No Camp and Thick Hides, which still reach a third of the best. A third of the best (0.35) gave 2,100 and 28 minutes,
 and was left: nothing would remain for a later one. The third and the fourth together, over 400 hours (four seeds, with them and without): the same until the third Ascension, then best
-stage 2,250 (2,170–2,280) against 2,190 (2,120–2,190), and 232 records against 208.
+stage 2,250 (2,170–2,280) against 2,190 (2,120–2,190), and 232 records against 208. A deep hero's first run in a Trial can begin past its first tiers: they fall with its first new stage, on one
+card, and the run's aim is the next tier past where it stands (`trialAim`). **A page of the game before it** drops a Trial it doesn't know; the tiers are kept in `meta` twice (`keepTiers`), as the
+game of 2 December writes `meta.tiers` anew from its nine Trials whenever it clears a tier or wins a laurel.
 
 ### 3.28 Supplies: food and potions that carry the fight
 

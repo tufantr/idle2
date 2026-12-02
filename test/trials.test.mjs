@@ -12,7 +12,7 @@ import { migrateState, MAX_STAGE } from '../src/core/state.js';
 import { BASE, collectModifiers, deriveStats, recordsOf, potionEffects } from '../src/core/modifiers.js';
 import { BALANCE } from '../src/core/formulas.js';
 import { TRIALS, TRIALS_FROM, TRIAL_TIERS, TRIAL_STEP, TRIAL_LADDER, TRIAL_MAX_TIER, PACT_MAX, PACTS_FROM, WEEK_MS, trialById, trialBite, trialTarget, trialTiersCleared, trialOpen, trialEnemyAtk, weeklyTrialAt } from '../src/data/trials.js';
-import { trialsOpen, trialBoard, nextTrialTarget, weeklyGoal, syncWeekly, pactsOpen, pactSize, activeTrials, checkTrial } from '../src/systems/trials.js';
+import { trialsOpen, trialBoard, nextTrialTarget, trialAim, weeklyGoal, syncWeekly, pactsOpen, pactSize, activeTrials, checkTrial } from '../src/systems/trials.js';
 import { spawnEnemy, onEnemyDeath, tryEat, tickCombat, enemyAttack } from '../src/systems/combat.js';
 import { spendFightPotion } from '../src/systems/potions.js';
 import { seen } from '../src/systems/disclosure.js';
@@ -745,6 +745,7 @@ test('the ninth Trial\'s tiers come back when a page running the older game drop
     assert.ok(back.trials.best.hold_the_line >= 275);
     assert.equal(back.trials.cleared.brutes, 6, 'and what the older page cleared stays');
     saved.meta.tiers = { hold_the_line: 'many', brutes: -3, nothing: 9 };
+    saved.meta.trialTiers = 'lots';
     const odd = migrateState(saved, T0);
     assert.equal(odd.trials.cleared.hold_the_line, undefined, 'only whole tiers of Trials there are');
     assert.equal(odd.trials.cleared.brutes, 6);
@@ -775,7 +776,7 @@ test('in Shield Arm he strikes with his defence: what he has for attack counts f
     const plain = under(game, null).d;
     const shield = under(game, 'shield_arm').d;
     assert.ok(plain.atk !== plain.def);
-    assert.equal(shield.atk, plain.def, 'his attack is his defence');
+    assert.equal(shield.atk, Math.round(plain.def * (1 + shield.focusDamage)), 'his attack is his defence');
     for (const k of ['def', 'maxHp', 'critChance', 'critDmg', 'attackInterval', 'dodge']) assert.equal(shield[k], plain[k], k);
     // a blade, the camp's whetstone, Knight: nothing; a plate and the camp's armour rack: both
     const was = JSON.stringify([s.equipped, s.camp, s.perks]);
@@ -783,11 +784,30 @@ test('in Shield Arm he strikes with his defence: what he has for attack counts f
     for (const change of [() => { s.equipped.Weapon.atk *= 100; }, () => { s.camp.whetstone += 20; }, () => { s.perks.knight = 20; }]) assert.equal(with_(change).atk, shield.atk);
     const rack = with_(() => { s.camp.armory += 20; });
     const plate = with_(() => { s.equipped.Body.def *= 3; });
-    for (const d of [rack, plate]) { assert.ok(d.def > shield.def * 1.2); assert.equal(d.atk, d.def); }
+    for (const d of [rack, plate]) { assert.ok(d.def > shield.def * 1.2); assert.ok(Math.abs(d.atk / d.def / (1 + d.focusDamage) - 1) < 1e-3); }
     // a Pact with Rusted Gear: a quarter of his gear's defence, so of his blows too
     const pact = under(game, ['shield_arm', 'rusted']).d;
-    assert.equal(pact.atk, pact.def);
+    assert.ok(Math.abs(pact.atk / pact.def / (1 + pact.focusDamage) - 1) < 1e-3);
     assert.ok(pact.def < shield.def / 2);
+});
+
+test('in Shield Arm Focus past the attack speed cap is damage, as in any run (the tip says so)', () => {
+    const game = veteran();
+    const s = game.state;
+    for (const slot of ['Ring1', 'Ring2']) s.equipped[slot] = { id: 900, type: 'Ring', tier: 7, atk: 400, def: 400, affixes: [{ id: 'attackSpeed', name: 'Attack Speed', stat: 'attackSpeed', value: 0.6, format: 'pct' }], upgrade: 0 };
+    const ratio = rule => {
+        s.trials.active = rules(rule);
+        s.meta.lastInputAt = -Infinity;
+        const focused = deriveStats(s);
+        s.meta.lastInputAt = s.meta.lastActiveAt = game.now;
+        const awake = deriveStats(s);
+        s.trials.active = null;
+        return [focused.atk / awake.atk, 1 + focused.focusDamage];
+    };
+    const [plain, said] = ratio(null);
+    assert.ok(said > 1.1 && Math.abs(plain - said) < 1e-3, `plain ×${plain.toFixed(3)}, said ×${said.toFixed(3)}`);
+    const [shield, saidThere] = ratio('shield_arm');
+    assert.ok(Math.abs(shield - saidThere) < 1e-3 && saidThere === said, `Shield Arm ×${shield.toFixed(3)}`);
 });
 
 test('Shield Arm stays out of the clan\'s boss and of the boards, and a blow in the fight is his defence\'s', () => {
@@ -810,6 +830,55 @@ test('Shield Arm stays out of the clan\'s boss and of the boards, and a blow in 
     tickCombat(game, 10);
     const hit = before - s.combat.enemy.hp;
     assert.ok(hit > game.derived.def * 0.7 && hit < game.derived.def * 1.3, `${hit} against ${game.derived.def}`);
+});
+
+test('the tenth Trial\'s tiers come back even from a page of the game before it, which keeps a copy of its own nine', () => {
+    const game = new Game(null, T0);
+    const s = game.state;
+    Object.assign(s.combat, { bestStage: 3450, maxStage: 3400 });
+    s.ascension.count = 17;
+    s.trials.cleared.brutes = 15;
+    s.trials.active = ['shield_arm'];
+    checkTrial(game);
+    const won = s.trials.cleared.shield_arm;
+    assert.ok(won >= 15);
+    // that page drops the Trial it doesn't know, and on its next laurel writes `meta.tiers` from what it has
+    const saved = JSON.parse(JSON.stringify(s));
+    delete saved.trials.cleared.shield_arm; delete saved.trials.best.shield_arm;
+    saved.trials.active = null;
+    saved.trials.laurels = 1;
+    saved.meta.tiers = { ...saved.trials.cleared };
+    const back = migrateState(saved, T0);
+    assert.equal(back.trials.cleared.shield_arm, won);
+    assert.equal(recordsOf(back).trials, recordsOf(s).trials, 'and their records');
+    // and this page leaves a Trial it doesn't know in that copy, for one after it
+    const later = new Game(saved, T0);
+    later.state.meta.trialTiers.a_later_trial = 7;
+    later.state.trials.active = ['brutes'];
+    later.state.combat.maxStage = 4000;
+    checkTrial(later);
+    assert.equal(later.state.meta.trialTiers.a_later_trial, 7);
+    assert.equal(later.state.meta.trialTiers.brutes, later.state.trials.cleared.brutes);
+});
+
+test('a run\'s aim is the next tier past where it stands: a deep hero\'s first run in a Trial begins past its first ones, and they fall with its first new stage', () => {
+    const game = veteran();
+    const s = game.state;
+    Object.assign(s.combat, { bestStage: 3450, maxStage: 3000, stage: 3000 });
+    Object.assign(s.ascension, { count: 17, stars: 100 });
+    const shield = trialById('shield_arm');
+    assert.equal(game.startTrial('shield_arm'), true);
+    assert.equal(s.combat.maxStage, 690);
+    assert.equal(nextTrialTarget(s, shield), 300, 'the next tier to clear');
+    assert.equal(trialAim(s, shield), 750, 'what it climbs for');
+    assert.equal(game.drainEvents().find(e => e.type === 'trialStart').target, 750);
+    assert.match(s.log.map(l => l.text).join(' '), /Shield Arm\..*Reach stage 750\./);
+    s.combat.maxStage = 691;
+    checkTrial(game);
+    assert.equal(s.trials.cleared.shield_arm, 6, 'the five tiers and the rung at 500');
+    assert.equal(trialAim(s, shield), nextTrialTarget(s, shield));
+    s.trials.cleared.shield_arm = TRIAL_MAX_TIER;
+    assert.equal(trialAim(s, shield), null);
 });
 
 test('in a Pact with Swift Bosses a boss that comes on in the middle of a long step still has its stand', () => {

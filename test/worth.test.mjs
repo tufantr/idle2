@@ -17,6 +17,8 @@ import { expectedDps } from '../src/core/power.js';
 import { migrateState } from '../src/core/state.js';
 import { wallJudge, judgeOf, wallStage, wallCampLevels, THREAT_SHARE } from '../src/systems/worth.js';
 import { equipGain, gainStages, findUpgrade, isUpgrade, weakerInBag, bagByWorth, addItem, itemScore } from '../src/systems/inventory.js';
+import { spawnEnemy, onEnemyDeath } from '../src/systems/combat.js';
+import { powerLedger } from '../src/systems/powerledger.js';
 
 const T0 = 1_760_000_000_000;
 const KINDS = Object.keys(TYPE_SLOTS);
@@ -383,6 +385,9 @@ test('in Shield Arm he strikes with his defence: the plate before the sword, the
     const gain = equipGain(s, plate, 'Body');
     assert.ok(Math.abs(gain.atk - gain.def) < 1e-6 && gain.atk > 0);
     assert.ok(Math.abs(wallJudge(s).worth(plate) - shield.worth(plate)) < 1e-6);
+    // the hero's Sources of power: what the gear and the records give his defence they give his blows
+    const gear = powerLedger(s).parts.find(x => x.id === 'gear');
+    assert.equal(gear.atk, gear.def);
     // a Pact with Glass Hero: no blow to weigh, the clock alone
     s.trials.active = ['shield_arm', 'glass'];
     game.recompute();
@@ -426,6 +431,56 @@ test('in Shield Arm the bag keeps what his other runs would wear: a better sword
     s.trials.active = null;
     game.recompute();
     assert.equal(judgeOf(game).usual, null);
+});
+
+test('in any Trial, or a Pact, the bag judges by his other runs too, under no rule: the plate of crits put aside for the run is kept', () => {
+    for (const rule of [['shield_arm'], ['hold_the_line'], ['rusted'], ['shield_arm', 'hold_the_line'], ['shield_arm', 'no_camp', 'faithless'], ['shield_arm', 'rusted'], ['glass', 'shield_arm']]) {
+        const game = deepHero(1300);
+        const s = game.state;
+        rng.setSource(seededRandom(5));
+        // worn: a plate of crits; found: a newer one, thicker and bare
+        const crits = { ...s.equipped.Body, affixes: [{ id: 'critDmg', name: 'Crit Damage', stat: 'critDmg', value: 0.5, format: 'pct' }, { id: 'critChance', name: 'Crit Chance', stat: 'critChance', value: 0.05, format: 'pct' }] };
+        s.equipped.Body = crits;
+        s.settings.autoSalvage = 'weaker';
+        game.recompute();
+        assert.equal(judgeOf(game).usual, null, 'a plain run asks one judge');
+        s.trials.active = rule;
+        game.recompute();
+        const plate = { ...frontier(game, 'Body', 'legendary', 60010), affixes: [] };
+        plate.def = crits.def * 4;
+        s.inventory = [plate];
+        assert.equal(game.equipItem(plate.id), true);
+        assert.equal(s.equipped.Body, plate);
+        assert.ok(s.inventory.includes(crits), `${rule.join('+')}: kept as it comes off`);
+        assert.ok(!weakerInBag(s, judgeOf(game)).includes(crits));
+        // the usual judge is the plain run's own, whatever the run's rules do to his numbers
+        const there = judgeOf(game).usual.worth(crits);
+        s.trials.active = null;
+        game.recompute();
+        assert.ok(Math.abs(there - judgeOf(game).worth(crits)) < 0.02, `${rule.join('+')}: ${there.toFixed(3)} stages, and ${judgeOf(game).worth(crits).toFixed(3)} after the run`);
+        assert.equal(findUpgrade(s, judgeOf(game)).item, crits, 'and the dock offers it back');
+    }
+});
+
+test('a Lord\'s due and the bosses\' due go where his other runs want them, whatever the Trial: they are for good', () => {
+    const dueIn = rule => {
+        const game = deepHero(799);
+        const s = game.state;
+        Object.assign(s.combat, { lordsBeaten: 700, active: true, recovering: false, farmMode: false, mode: 'stages' });
+        s.trials.active = rule;
+        game.recompute();
+        s.combat.maxStage = s.combat.stage = 800;
+        spawnEnemy(game);
+        assert.ok(s.combat.enemy.lord, 'a Lord stands at 800');
+        s.combat.enemy.hp = 1;
+        s.combat.bossTimeLeft = 1000;   // (past Hold the Line's stand)
+        game.drainEvents();
+        rng.setSource(seededRandom(21));
+        onEnemyDeath(game);
+        return game.drainEvents().find(e => e.type === 'itemDropped' && e.lord)?.item.type;
+    };
+    assert.equal(dueIn(null), 'Weapon');
+    for (const rule of [['shield_arm'], ['shield_arm', 'hold_the_line'], ['hold_the_line'], ['rusted']]) assert.equal(dueIn(rule), 'Weapon', rule.join('+'));
 });
 
 test('with the switch BALANCE.rewards.dueByWorth a sure piece goes where it adds the most at the wall: deep, the weapon', async () => {

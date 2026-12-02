@@ -123,13 +123,29 @@ export function startTrial(game, ids) {
     bumpStat(game, 'trialsStarted');
     const weekly = trials.some(t => t.id === week);
     const goal = weekly ? weeklyGoal(state, game.now) : null;
-    const aims = trials.map(t => nextTrialTarget(state, t) ?? goal?.target).filter(Boolean);
+    const aims = trials.map(t => trialAim(state, t) ?? goal?.target).filter(Boolean);
     const aim = aims.length ? Math.min(...aims) : null;
     const names = trials.map(t => t.name).join(', ');
     log(game, `⚖️ ${trials.length > 1 ? 'A Pact' : 'Trial'}: ${names}${weekly ? ", with this week's" : ''}. ${trials.map(t => t.rule).join(' ')}${aim ? ` Reach stage ${aim}.` : ''}`, 'prestige');
     game.emit({ type: 'trialStart', id: trials[0].id, ids: trials.map(t => t.id), target: aim, weekly });
     game.markDirty();
     return true;
+}
+
+/**
+ * The tiers kept in `meta` too, as a page still running an older game drops a Trial it doesn't know, its tiers and their records with
+ * it (core/state.js reads them back). `meta.tiers` is the game's of 2 December 2026, which writes it anew from the nine Trials it knows
+ * whenever it clears a tier or wins a laurel: so a copy it never touches as well, where every page leaves the Trials it doesn't know.
+ */
+function keepTiers(state) {
+    state.meta.tiers = { ...state.trials.cleared };
+    state.meta.trialTiers = { ...state.meta.trialTiers, ...state.trials.cleared };
+}
+
+/** The stage a run in this Trial has before it: the next tier's past where he has come in it (those behind him clear with his first new stage), or null. */
+export function trialAim(state, trial) {
+    for (let tier = trialTier(state, trial.id) + 1; tier <= TRIAL_MAX_TIER; tier++) if (trialTarget(trial, tier) > state.combat.maxStage) return trialTarget(trial, tier);
+    return null;
 }
 
 /**
@@ -187,8 +203,7 @@ export function checkTrial(game) {
             target = nextTrialTarget(state, trial);
         }
     }
-    // (kept in `meta` too: a page still running an older game drops a Trial it doesn't know, its tiers and their records with it)
-    if (records) { state.meta.tiers = { ...state.trials.cleared }; game.recompute(); }   // the records count at once
+    if (records) { keepTiers(state); game.recompute(); }   // the records count at once
     game.markDirty();
 }
 

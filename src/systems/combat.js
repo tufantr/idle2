@@ -492,6 +492,7 @@ function frontierPiece(game, enemy, drops) {
  * stage 500 Mythic (Primal one time in twenty from 1,000), for the weapon or armour slot that lags furthest behind
  * (a ring or an earring was a poor due). After that it is a boss like the others.
  */
+const forGood = game => { const judge = judgeOf(game); return judge.usual || judge; };   // (a sure piece is for every run after, a Trial's rule for this one: systems/worth.js)
 function lordsDue(game, enemy, drops) {
     const state = game.state;
     const c = state.combat;
@@ -502,7 +503,7 @@ function lordsDue(game, enemy, drops) {
     const words = lordWords(enemy.stage);
     if (words) game.emit({ type: 'lordFell', ...words });
     const top = enemy.stage < MYTHIC.from ? 'legendary' : enemy.stage >= PRIMAL.from && rng.chance(1 / PRIMAL.odds) ? 'primal' : 'mythic';
-    const lag = dueSlot(state, zone, [], { rarity: top, judge: judgeOf(game) });   // (the slot that lags, unless BALANCE.rewards.dueByWorth)
+    const lag = dueSlot(state, zone, [], { rarity: top, judge: forGood(game) });   // (the slot that lags, unless BALANCE.rewards.dueByWorth)
     const item = generateDrop(zone.gearTier, true, state.idCounter++, zone.depth, [{ type: lag.type, weight: 1 }], { rarity: top, tier: zone.gearTier });
     const result = addItem(game, item);
     bumpStat(game, 'itemsDropped');
@@ -513,7 +514,7 @@ function lordsDue(game, enemy, drops) {
     // the War Tree's Lord's Due (data/talents.js): now and then a second piece, for the next slot that lags
     const second = game.derived?.talents?.lordsDue;
     if (second && rng.chance(second)) {
-        const next = dueSlot(state, zone, [lag.type], { rarity: top, judge: judgeOf(game) }) || lag;
+        const next = dueSlot(state, zone, [lag.type], { rarity: top, judge: forGood(game) }) || lag;
         const extra = generateDrop(zone.gearTier, true, state.idCounter++, zone.depth, [{ type: next.type, weight: 1 }], { rarity: top === 'primal' ? 'mythic' : top, tier: zone.gearTier });
         const kept = addItem(game, extra).kept;
         bumpStat(game, 'itemsDropped');
@@ -541,7 +542,7 @@ function pityMark(game, zone, drops, stage) {
     c.pity = (c.pity || 0) + 1;
     if (c.pity < PITY_MARKS) return;
     c.pity = 0;
-    const due = dueSlot(state, zone, [], { judge: judgeOf(game) });   // (the slot that lags, unless BALANCE.rewards.dueByWorth)
+    const due = dueSlot(state, zone, [], { judge: forGood(game) });   // (the slot that lags, unless BALANCE.rewards.dueByWorth)
     const item = generateDrop(zone.gearTier, true, state.idCounter++, zone.depth, [{ type: due.type, weight: 1 }], { tier: zone.gearTier, frontier: { stage, best: state.combat.bestStage } });
     const result = addItem(game, item);
     bumpStat(game, 'itemsDropped');

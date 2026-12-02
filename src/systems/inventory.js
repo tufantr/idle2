@@ -129,8 +129,8 @@ export function isUpgrade(state, item, judge = wallJudge(state)) {
 }
 
 /**
- * True if a run would wear it: this one, or, in Shield Arm, any other (systems/worth.js `usual`). Gear is kept through every
- * run, so what the bag lets go by itself is judged by this: a better sword is nothing to a run fought with the shield.
+ * True if a run would wear it: this one, or, in a Trial's, his other runs (systems/worth.js `usual`). Gear is kept through every
+ * run, so what the bag lets go by itself is judged by this.
  */
 const worthKeeping = (state, item, judge) => isUpgrade(state, item, judge) || (!!judge.usual && isUpgrade(state, item, judge.usual));
 
@@ -192,7 +192,7 @@ export function bagByWorth(state, judge = wallJudge(state), items = state.invent
 
 /** Bag items worth equipping: the best of their type in the bag (one per slot) that beat what is worn. */
 function neededInBag(state, judge = wallJudge(state)) {
-    const needed = judge.usual ? neededInBag(state, judge.usual) : new Set();   // (Shield Arm: what his other runs would wear too)
+    const needed = judge.usual ? neededInBag(state, judge.usual) : new Set();   // (in a Trial's run: what his other runs would wear too)
     const byType = {};
     if (!BALANCE.rewards.keepByWorth) {   // (the switch at 0: by score, as before the measure)
         for (const item of state.inventory) (byType[item.type] ||= []).push(item);
@@ -318,7 +318,7 @@ export function addItem(game, item) {
     if (!candidates.length) return { kept: true, salvaged: null };
     let low = null;   // (the first of the least worth: ties go by itemScore, then by the bag's order, as before)
     for (const item of candidates) {
-        const stages = BALANCE.rewards.keepByWorth ? judge.place(item).stages : itemScore(item);   // (the switch at 0: the lowest score)
+        const stages = BALANCE.rewards.keepByWorth ? (judge.usual || judge).place(item).stages : itemScore(item);   // (the switch at 0: the lowest score)
         if (!low || stages < low.stages || (stages === low.stages && itemScore(item) < itemScore(low.item))) low = { item, stages };
     }
     const worst = low.item;

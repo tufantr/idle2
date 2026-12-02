@@ -66,7 +66,7 @@ import { HALL, HALL_STAGES, hallRoom } from './data/clanhall.js';
 import { renderClanWords } from './ui/render.js';
 import { talentPoints, buildsOpen } from './systems/talents.js';
 import { STRATUM_STAGES, stratumById } from './data/strata.js';
-import { nextTrialTarget, weeklyGoal } from './systems/trials.js';
+import { trialAim, weeklyGoal } from './systems/trials.js';
 import { BASE } from './core/modifiers.js';
 import { VERSION } from './version.js';
 import { createUpdateCheck } from './ui/update.js';
@@ -1348,7 +1348,7 @@ function handleEvents(events) {
                         lines: [`A ${rank.cloak} cloak, for ${count} prestige${count === 1 ? '' : 's'}`, paid] });
                     if (trial) toast(`${trials.length > 1 ? 'A Pact' : 'Trial'}: ${trials.map(t => t.name).join(', ')}.`, 'prestige', pic(trial.icon));
                 } else if (trial) {
-                    const aims = trials.map(t => nextTrialTarget(game.state, t)).filter(x => x !== null);
+                    const aims = trials.map(t => trialAim(game.state, t)).filter(x => x !== null);
                     rewards.celebrate({ key: `trial:${trials.map(t => t.id).join('+')}`, kind: 'prestige', icon: sprite(trial.icon, { scale: 2 }), kicker: trials.length > 1 ? `A Pact of ${trials.length} begins` : 'A Trial begins',
                         title: trials.length > 1 ? trials.map(t => t.name).join(' · ') : trial.name,
                         lines: [...trials.map(t => t.rule), aims.length ? `Stage ${fmt(Math.min(...aims))} for a record` : `Stage ${fmt(weeklyGoal(game.state, Date.now()).target)} for this week's laurel`, paid] });
@@ -1501,12 +1501,15 @@ function handleEvents(events) {
             }
             case 'trialTier': {   // a Trial's tier cleared: a record, and the next rung
                 const trial = trialById(ev.id);
-                if (!trial) break;
-                const target = nextTrialTarget(game.state, trial);
+                // one monster can clear several, where a deep hero's first run in a Trial begins past its first tiers: one card for them all
+                const together = events.filter(e => e.type === 'trialTier' && e.id === ev.id);
+                if (!trial || ev !== together.at(-1)) break;
+                const n = together.length;
+                const target = trialAim(game.state, trial);
                 // the five tiers, then the ladder's rungs past them (data/trials.js TRIAL_LADDER)
-                const kicker = ev.tier < TRIAL_TIERS ? `Trial · tier ${ev.tier} of ${TRIAL_TIERS}` : ev.tier === TRIAL_TIERS ? 'Trial · all five tiers' : `Trial · rung ${ev.tier - TRIAL_TIERS}`;
-                rewards.celebrate({ key: `trial:${ev.id}:${ev.tier}`, kind: ev.last ? 'legend' : 'medal', icon: sprite(trial.icon, { scale: 2 }), kicker, title: trial.name,
-                    lines: [`A record: your tokens are ×${BASE_RECORD_MULT} stronger`, ...(target ? [`${ev.tier >= TRIAL_TIERS ? 'Its ladder goes on: ' : 'Next: '}stage ${fmt(target)}`] : [])] });
+                const kicker = n > 1 ? `Trial · ${n} tiers at once` : ev.tier < TRIAL_TIERS ? `Trial · tier ${ev.tier} of ${TRIAL_TIERS}` : ev.tier === TRIAL_TIERS ? 'Trial · all five tiers' : `Trial · rung ${ev.tier - TRIAL_TIERS}`;
+                rewards.celebrate({ key: `trial:${ev.id}:${ev.tier}`, kind: together.some(e => e.last) ? 'legend' : 'medal', icon: sprite(trial.icon, { scale: 2 }), kicker, title: trial.name,
+                    lines: [n > 1 ? `${n} records: your tokens are ×${fixed(BASE_RECORD_MULT ** n)} stronger` : `A record: your tokens are ×${BASE_RECORD_MULT} stronger`, ...(target ? [`${ev.tier >= TRIAL_TIERS ? 'Its ladder goes on: ' : 'Next: '}stage ${fmt(target)}`] : [])] });
                 break;
             }
             case 'record': {   // every 25 stages of all-time best: the tokens grow stronger (once there are tokens to strengthen)

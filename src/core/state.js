@@ -763,10 +763,10 @@ function normalise(data, now) {
     const active = trialIds({ trials });
     // (a laurel comes once a week, three with a Pact: 5,000 is decades of them, and keeps the records' power a number)
     state.trials = { active: active.length ? active : null, cleared: {}, best: {}, laurels: Math.min(5000, Math.max(0, Math.floor(Number(trials.laurels) || 0))), weekly: null, waiting: null };
-    // (a tier is never lost: those an older page dropped, with a Trial it didn't know, come back from `meta.tiers`)
-    const tiers = isPlainObject(data?.meta?.tiers) ? data.meta.tiers : {};
+    // (a tier is never lost: those an older page dropped, with a Trial it didn't know, come back from `meta`: systems/trials.js keepTiers)
+    const copies = [trials.cleared, data?.meta?.tiers, data?.meta?.trialTiers].filter(isPlainObject);
     for (const t of TRIALS) {
-        const n = Math.min(TRIAL_MAX_TIER, Math.max(Math.floor(Number(trials.cleared?.[t.id]) || 0), Math.floor(Number(tiers[t.id]) || 0)));
+        const n = Math.min(TRIAL_MAX_TIER, Math.max(0, ...copies.map(kept => Math.floor(Number(kept[t.id]) || 0))));
         if (n > 0) state.trials.cleared[t.id] = n;
         // the best stage reached in it: at least what its tiers cleared ask (saves from before the weekly Trial)
         const best = Math.max(Math.floor(Number(trials.best?.[t.id]) || 0), n > 0 ? trialTarget(t, n) : 0);

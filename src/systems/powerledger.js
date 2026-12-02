@@ -81,10 +81,11 @@ export function powerLedger(state) {
     const tokens = trialBite(S).noTokens ? 0 : held;   // (nothing in the Faithless Trial)
     const hpBase = BASE.baseHp + BASE.hpPerCombatLevel * (d.combatLevel - 1);
     const layer = (k, m) => 1 + BASE[k] * tokens * m;
+    const byDefence = S.combat.mode !== 'clan' && !!trialBite(S).byDefence;   // (Shield Arm: what defence is worth is his attack's)
     const reckon = {
         // gear against none at all: defence is then nothing, so it is counted from one point
-        gear: () => ({ atk: (BASE.unarmedAtk + mods.gearAtk) / BASE.unarmedAtk, def: Math.max(1, mods.gearDef), hp: (hpBase + BASE.hpPerDef * mods.gearDef) / hpBase }),
-        records: () => ({ atk: layer('tokenAtk', rec.mult) / layer('tokenAtk', 1), def: layer('tokenDef', rec.mult) / layer('tokenDef', 1), hp: layer('tokenHp', rec.mult) / layer('tokenHp', 1) })
+        gear: () => ({ atk: byDefence ? Math.max(1, mods.gearDef) : (BASE.unarmedAtk + mods.gearAtk) / BASE.unarmedAtk, def: Math.max(1, mods.gearDef), hp: (hpBase + BASE.hpPerDef * mods.gearDef) / hpBase }),
+        records: () => ({ atk: byDefence ? layer('tokenDef', rec.mult) / layer('tokenDef', 1) : layer('tokenAtk', rec.mult) / layer('tokenAtk', 1), def: layer('tokenDef', rec.mult) / layer('tokenDef', 1), hp: layer('tokenHp', rec.mult) / layer('tokenHp', 1) })
     };
     const parts = SOURCES.filter(p => !p.when || p.when(S)).map(p => {
         let r;

@@ -21,7 +21,7 @@
 //                                                 # with the week's picked, and 'trialfight' a fight
 //                                                 # in a Pact; 'ascend' the
 //                                                 # dialog's Ascend row with what it opens ('ascend3' and 'ascend4' before
-//                                                 # those two), 'ascended' its card, 'shieldarm' a fight in Shield Arm and
+//                                                 # those two), 'ascended' its card, 'shieldarm' a fight in Shield Arm, 'tiersatonce' a deep hero's first and
 //                                                 # 'shieldpick' its card in the dialog,
 //                                                 # 'pets' the Collection, 'capes' Settings' capes, 'medals' their
 //                                                 # ladders, 'petfight' a gilded pet in the fight;
@@ -228,6 +228,18 @@ const STEPS = {
         for (const type of ['Weapon', 'Body']) s.inventory.push(generateDrop(7, true, s.idCounter++, 5, [{ type, weight: 1 }], { rarity: 'legendary' }));
         g.recompute(); g.setStage(712); FI.switchTab('combat'); if (!s.combat.active) FI.toggleCombat();
         s.combat.hp = g.derived.maxHp;
+    },
+    // a deep hero's first run in Shield Arm: it begins past its first tiers, and one monster clears them
+    tiersatonce: async () => {
+        document.head.insertAdjacentHTML('beforeend', '<style>#celebrate { display: block !important; }</style>');
+        const g = FI.game(); const s = g.state;
+        Object.assign(s.ascension, { count: 17, stars: 300 }); Object.assign(s.combat, { bestStage: 3450, maxStage: 3400 }); Object.assign(s.prestige, { tokens: 1e60, runStartedAt: 0 }); s.trials.active = null; s.trials.cleared = { brutes: 15 };
+        const { ACHIEVEMENTS } = await import('/src/data/achievements.js');
+        for (const a of ACHIEVEMENTS) s.achievements[a.id] = true;   // (a hero this deep has his medals: their cards would come first)
+        s.equipped.Body = { ...s.equipped.Body, def: 3e24 }; s.combat.bestStage = 3460; s.combat.lordsBeaten = 3400;
+        g.recompute(); FI.switchTab('combat'); g.startTrial('shield_arm'); if (!s.combat.active) FI.toggleCombat();
+        for (let i = 0; i < 120 && !/at once/i.test(document.querySelector('.celebration')?.textContent || ''); i++) await new Promise(r => setTimeout(r, 250));
+        await new Promise(r => setTimeout(r, 500));
     },
     trialfight: () => { const g = FI.game(); g.state.trials.active = ['no_camp', 'brutes']; g.recompute(); FI.switchTab('combat'); if (!g.state.combat.active) FI.toggleCombat(); },
     banner: async () => {   // three levels of this week's clan boss felled: the chip under the hero says ×2

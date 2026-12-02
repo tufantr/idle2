@@ -25,7 +25,7 @@ import { enemyForStage, MAX_MITIGATION, BALANCE } from '../core/formulas.js';
 import { CAMP_UPGRADES, campMultiplier } from '../data/camp.js';
 import { SMITHING_TYPES, TYPE_SLOTS } from '../data/items.js';
 import { forgeMult } from '../data/workshop.js';
-import { trialBite, trialEnemyAtk } from '../data/trials.js';
+import { trialBite, trialIds, trialEnemyAtk } from '../data/trials.js';
 import { STAGES_PER_ZONE } from '../data/zones.js';
 
 /** A boss's blow under this share of the hero's health doesn't threaten him: defence and health count for nothing there (from the deep ladder on: stageBoss.to). */
@@ -86,16 +86,19 @@ function attackFor(blow, def) {
  * recompute worked out), so nothing heavy is worked out again; the wall's camp, potion and Focus go in by ratio. Without
  * them, or in a clan fight (whose figures leave out a Trial, the banner and the talents), it works them out afresh, on
  * the first question asked: a judge nobody asks costs nothing. `camp`: 'wall' (gear, kept through every run: judged on
- * the camp the hero has at his wall) or 'run' (a camp level, this run's: judged on the camp bought so far). `byDefence`:
- * he strikes with his defence, as the run's rule says (Shield Arm).
+ * the camp the hero has at his wall) or 'run' (a camp level, this run's: judged on the camp bought so far).
  */
-export function wallJudge(state, given = {}, { camp = 'wall', byDefence = !!trialBite(state).byDefence } = {}) {
+export function wallJudge(state, given = {}, { camp = 'wall' } = {}) {
     let base = null;
     let usual = null;
-    const at = () => (base ||= wallBase(state, given, camp, byDefence));
+    const at = () => (base ||= wallBase(state, given, camp));
     const judge = {
-        /** Where he strikes with his defence, the judge of his other runs, where he doesn't: gear is kept through all of them, so the bag asks it too. Else none. */
-        get usual() { return byDefence ? (usual ||= wallJudge(state, given, { camp, byDefence: false })) : null; },
+        /**
+         * In a Trial's run, the judge of his other runs, under no rule; null in a plain one. Gear is kept through every run, so what the bag
+         * lets go by itself and where a sure piece goes are theirs to say: a better sword is nothing to a run fought with the shield, and
+         * under harder blows a thinner plate with crits looks worse than it is.
+         */
+        get usual() { return trialIds(state).length ? (usual ||= wallJudge({ ...state, trials: { ...state.trials, active: null } }, {}, { camp })) : null; },
         /** The wall's figures: { stage, best, gHp, gAtk, threat, survival, def, hp }. */
         get wall() { const b = at(); return { stage: b.stage, best: b.best, gHp: b.gHp, gAtk: b.gAtk, threat: b.threat, survival: b.survival, def: b.def, hp: b.hp }; },
         /** Stages a change is worth, from its ratios (a camp level's, or equipGain's). */
@@ -126,7 +129,7 @@ export function wallJudge(state, given = {}, { camp = 'wall', byDefence = !!tria
 }
 
 /** The figures a judge works from (wallJudge): the hero's sums and stats at his wall, the boss there, and the measure. */
-function wallBase(state, given, camp, byDefence) {
+function wallBase(state, given, camp) {
     const c = state.combat;
     const levels = camp === 'run' ? Object.fromEntries(CAMP_UPGRADES.map(u => [u.id, state.camp?.[u.id] || 0])) : wallCampLevels(state);
     const wall = atTheWall(state, levels);
@@ -178,7 +181,7 @@ function wallBase(state, given, camp, byDefence) {
 
     /** Stages a change is worth, from its ratios (`r`: 0.38 is +38%, as equipGain gives them; `dps` the damage a second, else `atk`). */
     const stagesOf = r => {
-        const rDps = 1 + (r.dps ?? (byDefence ? r.def : r.atk) ?? 0);
+        const rDps = 1 + (r.dps ?? (bite.byDefence ? r.def : r.atk) ?? 0);
         const clock = Math.log(Math.max(1e-12, rDps)) / Math.log(gHp);
         if (!survival) return clock;
         const h1 = hp * (1 + (r.hp || 0));
@@ -205,7 +208,7 @@ function wallBase(state, given, camp, byDefence) {
     /** The ratios a change of the sums makes (as equipGain's: atk, def, hp, and dps, the damage a second). */
     const ratiosOf = x => {
         const defR = mods.gearDef > 0 ? (mods.gearDef + x.def) / mods.gearDef : x.def > 0 ? Infinity : 1;
-        const atk = byDefence ? defR : (atk0 + x.atk) / atk0;
+        const atk = bite.byDefence ? defR : (atk0 + x.atk) / atk0;
         const hpR = ((hpBase + BASE.hpPerDef * (mods.gearDef + x.def)) * (1 + mods.hpMult + x.hpMult)) / ((hpBase + BASE.hpPerDef * mods.gearDef) * (1 + mods.hpMult));
         const dps = atk * rate(mods.critChance + x.critChance, mods.critDmg + x.critDmg, speed + x.attackSpeed) / rate0;
         return { atk: atk - 1, def: defR - 1, hp: hpR - 1, dps: dps - 1 };

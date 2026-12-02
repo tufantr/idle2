@@ -22,7 +22,7 @@ import { specialFight } from '../systems/resume.js';
 import { fmt, seconds, duration, escapeHtml as esc, shareInWords, gainParts } from './format.js';
 import { sprite, spriteHeight, heroSprite, heroLayers, monsterSpriteKey, itemSpriteKey, resIcon, glyph, petFigure } from './sprites.js';
 import { DUNGEON_ART, fightTab } from './features.js';
-import { activeTrials, nextTrialTarget } from '../systems/trials.js';
+import { activeTrials, trialAim } from '../systems/trials.js';
 import { combatLevelForXp } from '../core/xp.js';
 import { fightSummary } from './announce.js';
 import { inSight } from './smallwindow.js';
@@ -791,7 +791,7 @@ export function createScene(root, actions) {
             const trial = trials[0];
             el.trial.hidden = !trial;
             if (trial) {
-                const targets = trials.map(t => nextTrialTarget(state, t)).filter(x => x !== null);
+                const targets = trials.map(t => trialAim(state, t)).filter(x => x !== null);
                 const target = targets.length ? Math.min(...targets) : null;
                 const name = trials.length > 1 ? `Pact of ${trials.length}` : trial.name;
                 setMarkup(el.trial, `${trials.map(t => sprite(t.icon, { scale: 0.5, cls: 'res-spr' })).join('')} ${esc(name)}${target ? ` · to ${fmt(target)}` : ''}`);
