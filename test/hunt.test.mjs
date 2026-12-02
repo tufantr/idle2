@@ -12,6 +12,7 @@ import { huntBlock, huntKind, huntMs, landPrey } from '../src/systems/hunt.js';
 import { onEnemyDeath, spawnEnemy, onPlayerDeath, onBossTimeout } from '../src/systems/combat.js';
 import { autoPrestigeIn } from '../src/systems/prestige.js';
 import { applyOffline } from '../src/systems/offline.js';
+import { enterDungeon } from '../src/systems/dungeon.js';
 
 const T0 = 1_760_000_000_000;
 const meadow = BESTIARY[0];
@@ -124,7 +125,10 @@ test('a fall, a boss that holds out, a prestige and a stage picked by hand each 
     game.state.combat.hp = 0; onPlayerDeath(game);
     assert.deepEqual([game.state.combat.hunt, game.state.combat.farmMode], [null, false]);
     assert.ok(game.state.combat.stage > 300, 'he falls back from the climb he left, not from the meadow');
-    assert.ok(game.drainEvents().some(e => e.type === 'huntOff'));
+    let said = game.drainEvents();
+    assert.ok(said.some(e => e.type === 'huntOff'));
+    assert.equal(said.find(e => e.type === 'death').stage, meadow.monsters[0].at, 'and it is told where he fell, not where he goes back to');
+    assert.match(game.state.log.at(-1).text, /defeated at stage 1, hunting\. Back to stage 31/);
     game = deep();
     const boss = BESTIARY[4].monsters.find(m => m.boss);
     game.startHunt(boss.name); onBossTimeout(game);
@@ -141,6 +145,49 @@ test('a fall, a boss that holds out, a prestige and a stage picked by hand each 
     game = start();
     game.setFarmMode(true);
     assert.deepEqual([game.state.combat.hunt, game.state.combat.farmMode], [null, true]);
+});
+
+test('a Travel refused in the middle of another fight leaves the hunt as it is', () => {
+    const game = deep();
+    game.startHunt(meadow.monsters[0].name);
+    const hunt = { ...game.state.combat.hunt };
+    game.startClanFight({ week: '2026-W49', hp: 1e9, maxHp: 1e9 });
+    game.drainEvents();
+    assert.equal(game.travel(200), false);
+    assert.equal(game.setStage(200), false);
+    assert.deepEqual([game.state.combat.hunt, game.state.combat.farmMode], [hunt, true]);
+});
+
+test('a hunt that went through a page running the older game is his only while he still stands where it took him', () => {
+    const game = deep();
+    const s = game.state;
+    const kind = meadow.monsters[0];
+    s.stats.killsByMonster[kind.name] = 40;
+    game.startHunt(kind.name);
+    const older = change => { const raw = JSON.parse(game.serialize(T0)); change(raw.combat, raw); const c = migrateState(raw, T0).combat; return [c.hunt?.name || null, c.stage, c.farmMode]; };
+    assert.deepEqual(older(() => {}), [kind.name, kind.at, true], 'untouched, it goes on');
+    assert.deepEqual(older((c, raw) => { raw.stats.killsByMonster[kind.name] = 120; }), [null, 320, false], 'its star won there: back to the climb');
+    assert.deepEqual(older(c => { c.maxStage = 250; c.stage = 230; c.farmMode = false; }), [null, 230, false], 'prestiged there, or climbing again: where he is');
+    assert.deepEqual(older(c => { c.stage = 200; c.farmMode = true; }), [null, 200, true], 'staying on another stage there: he stays on it');
+});
+
+test('the welcome-back counts the climb, not the way to a hunt and home', () => {
+    const away = (start, hours) => {
+        const game = deep();
+        game.state.combat.farmMode = false;
+        start(game);
+        game.state.combat.stallMs = 0;
+        const top = game.state.combat.maxStage;
+        const back = new Game(JSON.parse(game.serialize(T0)), T0);
+        back.state.settings.autoPrestige = false;
+        return { summary: applyOffline(back, T0 + hours * 3_600_000), climbed: back.state.combat.maxStage - top, hunting: !!back.state.combat.hunt };
+    };
+    const kind = meadow.monsters[0];
+    const done = away(g => { g.state.stats.killsByMonster[kind.name] = 95; g.startHunt(kind.name); }, 0.1);
+    assert.equal(done.hunting, false);
+    assert.ok(done.summary.stages <= Math.max(0, done.climbed), `${done.summary.stages} stages gained, ${done.climbed} climbed`);
+    const still = away(g => { g.startLandHunt(BESTIARY[0].id); }, 0.1);
+    if (still.hunting) assert.equal(still.summary.stages, 0, 'still hunting: he has climbed nothing');
 });
 
 test('saves keep a hunt that can go on, and it goes on while the player is away', () => {

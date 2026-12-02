@@ -610,7 +610,8 @@ function beat() {
     // (not while a save that couldn't be read waits to be restored: these would write over its backups)
     if (now - lastBackup > BACKUP_INTERVAL_MS && !loadProblem && !pending) { lastBackup = now; rotateBackup(game.serialize(now), now); }
     // the sync that failed, tried again (until it has chosen, nothing is uploaded)
-    if (cloud.loggedIn && !cloudReady && !syncing && !document.hidden && now >= syncRetryAt) syncFromCloud();
+    // (in its small window the game is played for hours with the page hidden: an upload refused there must be tried again too)
+    if (cloud.loggedIn && !cloudReady && !syncing && inSight() && now >= syncRetryAt) syncFromCloud();
     if (cloud.loggedIn && cloudReady && game.state.settings.cloudSync && now - lastCloudSave > CLOUD_SAVE_MS) cloudSave(false);
     // the Clan tab's board, only while someone is there (an untouched page kept the free database awake)
     if (ui.tab === 'clan' && playerAround(now) && cloud.loggedIn && !ui.social.loading && now - ui.social.fetchedAt > CLAN_POLL_MS) refreshSocial();
@@ -2195,11 +2196,16 @@ window.FI = {
     /** Fold the full-screen fight back into the page (it goes on), or let it fill the screen again. */
     battleFull(on) { setBattleFull(on); render(); },
     /** The fight into its small window (ui/smallwindow.js): asked from the press itself, as the browser wants. */
-    async popOut() { if (!await small.open()) toast('The browser didn\'t open the small window.', 'error'); },
+    async popOut() {
+        if (passive) return;
+        if (!await small.open()) toast('The browser didn\'t open the small window.', 'error');
+        if (passive) small.close();   // (another tab took the game over while it was opening)
+    },
     popBack() { small.close(); },
     /** Perks in a dialog over the fight: skill points are spent without leaving it (and talent points, on its War Tree). */
     openPerks(view = 'perks') {
         ui.perks.view = view;
+        ui.perks.build = null;   // (on the build he fights with, whichever was looked at last)
         const html = renderPerksModal(game, ui.perks);
         openModal(html, 'perks');
         const overlay = document.querySelector('#modal-root .modal-overlay');

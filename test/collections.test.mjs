@@ -67,6 +67,41 @@ test('a clear brings the dungeon\'s companion about once in a hundred hours of i
     assert.deepEqual([fixed.bossPets, fixed.gildedPets, fixed.hero.pet], [{}, {}, '']);
 });
 
+test('every clear counts, the first of a visit too: a hero who ends the dungeon after each one finds the companion as well', () => {
+    const game = fresh();
+    const s = game.state;
+    Object.assign(s.combat, { bestStage: 400, maxStage: 400 });
+    s.prestige.tokens = 1e9;
+    game.recompute();
+    assert.equal(game.enterDungeon('goblin_warren'), true);
+    assert.equal(s.combat.dungeon.at, game.now, 'the run\'s start is noted as he goes in');
+    rng.setSource(() => 0);
+    for (let i = 0; i < 4000 && !s.dungeons.goblin_warren.clears; i++) game.tick(game.now + 250);
+    assert.equal(s.dungeons.goblin_warren.clears, 1);
+    assert.equal(s.bossPets.kinglet, true);
+});
+
+test('a gilded pet, a land known and a trimmed cape won while away have their cards when he is back', async () => {
+    const { applyOffline } = await import('../src/systems/offline.js');
+    const { TRIM_XP } = await import('../src/data/capes.js');
+    const { BESTIARY } = await import('../src/data/bestiary.js');
+    const game = fresh();
+    const s = game.state;
+    s.pets.pebble = true;
+    s.skills.mining.xp = TRIM_XP - 5;
+    game.startNodeAction('mining', 'copper_ore');
+    for (const m of BESTIARY[0].monsters) s.stats.killsByMonster[m.name] = 1000;
+    s.stats.killsByMonster[BESTIARY[0].monsters[0].name] = 999;
+    s.meta.savedAt = T0;
+    game.drainEvents();
+    rng.setSource(() => 0);   // (the rare find at once)
+    applyOffline(game, T0 + 3_600_000);
+    const events = game.drainEvents().filter(e => e.replayed);
+    assert.deepEqual(events.filter(e => e.type === 'petGilded').map(e => e.pet.id), ['pebble']);
+    assert.deepEqual(events.filter(e => e.type === 'capeTrimmed').map(e => e.skill), ['mining']);
+    assert.deepEqual(events.filter(e => e.type === 'landKnown'), [], 'nothing hunted, nothing known');
+});
+
 test('once every pet of a skill is found its work can turn up their gilded forms, ten times as rare, and no power', () => {
     const game = fresh();
     const s = game.state;

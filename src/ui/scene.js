@@ -676,11 +676,12 @@ export function createScene(root, actions) {
     // as clicking could (BALANCE.combat.strikeGapMs, which the strike itself keeps), for hands that can't click fast or long.
     // The click and its combo are as ever; a held press asks twice a gap, and a strike inside the gap costs nothing.
     let held = null;
-    const letGo = () => { if (held) { clearInterval(held.timer); held = null; } };
+    const letGo = () => { if (held) { held.win.clearInterval(held.timer); held = null; } };
     el.foe.addEventListener('pointerdown', event => {
         if (!actions.holdStrike?.() || lastEnemy?.chest || (event.pointerType === 'mouse' && event.button !== 0)) return;
         letGo();
-        held = { id: event.pointerId, x: event.clientX, y: event.clientY, timer: setInterval(() => strikeAt(held?.x, held?.y), Math.max(50, (actions.strikeGapMs?.() || 250) / 2)) };
+        const win = view();   // (the window it is pressed in: the page's timers slow while it is hidden behind the small window)
+        held = { id: event.pointerId, x: event.clientX, y: event.clientY, win, timer: win.setInterval(() => strikeAt(held?.x, held?.y), Math.max(50, (actions.strikeGapMs?.() || 250) / 2)) };
         try { el.foe.setPointerCapture?.(event.pointerId); } catch { /* a pointer the page can't hold (gone already): the press still strikes until let go */ }
     });
     el.foe.addEventListener('pointermove', event => { if (held && event.pointerId === held.id) { held.x = event.clientX; held.y = event.clientY; } });

@@ -148,10 +148,29 @@ export function huntKill(game, enemy) {
 }
 
 /** A hunt as a save should hold it: a kind that can be hunted and still lacks the star, whole numbers in range, or null. */
-export function soundHunt(hunt, state, maxStage) {
+function soundHunt(hunt, state, maxStage) {
     if (!hunt || typeof hunt !== 'object' || !huntKind(hunt.name)) return null;
     const to = Number(hunt.to);
     const back = Math.floor(Number(hunt.back));
     if (!KILL_STARS.includes(to) || killsOf(state, hunt.name) >= to || !(back >= 1)) return null;
     return { name: hunt.name, to, back: Math.min(back, maxStage), stay: hunt.stay === true, land: LANDS.some(g => g.id === hunt.land) ? hunt.land : null };
+}
+
+/**
+ * A save's hunt as it loads: the one he is on, or none. A page running the older game keeps `combat.hunt` and plays on without it,
+ * so it is his only while he stands on its stage, staying there. One that is over (its star won on that page, or broken) sends him
+ * back to the climb if that is where he still stands; if he has gone elsewhere since, only the hunt goes.
+ */
+export function settleHunt(state) {
+    const c = state.combat;
+    const saved = c.hunt;
+    const sound = soundHunt(saved, state, c.maxStage);
+    const kind = huntKind(saved?.name);
+    const there = c.farmMode === true && c.stage === kind?.at;
+    c.hunt = sound && there ? sound : null;
+    if (c.hunt || !saved) return;
+    if (!kind) { c.farmMode = false; return; }   // (no such kind: he climbs on from where he stands)
+    if (!there) return;
+    c.farmMode = saved.stay === true;
+    c.stage = Math.max(1, Math.min(c.maxStage, Math.floor(Number(saved.back)) || c.maxStage));
 }

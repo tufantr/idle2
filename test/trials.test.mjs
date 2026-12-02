@@ -749,3 +749,25 @@ test('the ninth Trial\'s tiers come back when a page running the older game drop
     assert.equal(odd.trials.cleared.hold_the_line, undefined, 'only whole tiers of Trials there are');
     assert.equal(odd.trials.cleared.brutes, 6);
 });
+
+test('in a Pact with Swift Bosses a boss that comes on in the middle of a long step still has its stand', () => {
+    rng.setSource(seededRandom(11));
+    const game = new Game(null, T0);
+    const s = game.state;
+    Object.assign(s.combat, { bestStage: 700, maxStage: 309, stage: 309 });
+    Object.assign(s.prestige, { count: 40, tokens: 1e15 });
+    s.ascension.count = 1;
+    s.trials.active = ['hold_the_line', 'swift_bosses'];
+    game.recompute();
+    game.enterCombat();
+    spawnEnemy(game);
+    game.drainEvents();
+    s.combat.hp = game.derived.maxHp;
+    s.combat.playerTimer = game.derived.attackInterval;
+    s.combat.enemy.hp = 1;   // (it falls at once, and the boss comes on with nearly the whole step to go)
+    game.tick(T0 + 5000);    // (a tab hidden for minutes plays in steps this long)
+    const said = game.drainEvents();
+    assert.ok(said.some(e => e.type === 'kill' && e.enemy.stage === 309));
+    assert.deepEqual(said.filter(e => e.type === 'yield').map(e => e.stage), [310], 'it yields at the end of its three seconds, and never falls to his first swing');
+    assert.ok(s.combat.maxStage >= 311);
+});
