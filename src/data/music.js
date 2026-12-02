@@ -23,7 +23,7 @@ export const PIECES = Object.freeze({
 
 /** How long each piece's loop is, in seconds: what the browser repeats of its file. Written by tools/music.py. */
 /* lengths:begin */
-export const PIECE_SECONDS = Object.freeze({});
+export const PIECE_SECONDS = Object.freeze({ hearth: 152.4663 });
 /* lengths:end */
 /** Is there music? Once the menus' piece is there: a place whose own isn't yet has that one (pieceFor). Until then Settings has no slider for it. */
 export const MUSIC_READY = !!PIECE_SECONDS.hearth;
