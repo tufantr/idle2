@@ -244,7 +244,9 @@ export const placeArt = id => DUNGEON_ART[id] || id;
 /** What an Ascension opens besides its Stars (data/ascension.js ascensionOpens), with its picture: the prestige dialog's line and the Ascension's card. */
 export const ASCENSION_OPENS = {
     trial: { icon: 'item/Shield/6', text: 'Opens Hold the Line, a ninth Trial', name: 'A ninth Trial: Hold the Line' },
-    build: { icon: 'item/Weapon/6', text: 'Opens a second War Tree build', name: 'A second War Tree build' }
+    build: { icon: 'item/Weapon/6', text: 'Opens a second War Tree build', name: 'A second War Tree build' },
+    shield: { icon: 'item/Shield/5', text: 'Opens Shield Arm, a tenth Trial', name: 'A tenth Trial: Shield Arm' },
+    deeper: { icon: 'item/Boots/7', text: 'Your runs then start at a fifth of your best stage', name: 'Runs start at a fifth of your best stage' }
 };
 
 // Each "?" card's page on the player wiki (wiki/content, wiki/pages), its foot's "More on the wiki" link: the card says the

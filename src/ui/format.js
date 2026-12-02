@@ -66,7 +66,7 @@ export function gainParts(gain) {
         if (!Number.isFinite(v)) return v > 0 ? { text: `+${word}`, up: true } : null;   // (none before: a first piece of armour)
         if (Math.abs(v) < 0.005) return null;
         const abs = Math.abs(v);
-        return { text: `${v > 0 ? '+' : '−'}${abs >= 10 ? `×${(1 + v).toFixed(0)}` : pct(abs, abs < 0.1 ? 1 : 0)} ${word}`, up: v > 0 };
+        return { text: v >= 10 ? `×${fmt(Math.round(1 + v))} ${word}` : `${v > 0 ? '+' : '−'}${pct(abs, abs < 0.1 ? 1 : 0)} ${word}`, up: v > 0 };
     };
     return gain ? [part(gain.atk, 'attack'), part(gain.def, 'defence'), part(gain.hp, 'health')].filter(Boolean) : [];
 }

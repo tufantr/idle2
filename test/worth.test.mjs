@@ -357,6 +357,77 @@ test('the camp\'s tokens say what their next level is worth at the wall: deep, d
     assert.equal(level(at300, 'armory'), 0, 'so a level of the Rack is worth nothing');
 });
 
+test('in Shield Arm he strikes with his defence: the plate before the sword, the Armour Rack for the Whetstone', () => {
+    const game = deepHero(1300);
+    const s = game.state;
+    rng.setSource(seededRandom(5));
+    const bare = item => { item.affixes = []; return item; };   // (attack and defence alone: a crit counts in either run)
+    const plate = bare(frontier(game, 'Body', 'mythic', 60001));
+    const sword = bare(frontier(game, 'Weapon', 'mythic', 60002));
+    s.equipped.Body.affixes = []; s.equipped.Weapon.affixes = [];
+    s.inventory.push(plate, sword);
+    game.recompute();
+    const level = (judge, id) => judge.stagesOf(id === 'whetstone' ? { atk: 0.05 } : { def: 0.05 });
+    const plain = judgeOf(game);
+    assert.ok(plain.worth(sword) > 1 && plain.worth(plate) === 0, 'a plain run: the sword, and nothing in the plate');
+    s.trials.active = ['shield_arm'];
+    game.recompute();
+    const shield = judgeOf(game);
+    assert.ok(shield.worth(plate) > 1, `the plate ${shield.worth(plate).toFixed(2)} stages`);
+    assert.equal(shield.worth(sword), 0, 'and nothing in the sword');
+    assert.equal(findUpgrade(s, shield).item, plate, 'the dock offers the plate');
+    const run = wallJudge(s, game, { camp: 'run' });
+    assert.equal(level(run, 'whetstone'), 0);
+    assert.ok(Math.abs(level(run, 'armory') - Math.log(1.05) / Math.log(run.wall.gHp)) < 1e-9, 'a level of the Armour Rack is worth what the Whetstone\'s is in a plain run');
+    // what an Equip says it does, and the judge worked out afresh, agree with it
+    const gain = equipGain(s, plate, 'Body');
+    assert.ok(Math.abs(gain.atk - gain.def) < 1e-6 && gain.atk > 0);
+    assert.ok(Math.abs(wallJudge(s).worth(plate) - shield.worth(plate)) < 1e-6);
+    // a Pact with Glass Hero: no blow to weigh, the clock alone
+    s.trials.active = ['shield_arm', 'glass'];
+    game.recompute();
+    assert.ok(judgeOf(game).worth(plate) > 1);
+});
+
+test('in Shield Arm the bag keeps what his other runs would wear: a better sword is never salvaged by itself, nor the ring put aside for the run', () => {
+    const game = deepHero(1300);
+    const s = game.state;
+    rng.setSource(seededRandom(5));
+    const bare = item => { item.affixes = []; return item; };
+    s.equipped.Weapon.affixes = []; s.equipped.Body.affixes = [];
+    s.trials.active = ['shield_arm'];
+    s.settings.autoSalvage = 'weaker';
+    game.recompute();
+    const sword = bare(frontier(game, 'Weapon', 'mythic', 60002));
+    const plate = bare(frontier(game, 'Body', 'mythic', 60001));
+    assert.equal(judgeOf(game).worth(sword), 0);
+    assert.equal(addItem(game, sword).kept, true, 'the Weaker auto-salvage keeps it');
+    assert.equal(addItem(game, plate).kept, true);
+    assert.ok(!weakerInBag(s, judgeOf(game)).includes(sword), 'and Salvage weaker');
+    assert.equal(findUpgrade(s, judgeOf(game)).item, plate, 'while the dock offers what this run wants');
+    assert.equal(isUpgrade(s, sword, judgeOf(game)), false);
+    // worse than what is worn for either kind of run: salvaged as ever
+    const junk = { ...bare(frontier(game, 'Weapon', 'common', 60003)), atk: 1, def: 0 };
+    assert.equal(addItem(game, junk).kept, false);
+    // a full bag: the sword stays, whatever else goes
+    for (let i = 0; i < 80; i++) s.inventory.push({ ...junk, id: 61000 + i });
+    const full = { ...bare(frontier(game, 'Ring', 'common', 60004)), atk: 1, def: 1 };
+    s.settings.autoSalvage = 'off';
+    addItem(game, full);
+    assert.ok(s.inventory.includes(sword) && s.inventory.includes(plate));
+    // a ring of crits put aside for one of plain defence: kept for the runs after
+    const crit = s.equipped.Ring1;
+    crit.affixes = [{ id: 'critDmg', name: 'Crit Damage', stat: 'critDmg', value: 0.5, format: 'pct' }];
+    s.inventory = [crit];
+    s.equipped.Ring1 = { ...crit, id: 60005, affixes: [], def: crit.def * 3 };
+    game.recompute();
+    assert.ok(!weakerInBag(s, judgeOf(game)).includes(crit));
+    // a plain run asks one judge, as before
+    s.trials.active = null;
+    game.recompute();
+    assert.equal(judgeOf(game).usual, null);
+});
+
 test('with the switch BALANCE.rewards.dueByWorth a sure piece goes where it adds the most at the wall: deep, the weapon', async () => {
     const { BALANCE } = await import('../src/core/formulas.js');
     const { laggingSlot, dueSlot } = await import('../src/systems/inventory.js');

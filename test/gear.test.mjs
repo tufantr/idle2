@@ -116,6 +116,7 @@ test('a legendary sword for a rare one: the hero is seen to grow stronger, by th
     assert.equal(gainWords(equipGain(g.state, helm)).split(', ')[0], '+defence');
     assert.equal(gainWords({ atk: 0.002, def: 0, hp: 0 }), '', 'a change too small to see says nothing');
     assert.equal(gainWords({ atk: -0.25, def: 0.031, hp: 0 }), '−25% attack, +3.1% defence');
+    assert.equal(gainWords({ atk: 14.2, def: 9.5, hp: 0 }), '×15 attack, +950% defence', 'a huge one is a multiplier, and no plus before it');
 });
 
 test("the welcome-back card's best find: the rarest new piece, or a plainer one that beats what he wears", () => {

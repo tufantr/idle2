@@ -1892,6 +1892,7 @@ still gives at most its own. Measured: bots that played every day lost a whole P
 | Fasting | No food, no potions, no health back while fighting (`noFood`, `noPotion`, `noRegen`: no regeneration, no lifesteal; resting heals) | 170 | 20 / 10–20 / 18–20 | 50–60 | 1 |
 | Faithless | Tokens give nothing (`noTokens`) | 125 | 70 / 90 / 110 | 460 | 10 |
 | Hold the Line (from the first Ascension) | Monsters hit twice as hard for every 150 stages, and no stage boss falls in its first ten seconds (`deepAtk` 150, `hold` 10,000) | 275 | — (at 450: 7) | 42 with food, 80 without | 1 |
+| Shield Arm (from the third Ascension) | The hero strikes with his defence; what he has for attack counts for nothing (`byDefence`) | 300 | — / — / 4 (at 450: 3) | 23 | 1 |
 
 How the rules were sized (`tools/trials.mjs`, heroes the simulator saved at best 200, 260 and 320 with
 `--save-at`, three seeds each, and at 600 and 1,000): a rule costs a run about the same number of stages at
@@ -1934,7 +1935,15 @@ stand (killing sooner cuts the blows, so the Blade did as well as the Bulwark); 
 every 100 stages (blows past anyone's health: only the capstone or killing first worked). It is never the week's Trial, as a player
 who hasn't ascended couldn't play it, and its tiers and rungs are records as any other's.
 
-What it does to the pace (`tools/batch.mjs --seeds=7 --hours=400 --auto`, the same seeds with it and without): nothing before the first
+**Shield Arm** (December 2026, the owner's pick for the third Ascension): the other rule an Ascension opens, the other way round. `deriveStats` gives him his
+defence for his attack, so a weapon, the Whetstone, Knight and every attack bonus do nothing, and a plate, the Armour Rack and every defence bonus do both jobs; crits, swing
+speed and the combo count as ever. From stage ~700 armour was a number (§3.6, research 047); here it is the weapon, and deep it is the lesser one, as attack has more
+bonuses: measured on the same 24 heroes it costs 3–7 stages at best 320–600, 17–23 at 800–1,000, 13–30 at 1,300–1,700 and about 60 at 2,000, with no tuning; the War Tree's builds
+are within ten stages of each other in it. The measure of gear and of the camp (`systems/worth.js`) reckons by the rule while the run lasts: the dock offers the plate, the Armour
+Rack says the stages, the Whetstone none. **Gear is kept through every run, so the bag asks the hero's other runs too** (`judge.usual`): without that, the Weaker auto-salvage and a full
+bag would have melted a better sword found there. Nor does a best stage made in it note the camp that pushed the wall (`noteWallCamp`).
+
+What Hold the Line does to the pace (`tools/batch.mjs --seeds=7 --hours=400 --auto`, the same seeds with it and without): nothing before the first
 Ascension (stage 400 at hour 50 either way), then about a thirtieth more. By hour 400 the hero is at best stage 2,130 (2,120–2,150)
 against 2,070 (2,050–2,070), with 207 records against 194.
 
@@ -2032,9 +2041,15 @@ the first time when it may, later when the Stars would raise the tokens by half 
   research's other idea, each early Ascension opening something new, came in December 2026 (below).
 
 **The first Ascensions each open a piece** (R28, P-063; Landing 6, December 2026; `ascensionOpens` in `src/data/ascension.js`): the first
-the Trial Hold the Line (§3.26), the second a second War Tree build (§3.33). The prestige dialog's Ascend row names the next one only,
-the Ascension's card what it opened, and a hero already past them has both at once (What's new says so: `seen:ascended`,
-`seen:builds`). The third and fourth are to come (the owner's pick of options).
+the Trial Hold the Line (§3.26), the second a second War Tree build (§3.33), the third the Trial Shield Arm (§3.26), the fourth runs that start
+deeper. The prestige dialog's Ascend row names the next one only, the Ascension's card what it opened, and a hero already past them has them all at
+once (What's new says so: `seen:ascended`, `seen:builds`, `seen:shield_arm`, `seen:deeper`). The third and fourth were the owner's pick of options with numbers (2 December).
+
+**Runs that start deeper** (the fourth, `DEEPER_FROM`): a run begins at a fifth of the best stage (`BALANCE.prestige.deeperStartFraction`), not a tenth, from the run that Ascension
+itself begins, and a Trial's too. Measured from the first prestige on, so the most it can be worth (`tools/batch.mjs`, four seeds, 300 hours, always on): best 2,060 against 1,990, a run
+31 minutes against 33. On eight heroes of best 450 to 2,000 it saves a run its first one to three minutes and ends it at the same stage; none fell at the start, not even with no tokens
+(an Ascension's own run, Faithless) or in a Pact of Faithless, No Camp and Thick Hides, which still reach a third of the best. A third of the best (0.35) gave 2,100 and 28 minutes,
+and was left: nothing would remain for a later one.
 
 ### 3.28 Supplies: food and potions that carry the fight
 

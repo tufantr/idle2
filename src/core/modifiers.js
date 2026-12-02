@@ -378,7 +378,7 @@ export function deriveStats(state, mods = collectModifiers(state)) {
 
     return {
         combatLevel,
-        atk: Math.round(atk),   // rounded, not cut: a new hero's first +5% (10 -> 10.5) shows as 11
+        atk: Math.round(bite.byDefence ? def : atk),   // rounded, not cut: a new hero's first +5% (10 -> 10.5) shows as 11. In Shield Arm he strikes with his defence (data/trials.js)
         def: Math.round(def),
         maxHp: Math.floor(maxHp),
         critChance: Math.min(BASE.caps.critChance, BASE.baseCritChance + mods.critChance),

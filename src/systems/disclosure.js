@@ -12,8 +12,8 @@ import { ANVIL_LEVEL_PER_UPGRADE, BENCH_LEVEL_PER_UPGRADE, BENCH_SLOTS } from '.
 import { SMITHING_TYPES, BAG_SIZE, BAG_UPGRADE } from '../data/items.js';
 import { levelForXp, combatLevelForXp, MAX_LEVEL } from '../core/xp.js';
 import { BALANCE } from '../core/formulas.js';
-import { TRIALS_FROM } from '../data/trials.js';
-import { ASCEND_FROM, BUILDS_FROM } from '../data/ascension.js';
+import { TRIALS_FROM, trialById } from '../data/trials.js';
+import { ASCEND_FROM, BUILDS_FROM, startsDeeper } from '../data/ascension.js';
 import { potionsFor } from '../data/potions.js';
 import { DUNGEON_TIER_CLEARS } from '../data/dungeons.js';
 import { CHARMS } from '../data/charms.js';
@@ -41,6 +41,8 @@ export const DISCLOSURES = [
     { id: 'ascension',    when: s => s.combat.bestStage >= ASCEND_FROM || (s.ascension?.count || 0) > 0 },   // the prestige dialog's Ascend
     { id: 'stars',        when: s => (s.ascension?.stars || 0) > 0 },   // the purse's Stars
     { id: 'ascended',     when: s => (s.ascension?.count || 0) >= 1 },   // the first Ascension made: Hold the Line (data/trials.js), and What's new of it
+    { id: 'shield_arm',   when: s => (s.ascension?.count || 0) >= trialById('shield_arm').ascensions },   // the third: Shield Arm, and What's new of it
+    { id: 'deeper',       when: s => startsDeeper(s.ascension?.count) },   // the fourth: runs that start deeper (core/formulas.js prestigeStartStage), and What's new of it
     { id: 'trials',       when: s => s.combat.bestStage >= TRIALS_FROM || !!s.trials?.active || Object.keys(s.trials?.cleared || {}).length > 0 },   // the prestige dialog's Trials
     { id: 'legacy',       when: s => s.prestige.count >= 1 },   // Legacy (core/modifiers.js legacyMult): from the second prestige, in its dialog
     { id: 'power_sources', when: s => s.prestige.count >= 1 },  // the hero's panel's Sources of power (systems/powerledger.js): a prestige in, there is more than gear to tell apart

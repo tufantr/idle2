@@ -111,6 +111,7 @@ export const BALANCE = {
         tokenDivisor: 5,
         tokenExp: 1.5,
         startStageFraction: 0.10,
+        deeperStartFraction: 0.20,   // from the fourth Ascension (data/ascension.js DEEPER_FROM)
         minRunMs: 10 * 60 * 1000,   // a run lasts at least this long before it can be prestiged
         fullRunFraction: 0.5,       // the per-prestige skill point needs a run this share of your best
         spPerPrestige: 1,
@@ -350,8 +351,9 @@ export function goldPerKillAtStage(stage, goldMult = 1) {
     return goldForKill({ maxHp: Math.floor(enemyBaseStats(Math.max(1, stage)).hp), boss: false }, goldMult);
 }
 
-export function prestigeStartStage(bestStage) {
-    return Math.max(1, Math.floor(bestStage * BALANCE.prestige.startStageFraction));
+/** The stage a new run begins at: a share of the best, the greater one for a hero whose runs start deeper (data/ascension.js startsDeeper). */
+export function prestigeStartStage(bestStage, deeper = false) {
+    return Math.max(1, Math.floor(bestStage * (deeper ? BALANCE.prestige.deeperStartFraction : BALANCE.prestige.startStageFraction)));
 }
 
 /** Skill points owed for reaching `bestStage` given the last stage SP was claimed for. */

@@ -39,6 +39,7 @@ Each rule is in the table below. A few of them in more detail:
 - **{{TRIALS.find(t => t.id === 'faithless').name}}:** your tokens give nothing during the run, though the run still earns tokens. They are kept, and they all count again from the next prestige. Tokens are most of a late hero's power, which is why its tiers ask for the lowest stages.
 
 - **{{TRIALS.find(t => t.id === 'hold_the_line').name}}:** a stage boss stands on its last sliver until your hero has stood {{TRIALS.find(t => t.id === 'hold_the_line').bite.hold / 1000}} seconds before it, and then it falls; the boss's clock shows the mark. It must still be beaten down inside its usual time. Since the blows can't be cut short, attack alone won't carry you: health, dodge, [[Food|food]] and the Bulwark of the [[War Tree]] will.
+- **{{TRIALS.find(t => t.id === 'shield_arm').name}}:** your hero's defence is his attack. Weapons, the camp's {{CAMP_UPGRADES.find(u => u.stat === 'atk').name}} and everything else that raises attack do nothing; armour, shields and the {{CAMP_UPGRADES.find(u => u.stat === 'def').name}} do both jobs. Crits, attack speed and the combo count as ever. The stages shown on gear and in the camp are reckoned for this rule while the run lasts, and the bag keeps a better weapon for the runs after it, whatever your auto-salvage says.
 
 ## Pacts
 

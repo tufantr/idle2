@@ -128,6 +128,12 @@ export function isUpgrade(state, item, judge = wallJudge(state)) {
     return BALANCE.rewards.keepByWorth ? judge.place(item).stages > UPGRADE_EPS : outscores(state, item);
 }
 
+/**
+ * True if a run would wear it: this one, or, in Shield Arm, any other (systems/worth.js `usual`). Gear is kept through every
+ * run, so what the bag lets go by itself is judged by this: a better sword is nothing to a run fought with the shield.
+ */
+const worthKeeping = (state, item, judge) => isUpgrade(state, item, judge) || (!!judge.usual && isUpgrade(state, item, judge.usual));
+
 /** The slot an Equip puts an item in: its kind's one, or an empty one, else where it is worth the most (systems/worth.js). */
 function slotFor(state, item) {
     const slots = TYPE_SLOTS[item.type] || [];
@@ -186,7 +192,7 @@ export function bagByWorth(state, judge = wallJudge(state), items = state.invent
 
 /** Bag items worth equipping: the best of their type in the bag (one per slot) that beat what is worn. */
 function neededInBag(state, judge = wallJudge(state)) {
-    const needed = new Set();
+    const needed = judge.usual ? neededInBag(state, judge.usual) : new Set();   // (Shield Arm: what his other runs would wear too)
     const byType = {};
     if (!BALANCE.rewards.keepByWorth) {   // (the switch at 0: by score, as before the measure)
         for (const item of state.inventory) (byType[item.type] ||= []).push(item);
@@ -227,7 +233,7 @@ function keptForSeal(state, items = state.inventory) {
 export function weakerInBag(state, judge = wallJudge(state)) {
     const needed = neededInBag(state, judge);
     const seal = keptForSeal(state);
-    return state.inventory.filter(i => !i.locked && !needed.has(i) && !seal.has(i) && !isUpgrade(state, i, judge));
+    return state.inventory.filter(i => !i.locked && !needed.has(i) && !seal.has(i) && !worthKeeping(state, i, judge));
 }
 
 /** The bag's room: BAG_SIZE, and BAG_UPGRADE.slots more for each upgrade bought. */
@@ -296,7 +302,7 @@ export function addItem(game, item) {
     const caught = !item.locked && (filter === 'weaker'
         ? !(item.uniqueId && keptForSeal(state, [...state.inventory, item]).has(item))
         : rarityIndex(item.rarity) <= rarityIndex(filter));
-    if (item.source !== 'crafted' && filter !== 'off' && caught && !isUpgrade(state, item, judge)) {
+    if (item.source !== 'crafted' && filter !== 'off' && caught && !worthKeeping(state, item, judge)) {
         const gained = salvageObject(game, item, { auto: true });
         return { kept: false, salvaged: item, gained };
     }

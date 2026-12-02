@@ -17,7 +17,8 @@
 // ×0.5 to ×2 changed a stage reached). That is the deep ladder's rule: until its bosses have come down to their monsters'
 // blow (BALANCE.enemy.stageBoss.to, stage 150) defence and health count whatever the share, since a new hero falls to
 // blows of 3 to 8% of his health, worn down on the climb to them. In Glass Hero, where the first blow that lands fells
-// him, they count for nothing.
+// him, they count for nothing. In Shield Arm, where he strikes with his defence, defence counts at the boss's clock too and
+// attack for nothing.
 
 import { collectModifiers, deriveStats, potionEffects, BASE } from '../core/modifiers.js';
 import { enemyForStage, MAX_MITIGATION, BALANCE } from '../core/formulas.js';
@@ -85,12 +86,16 @@ function attackFor(blow, def) {
  * recompute worked out), so nothing heavy is worked out again; the wall's camp, potion and Focus go in by ratio. Without
  * them, or in a clan fight (whose figures leave out a Trial, the banner and the talents), it works them out afresh, on
  * the first question asked: a judge nobody asks costs nothing. `camp`: 'wall' (gear, kept through every run: judged on
- * the camp the hero has at his wall) or 'run' (a camp level, this run's: judged on the camp bought so far).
+ * the camp the hero has at his wall) or 'run' (a camp level, this run's: judged on the camp bought so far). `byDefence`:
+ * he strikes with his defence, as the run's rule says (Shield Arm).
  */
-export function wallJudge(state, given = {}, { camp = 'wall' } = {}) {
+export function wallJudge(state, given = {}, { camp = 'wall', byDefence = !!trialBite(state).byDefence } = {}) {
     let base = null;
-    const at = () => (base ||= wallBase(state, given, camp));
+    let usual = null;
+    const at = () => (base ||= wallBase(state, given, camp, byDefence));
     const judge = {
+        /** Where he strikes with his defence, the judge of his other runs, where he doesn't: gear is kept through all of them, so the bag asks it too. Else none. */
+        get usual() { return byDefence ? (usual ||= wallJudge(state, given, { camp, byDefence: false })) : null; },
         /** The wall's figures: { stage, best, gHp, gAtk, threat, survival, def, hp }. */
         get wall() { const b = at(); return { stage: b.stage, best: b.best, gHp: b.gHp, gAtk: b.gAtk, threat: b.threat, survival: b.survival, def: b.def, hp: b.hp }; },
         /** Stages a change is worth, from its ratios (a camp level's, or equipGain's). */
@@ -121,7 +126,7 @@ export function wallJudge(state, given = {}, { camp = 'wall' } = {}) {
 }
 
 /** The figures a judge works from (wallJudge): the hero's sums and stats at his wall, the boss there, and the measure. */
-function wallBase(state, given, camp) {
+function wallBase(state, given, camp, byDefence) {
     const c = state.combat;
     const levels = camp === 'run' ? Object.fromEntries(CAMP_UPGRADES.map(u => [u.id, state.camp?.[u.id] || 0])) : wallCampLevels(state);
     const wall = atTheWall(state, levels);
@@ -173,7 +178,7 @@ function wallBase(state, given, camp) {
 
     /** Stages a change is worth, from its ratios (`r`: 0.38 is +38%, as equipGain gives them; `dps` the damage a second, else `atk`). */
     const stagesOf = r => {
-        const rDps = 1 + (r.dps ?? r.atk ?? 0);
+        const rDps = 1 + (r.dps ?? (byDefence ? r.def : r.atk) ?? 0);
         const clock = Math.log(Math.max(1e-12, rDps)) / Math.log(gHp);
         if (!survival) return clock;
         const h1 = hp * (1 + (r.hp || 0));
@@ -199,8 +204,8 @@ function wallBase(state, given, camp) {
 
     /** The ratios a change of the sums makes (as equipGain's: atk, def, hp, and dps, the damage a second). */
     const ratiosOf = x => {
-        const atk = (atk0 + x.atk) / atk0;
         const defR = mods.gearDef > 0 ? (mods.gearDef + x.def) / mods.gearDef : x.def > 0 ? Infinity : 1;
+        const atk = byDefence ? defR : (atk0 + x.atk) / atk0;
         const hpR = ((hpBase + BASE.hpPerDef * (mods.gearDef + x.def)) * (1 + mods.hpMult + x.hpMult)) / ((hpBase + BASE.hpPerDef * mods.gearDef) * (1 + mods.hpMult));
         const dps = atk * rate(mods.critChance + x.critChance, mods.critDmg + x.critDmg, speed + x.attackSpeed) / rate0;
         return { atk: atk - 1, def: defR - 1, hp: hpR - 1, dps: dps - 1 };
@@ -231,8 +236,8 @@ export function judgeOf(game) {
     return judge;
 }
 
-/** Note the camp that pushed the wall: on each new best stage (systems/combat.js), but not in No Camp, whose camp stays packed. */
+/** Note the camp that pushed the wall: on each new best stage (systems/combat.js), but not in No Camp, whose camp stays packed, nor in Shield Arm, whose camp is another run's. */
 export function noteWallCamp(state) {
-    if (trialBite(state).noCamp) return;
+    if (trialBite(state).noCamp || trialBite(state).byDefence) return;
     state.meta.wallCamp = Object.fromEntries(CAMP_UPGRADES.map(u => [u.id, state.camp?.[u.id] || 0]));
 }

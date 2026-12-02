@@ -11,6 +11,7 @@ import { log, bumpStat } from './progress.js';
 import { letters } from '../ui/format.js';   // (pure: the log's numbers as the game writes them, 1.23M rather than long digits; the log is saved)
 import { RUN_LOG_MAX } from '../core/state.js';
 import { trialIds } from '../data/trials.js';
+import { startsDeeper } from '../data/ascension.js';
 
 /** Milliseconds until this run may be prestiged (0 when it may). The first prestige, which teaches the loop, need not wait. */
 export function prestigeWaitMs(state, now) {
@@ -46,7 +47,7 @@ export function fullRun(state) {
     return state.combat.maxStage >= BALANCE.prestige.fullRunFraction * state.combat.bestStage;
 }
 
-export function prestigePreview(game) {
+export function prestigePreview(game, { ascend = false } = {}) {
     const state = game.state;
     const tokens = tokensForStage(state.combat.maxStage, game.derived.tokenMult);
     const sp = (fullRun(state) ? BALANCE.prestige.spPerPrestige : 0) + skillPointsForStages(state.combat.bestStage, state.prestige.spClaimedStage);
@@ -57,7 +58,7 @@ export function prestigePreview(game) {
         fullRun: fullRun(state),
         tokens,
         skillPoints: sp,
-        startStage: prestigeStartStage(state.combat.bestStage),
+        startStage: prestigeStartStage(state.combat.bestStage, startsDeeper((state.ascension?.count || 0) + (ascend ? 1 : 0))),
         tokensAfter: state.prestige.tokens + tokens,
         nextZoneTokens: tokensForStage(Math.ceil((state.combat.maxStage + 1) / 10) * 10, game.derived.tokenMult)
     };
@@ -66,7 +67,7 @@ export function prestigePreview(game) {
 export function doPrestige(game, { auto = false, trial = null, ascend = false } = {}) {
     const state = game.state;
     if (!canPrestige(state, game.now)) return false;
-    const preview = prestigePreview(game);
+    const preview = prestigePreview(game, { ascend });
     const reached = state.combat.maxStage;
     // the run that ends, for the Hall's Records: when, how far, what it paid, how long it took, and under which Trials
     const ran = trialIds(state);

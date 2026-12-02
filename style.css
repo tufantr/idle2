@@ -2992,7 +2992,8 @@ body.battle-full #toast-area { top: 3.6rem; bottom: auto; } /* under the top bar
 .war-builds { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.8rem; }
 .war-builds .seg, .pg-build .seg { margin-bottom: 0; }
 .war-next-run { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; min-height: 1.75rem; cursor: pointer; }
-.pg-opens { align-self: flex-start; }
+.pg-opens { align-self: center; flex: 1 1 auto; }
+.pg-ascend:has(.pg-opens) .pg-get { flex-basis: 100%; }   /* the Stars on their own line, what it opens beside the button */
 .war-tabs { display: none; }
 .war-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
 .war-col { padding: 0.5rem 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 12px; background: rgba(10, 7, 4, 0.74); }

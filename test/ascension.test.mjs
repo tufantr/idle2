@@ -6,8 +6,9 @@ import assert from 'node:assert/strict';
 import { Game } from '../src/game.js';
 import { rng, seededRandom } from '../src/core/rng.js';
 import { migrateState } from '../src/core/state.js';
-import { tokensForStage } from '../src/core/formulas.js';
-import { ASCEND_FROM, STAR_TOKEN_GAIN, starsFor, starGain } from '../src/data/ascension.js';
+import { tokensForStage, prestigeStartStage, BALANCE } from '../src/core/formulas.js';
+import { ASCEND_FROM, STAR_TOKEN_GAIN, ASCEND_REST_MS, DEEPER_FROM, starsFor, starGain, ascensionOpens } from '../src/data/ascension.js';
+import { ASCENSION_OPENS } from '../src/ui/features.js';
 import { ascensionOpen } from '../src/systems/ascension.js';
 import { seen } from '../src/systems/disclosure.js';
 
@@ -157,4 +158,42 @@ test('saves keep the Ascensions and Stars; odd values come back whole and in ran
     const old = JSON.parse(game.serialize(T0));
     delete old.ascension;
     assert.deepEqual(migrateState(old, T0).ascension, { count: 0, stars: 0, firstAt: 0, lastAt: 0 });
+});
+
+test('the first four Ascensions each open one piece, each with its picture and its words; the ones after them Stars alone', () => {
+    const opened = [1, 2, 3, 4, 5, 17].map(ascensionOpens);
+    assert.deepEqual(opened, ['trial', 'build', 'shield', 'deeper', null, null]);
+    for (const id of opened.filter(Boolean)) assert.ok(ASCENSION_OPENS[id].icon && ASCENSION_OPENS[id].text && ASCENSION_OPENS[id].name, id);
+    assert.deepEqual(Object.keys(ASCENSION_OPENS).sort(), opened.filter(Boolean).sort());
+});
+
+test('from the fourth Ascension a run begins at a fifth of the best stage, its own run first, every run after it, and a Trial\'s', () => {
+    const game = veteran({ best: 1234 });
+    const s = game.state;
+    const tenth = Math.floor(1234 * BALANCE.prestige.startStageFraction);
+    const fifth = Math.floor(1234 * BALANCE.prestige.deeperStartFraction);
+    assert.ok(fifth > tenth);
+    assert.deepEqual([prestigeStartStage(1234), prestigeStartStage(1234, true)], [tenth, fifth]);
+    s.ascension.count = DEEPER_FROM - 1;
+    assert.equal(game.prestigePreview().startStage, tenth, 'not before it');
+    assert.equal(game.ascendPreview().startStage, fifth, 'the dialog\'s Ascend row counts it already');
+    assert.equal(game.ascend(), true);
+    assert.equal(s.ascension.count, DEEPER_FROM);
+    assert.deepEqual([s.combat.stage, s.combat.maxStage], [fifth, fifth], 'the run it begins');
+    // the next run, by hand, and one into a Trial
+    s.prestige.runStartedAt = game.now - 60 * MIN;
+    Object.assign(s.combat, { stage: 700, maxStage: 700 });
+    assert.equal(game.prestigePreview().startStage, fifth);
+    assert.equal(game.prestige(), true);
+    assert.equal(s.combat.maxStage, fifth);
+    s.prestige.runStartedAt = game.now - 60 * MIN;
+    Object.assign(s.combat, { stage: 700, maxStage: 700 });
+    assert.equal(game.startTrial('brutes'), true);
+    assert.equal(s.combat.maxStage, fifth);
+    // the Ascension before it: a tenth, as ever
+    const third = veteran({ best: 1234 });
+    third.state.ascension.count = DEEPER_FROM - 2;
+    third.state.ascension.lastAt = T0 - ASCEND_REST_MS;
+    assert.equal(third.ascend(), true);
+    assert.equal(third.state.combat.maxStage, tenth);
 });

@@ -24,10 +24,15 @@ export const ASCEND_REST_MS = 24 * 3600 * 1000;
 
 // The first Ascensions each open one piece as well (R28, the research loop's P-063; Landing 6, December 2026): the first a ninth
 // Trial, Hold the Line (data/trials.js `ascensions`), the first rule that asks for a hero who stays up; the second a second War
-// Tree build (systems/talents.js), so he can be that hero for a run and himself again after it. A hero already past one has it at once.
+// Tree build (systems/talents.js), so he can be that hero for a run and himself again after it; the third a tenth Trial, Shield
+// Arm, where armour is the weapon; from the fourth a run begins at a fifth of the best stage instead of a tenth (core/formulas.js
+// prestigeStartStage), the run that Ascension itself begins included. A hero already past one has it at once.
 export const BUILDS_FROM = 2;
-/** What the `n`-th Ascension opens besides its Stars ('trial', 'build'), or null. */
-export const ascensionOpens = n => (n === 1 ? 'trial' : n === BUILDS_FROM ? 'build' : null);
+export const DEEPER_FROM = 4;
+/** What the `n`-th Ascension opens besides its Stars ('trial', 'build', 'shield', 'deeper'), or null. */
+export const ascensionOpens = n => ({ 1: 'trial', [BUILDS_FROM]: 'build', 3: 'shield', [DEEPER_FROM]: 'deeper' }[n] || null);
+/** Do the runs of a hero with `count` Ascensions begin deeper? */
+export const startsDeeper = count => (Number(count) || 0) >= DEEPER_FROM;
 
 /** The Stars an Ascension pays for giving up `tokens` (0 below STAR_BASE). */
 export const starsFor = tokens => (tokens > STAR_BASE ? Math.floor(STARS_PER_DECADE * Math.log10(tokens / STAR_BASE)) : 0);

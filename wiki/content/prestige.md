@@ -22,7 +22,7 @@ The Prestige button **glows** when a prestige is a good idea: your hero is climb
 ## What starts over, and what stays
 
 **Starts over:**
-- Your stage. The next run begins at {{pct(BALANCE.prestige.startStageFraction, 0)}} of your best stage ever, and at least at stage 1 (the table below shows where).
+- Your stage. The next run begins at {{pct(BALANCE.prestige.startStageFraction, 0)}} of your best stage ever, and at least at stage 1 (the table below shows where). From your fourth [[Ascension]] it begins at {{pct(BALANCE.prestige.deeperStartFraction, 0)}}.
 - Your gold.
 - The [[Camp]]: its upgrades are packed up and bought again in the next run.
 - A [[Trials|Trial]] under way ends (or a new one begins, if you prestige into one).

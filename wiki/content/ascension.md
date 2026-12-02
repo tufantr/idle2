@@ -12,7 +12,7 @@ An Ascension needs everything a prestige needs (a run of {{BALANCE.prestige.minR
 
 ## What it gives up, and what it pays
 
-An Ascension is a prestige first: the run pays its tokens and skill points, the next run starts over at {{pct(BALANCE.prestige.startStageFraction, 0)}} of your best stage, and it counts toward your [[Ranks|rank]]. Then every token, the run's own included, goes back to nothing, and you get Stars for them:
+An Ascension is a prestige first: the run pays its tokens and skill points, the next run starts over at {{pct(BALANCE.prestige.startStageFraction, 0)}} of your best stage ({{pct(BALANCE.prestige.deeperStartFraction, 0)}} from the fourth Ascension on), and it counts toward your [[Ranks|rank]]. Then every token, the run's own included, goes back to nothing, and you get Stars for them:
 
 Stars = ⌊{{STARS_PER_DECADE}} × log₁₀(tokens ÷ {{fmt(STAR_BASE)}})⌋
 
@@ -26,10 +26,12 @@ Stars are a measure of tenfolds, so a small stock of tokens pays few of them and
 
 ## What the first Ascensions open
 
-The first two Ascensions each open one thing more, besides their Stars. The prestige dialog's "Or ascend" row names the next one, and a hero who is already past them has both.
+The first four Ascensions each open one thing more, besides their Stars. The prestige dialog's "Or ascend" row names the next one, and a hero who is already past them has them all.
 
 - **The first** opens **{{TRIALS.find(t => t.ascensions === 1).name}}**, a ninth of the [[Trials]], and the only one that asks for a hero who can take a beating.
 - **The second** opens a second build in the [[War Tree]]: your hero keeps two, and picks one for each run.
+- **The third** opens **{{TRIALS.find(t => t.ascensions === 3).name}}**, a tenth Trial, where your hero strikes with his defence.
+- **The fourth** starts your runs deeper: at {{pct(BALANCE.prestige.deeperStartFraction, 0)}} of your best stage instead of {{pct(BALANCE.prestige.startStageFraction, 0)}}, from the run that Ascension begins.
 
 ## After an Ascension
 

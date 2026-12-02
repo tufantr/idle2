@@ -20,7 +20,9 @@
 //                                                 # the same deep, rungs cleared and a Pact of two
 //                                                 # with the week's picked, and 'trialfight' a fight
 //                                                 # in a Pact; 'ascend' the
-//                                                 # dialog's Ascend row with what it opens, 'ascended' its card,
+//                                                 # dialog's Ascend row with what it opens ('ascend3' and 'ascend4' before
+//                                                 # those two), 'ascended' its card, 'shieldarm' a fight in Shield Arm and
+//                                                 # 'shieldpick' its card in the dialog,
 //                                                 # 'pets' the Collection, 'capes' Settings' capes, 'medals' their
 //                                                 # ladders, 'petfight' a gilded pet in the fight;
 //                                                 # 'beasts' the bestiary with hunts, 'beastcard' a
@@ -216,6 +218,17 @@ const STEPS = {
         g.setStage(560); FI.switchTab('combat'); if (!s.combat.active) FI.toggleCombat();
         const c = s.combat; const d = g.derived; d.atk = 1e40; d.maxHp = 1e40; c.hp = 7.4e39; d.dodge = 0;
     },
+    // Shield Arm (data/trials.js): the run's numbers, the Armour Rack worth the stages, a better sword and a better plate in the bag
+    shieldarm: async () => {
+        const { generateDrop } = await import('/src/core/formulas.js');
+        const { xpForLevel } = await import('/src/core/xp.js');
+        const g = FI.game(); const s = g.state;
+        Object.assign(s.ascension, { count: 3, stars: 50 }); s.trials.active = ['shield_arm']; s.gold = 4e90; s.skills.combat.xp = xpForLevel(99);
+        Object.assign(s.combat, { bestStage: 1240, maxStage: 712, farmMode: false, regroupLeft: 0 }); s.inventory = [];
+        for (const type of ['Weapon', 'Body']) s.inventory.push(generateDrop(7, true, s.idCounter++, 5, [{ type, weight: 1 }], { rarity: 'legendary' }));
+        g.recompute(); g.setStage(712); FI.switchTab('combat'); if (!s.combat.active) FI.toggleCombat();
+        s.combat.hp = g.derived.maxHp;
+    },
     trialfight: () => { const g = FI.game(); g.state.trials.active = ['no_camp', 'brutes']; g.recompute(); FI.switchTab('combat'); if (!g.state.combat.active) FI.toggleCombat(); },
     banner: async () => {   // three levels of this week's clan boss felled: the chip under the hero says ×2
         const { isoWeek } = await import('/src/data/social.js');
@@ -250,6 +263,13 @@ const DIALOGS = {
         s.combat.bestStage = Math.max(s.combat.bestStage, 312); s.prestige.tokens = 104000; Object.assign(s.ascension, { count: 0, stars: 0, lastAt: 0 }); s.prestige.runStartedAt = 0;   // (a hero's first)
         g.recompute(); FI.openPrestige();
         document.querySelector('.pg-ascend')?.scrollIntoView({ block: 'center' });
+    },
+    // the row before the third Ascension and before the fourth: what each opens, the fourth's deeper start in its preview
+    ascend3: () => { const g = FI.game(); const s = g.state; s.combat.bestStage = 640; s.prestige.tokens = 104000; Object.assign(s.ascension, { count: 2, stars: 40, lastAt: 0 }); s.prestige.runStartedAt = 0; g.recompute(); FI.openPrestige(); document.querySelector('.pg-ascend')?.scrollIntoView({ block: 'center' }); },
+    ascend4: () => { const g = FI.game(); const s = g.state; s.combat.bestStage = 640; s.prestige.tokens = 104000; Object.assign(s.ascension, { count: 3, stars: 60, lastAt: 0 }); s.prestige.runStartedAt = 0; g.recompute(); FI.openPrestige(); document.querySelector('.pg-ascend')?.scrollIntoView({ block: 'center' }); },
+    shieldpick: () => {
+        const g = FI.game(); const s = g.state; s.combat.bestStage = 640; s.trials.active = null; s.trials.cleared = { hold_the_line: 5, shield_arm: 2, brutes: 6 }; Object.assign(s.ascension, { count: 4, stars: 60, lastAt: Date.now() }); s.prestige.runStartedAt = 0; g.recompute(); FI.openPrestige();
+        const pick = document.querySelector('.prestige-modal input[value="shield_arm"]'); if (pick) { pick.checked = true; FI.pickTrial(pick); } pick?.closest('label')?.scrollIntoView({ block: 'center' });
     },
     trials: () => {
         const g = FI.game(); const s = g.state;

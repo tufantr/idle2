@@ -382,7 +382,7 @@ test('the Trials data hangs together', () => {
         assert.ok(Number.isInteger(t.heat) && t.heat >= 1, t.id);
         assert.ok(Object.keys(t.bite).length > 0, t.id);
         for (const [key, value] of Object.entries(t.bite)) {
-            assert.ok(['enemyAtk', 'enemyHp', 'bossTime', 'heroHp', 'gear', 'noTokens', 'noCamp', 'noFood', 'noRegen', 'noPotion', 'oneBlow', 'stagger', 'deepAtk', 'hold'].includes(key), `${t.id}.${key}`);
+            assert.ok(['enemyAtk', 'enemyHp', 'bossTime', 'heroHp', 'gear', 'noTokens', 'noCamp', 'noFood', 'noRegen', 'noPotion', 'oneBlow', 'stagger', 'deepAtk', 'hold', 'byDefence'].includes(key), `${t.id}.${key}`);
             assert.ok(value === true || (typeof value === 'number' && value >= 0), `${t.id}.${key}`);
         }
     }
@@ -748,6 +748,68 @@ test('the ninth Trial\'s tiers come back when a page running the older game drop
     const odd = migrateState(saved, T0);
     assert.equal(odd.trials.cleared.hold_the_line, undefined, 'only whole tiers of Trials there are');
     assert.equal(odd.trials.cleared.brutes, 6);
+});
+
+// ---------- Shield Arm: the Trial the third Ascension opens ----------
+
+test('Shield Arm opens with the third Ascension, and is never the week\'s', () => {
+    const game = veteran();
+    const s = game.state;
+    const shield = trialById('shield_arm');
+    s.ascension.count = 2;
+    assert.equal(trialOpen(s, shield), false);
+    assert.equal(game.startTrial('shield_arm'), false);
+    assert.ok(!trialBoard(s, game.now).some(r => r.trial.id === 'shield_arm'));
+    s.ascension.count = 3;
+    assert.equal(trialOpen(s, shield), true);
+    const row = trialBoard(s, game.now).find(r => r.trial.id === 'shield_arm');
+    assert.deepEqual([row.target, row.weekly, row.waiting], [shield.first, null, null]);
+    assert.equal(game.startTrial('shield_arm'), true);
+    assert.deepEqual(activeTrials(s).map(t => t.id), ['shield_arm']);
+    for (let w = 0; w < 12; w++) assert.notEqual(weeklyTrialAt(T0 + w * WEEK_MS).trial.id, 'shield_arm');
+});
+
+test('in Shield Arm he strikes with his defence: what he has for attack counts for nothing, what he has for defence twice', () => {
+    const game = veteran();
+    const s = game.state;
+    const plain = under(game, null).d;
+    const shield = under(game, 'shield_arm').d;
+    assert.ok(plain.atk !== plain.def);
+    assert.equal(shield.atk, plain.def, 'his attack is his defence');
+    for (const k of ['def', 'maxHp', 'critChance', 'critDmg', 'attackInterval', 'dodge']) assert.equal(shield[k], plain[k], k);
+    // a blade, the camp's whetstone, Knight: nothing; a plate and the camp's armour rack: both
+    const was = JSON.stringify([s.equipped, s.camp, s.perks]);
+    const with_ = change => { change(); const d = under(game, 'shield_arm').d; [s.equipped, s.camp, s.perks] = JSON.parse(was); return d; };
+    for (const change of [() => { s.equipped.Weapon.atk *= 100; }, () => { s.camp.whetstone += 20; }, () => { s.perks.knight = 20; }]) assert.equal(with_(change).atk, shield.atk);
+    const rack = with_(() => { s.camp.armory += 20; });
+    const plate = with_(() => { s.equipped.Body.def *= 3; });
+    for (const d of [rack, plate]) { assert.ok(d.def > shield.def * 1.2); assert.equal(d.atk, d.def); }
+    // a Pact with Rusted Gear: a quarter of his gear's defence, so of his blows too
+    const pact = under(game, ['shield_arm', 'rusted']).d;
+    assert.equal(pact.atk, pact.def);
+    assert.ok(pact.def < shield.def / 2);
+});
+
+test('Shield Arm stays out of the clan\'s boss and of the boards, and a blow in the fight is his defence\'s', () => {
+    const game = veteran();
+    const s = game.state;
+    s.ascension.count = 3;
+    const boards = powerSummary(s, T0);
+    s.trials.active = ['shield_arm'];
+    assert.deepEqual(powerSummary(s, T0), boards);
+    const clan = deriveStats({ ...s, combat: { ...s.combat, mode: 'clan' } });
+    assert.ok(clan.atk > clan.def, 'his own attack there');
+    // a fight: without a crit or a combo a hit is about his defence
+    game.recompute();
+    Object.assign(s.combat, { stage: 120, maxStage: 120, active: true, recovering: false, mode: 'stages', combo: 0 });
+    spawnEnemy(game);
+    s.combat.enemy.maxHp = s.combat.enemy.hp = 1e15;
+    Object.assign(game.derived, { critChance: 0, talents: {} });
+    const before = s.combat.enemy.hp;
+    s.combat.playerTimer = game.derived.attackInterval;
+    tickCombat(game, 10);
+    const hit = before - s.combat.enemy.hp;
+    assert.ok(hit > game.derived.def * 0.7 && hit < game.derived.def * 1.3, `${hit} against ${game.derived.def}`);
 });
 
 test('in a Pact with Swift Bosses a boss that comes on in the middle of a long step still has its stand', () => {

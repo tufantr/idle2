@@ -110,7 +110,7 @@ function formulasPage(help) {
                 `tokens = floor(((best stage of the run − ${p.tokenOffset}) ÷ ${p.tokenDivisor})^${p.tokenExp})`,
                 `each token: +${pct(BASE.tokenAtk, 1)} attack and defence, +${pct(BASE.tokenHp, 1)} health, × ${BASE.recordMult} for each record`,
                 `Legacy = ${1 + BASE.legacyPerPrestige}^(prestiges ever made), on attack, defence and health`,
-                `next run starts at floor(best stage × ${p.startStageFraction})`,
+                `next run starts at floor(best stage × ${p.startStageFraction}), from the fourth Ascension × ${p.deeperStartFraction}`,
                 `skill points: ${p.spPerPrestige} for a run reaching ${pct(p.fullRunFraction, 0)} of your best, plus 1 for every ${p.spStageStep} stages of your best (each once)`
             ])),
             section('Skills and items', f('Skills', [

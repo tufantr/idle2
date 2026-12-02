@@ -1762,8 +1762,8 @@ The long game (the research's last items):
       Lord every 100 stages, the strata coming round past Pandemonium, and a medal every 500 (the endless climb,
       third part, below)
 - [ ] **An end boss** (M): built, in Landing 6b
-- [ ] **Early Ascensions that each open something new** (M): the first two are built (Landing 6a); the third and fourth wait for
-      the owner's pick among options with numbers
+- [x] **Early Ascensions that each open something new** (M): the first two live (Landing 6a), the third (Shield Arm, a tenth Trial) and the fourth (runs that start
+      deeper) built for Landing 6b, the owner's picks among options with numbers (2 December 2026)
 - [x] **A cape for 100% completion**: dropped (the owner, 2 December 2026: there is no 100%, the game is added to all the time)
 
 Parked ideas (the owner: logged, not now):

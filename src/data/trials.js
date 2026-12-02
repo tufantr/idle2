@@ -18,7 +18,8 @@
 // that lands fells the hero) and stagger (ms a landed blow puts his next swing back) in systems/combat.js enemyAttack;
 // noPotion in core/modifiers.js potionEffects and systems/potions.js; deepAtk (monsters hit twice as hard for every so many
 // stages: trialEnemyAtk) where enemyAtk is read, and hold (ms he must stand before a stage boss can fall) in systems/combat.js
-// (spawnEnemy, bossStands).
+// (spawnEnemy, bossStands); byDefence (his attack is his defence) in core/modifiers.js deriveStats, and in systems/worth.js, which
+// weighs gear and the camp by it.
 //
 // Ladders without end (the owner's go, 27 October 2026): past the five tiers, a rung at stage TRIAL_LADDER.from and one
 // every TRIAL_LADDER.step after, each a record like a tier. All forty tiers fell by about hour 65 in the simulator, at
@@ -52,7 +53,10 @@ export const TRIALS = [
     // health outgrows the monsters by about ×2 every 155 stages), so health, food and the War Tree's Bulwark changed no fight (research
     // 047). Here the monsters keep up at every depth, and a boss stands ten seconds whatever hits it, so attack can't cut the blows short.
     // (A bleed, P-106's first shape, is a share of his health whatever he wears: it made neither health nor armour count.)
-    { id: 'hold_the_line', name: 'Hold the Line', art: 'iron', icon: 'item/Shield/6', rule: 'Monsters hit twice as hard for every 150 stages, and no boss falls in its first ten seconds.', bite: { deepAtk: 150, hold: 10000 }, first: 275, heat: 1, ascensions: 1 }
+    { id: 'hold_the_line', name: 'Hold the Line', art: 'iron', icon: 'item/Shield/6', rule: 'Monsters hit twice as hard for every 150 stages, and no boss falls in its first ten seconds.', bite: { deepAtk: 150, hold: 10000 }, first: 275, heat: 1, ascensions: 1 },
+    // The second an Ascension opens, the third (December 2026, the owner's pick): the other way round. Nothing he has for attack counts, and
+    // everything for defence twice, so a run is won with the shield side of his gear, his camp and his War Tree's other build.
+    { id: 'shield_arm', name: 'Shield Arm', art: 'armory', icon: 'item/Shield/5', rule: 'Your attack counts for nothing: your hero strikes with his defence.', bite: { byDefence: true }, first: 300, heat: 1, ascensions: 3 }
 ];
 
 /** Is a Trial this hero's to take: one of the first eight, or one the Ascensions he has made opened (`ascensions`)? */

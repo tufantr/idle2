@@ -20,7 +20,7 @@ export const ascendRestMs = (state, now) => ((state.ascension?.count || 0) > 0 ?
  */
 export function ascendPreview(game) {
     const state = game.state;
-    const p = prestigePreview(game);
+    const p = prestigePreview(game, { ascend: true });
     const tokens = (state.prestige.tokens || 0) + p.tokens;
     const stars = starsFor(tokens);
     const held = state.ascension?.stars || 0;
