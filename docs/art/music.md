@@ -42,7 +42,8 @@ python3 tools/music.py <folder> --look                        # measures every t
 python3 tools/music.py <folder> --pick=hearth-a,meadow-b,…    # writes assets/music/<piece>.mp3, all at one loudness
 ```
 
-When all ten are there: `MUSIC_READY = true` in `src/data/music.js`, Taksym in Settings' credits and `assets/CREDITS.md`, a What's new line, and "sound" ticked in itch.io's AI disclosure.
+There is music in the game from the menus' piece on (`MUSIC_READY`: `hearth` has a length); a place whose own piece isn't made yet has that one (`pieceFor`). With it go Taksym in Settings' credits and
+`assets/CREDITS.md`, a What's new line, and "sound" ticked in itch.io's AI disclosure.
 
 ## Choosing
 

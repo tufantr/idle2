@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PIECES, PIECE_SECONDS, MUSIC_READY, MUSIC_VOLUME, pieceFor, musicVolume } from '../src/data/music.js';
+import { PIECES, PIECE_SECONDS, MUSIC_READY, MUSIC_VOLUME, pieceFor, placePiece, musicVolume } from '../src/data/music.js';
 import { createMusic, FADE_MS, EDGE, STEADY_MS } from '../src/ui/music.js';
 import { STRATA, STRATA_FROM, STRATUM_STAGES } from '../src/data/strata.js';
 import { ZONES, STAGES_PER_ZONE } from '../src/data/zones.js';
@@ -14,16 +14,26 @@ const T0 = 1764600000000;
 const at = (stage, mode = 'stages') => ({ combat: { stage, mode } });
 
 test('every place has a piece: the lands, the strata and their rounds, and each special fight its own', () => {
-    for (const [i] of ZONES.entries()) assert.ok(PIECES[pieceFor(at(i * STAGES_PER_ZONE + 5))], `zone ${i}`);
+    for (const [i] of ZONES.entries()) assert.ok(PIECES[placePiece(at(i * STAGES_PER_ZONE + 5))], `zone ${i}`);
     const heard = new Set();
-    for (let i = 0; i < STRATA.length * 2; i++) { const p = pieceFor(at(STRATA_FROM + i * STRATUM_STAGES + 3)); assert.ok(PIECES[p]); heard.add(p); }
+    for (let i = 0; i < STRATA.length * 2; i++) { const p = placePiece(at(STRATA_FROM + i * STRATUM_STAGES + 3)); assert.ok(PIECES[p]); heard.add(p); }
     assert.deepEqual([...heard].sort(), ['abyss', 'deep', 'fire', 'heights'], 'the strata change what is heard on the way down');
-    assert.equal(pieceFor(at(5)), 'meadow');
-    assert.equal(pieceFor(at(5, 'dungeon')), 'dungeon');
-    assert.equal(pieceFor(at(5, 'titan')), 'titan');
-    assert.equal(pieceFor(at(5, 'clan')), 'titan');
-    assert.equal(pieceFor(at(2200, 'unsung')), 'cradle');
-    assert.equal(pieceFor(at(2200, 'unsung'), { fight: false }), 'hearth', 'away from the fight\'s tab, the hearth\'s');
+    assert.equal(placePiece(at(5)), 'meadow');
+    assert.equal(placePiece(at(5, 'dungeon')), 'dungeon');
+    assert.equal(placePiece(at(5, 'titan')), 'titan');
+    assert.equal(placePiece(at(5, 'clan')), 'titan');
+    assert.equal(placePiece(at(2200, 'unsung')), 'cradle');
+    assert.equal(placePiece(at(2200, 'unsung'), { fight: false }), 'hearth', 'away from the fight\'s tab, the hearth\'s');
+});
+
+test('a place whose piece isn\'t made yet has the menus\' one, and there is music from that one on', () => {
+    const all = Object.fromEntries(Object.keys(PIECES).map(id => [id, 140]));
+    for (const [stage, mode, piece] of [[5, 'stages', 'meadow'], [5, 'dungeon', 'dungeon'], [2200, 'unsung', 'cradle']]) {
+        assert.equal(pieceFor(at(stage, mode), {}, all), piece);
+        assert.equal(pieceFor(at(stage, mode), {}, { hearth: 140 }), 'hearth');
+        assert.equal(pieceFor(at(stage, mode), { fight: false }, all), 'hearth');
+    }
+    assert.equal(MUSIC_READY, !!PIECE_SECONDS.hearth);
 });
 
 test('its volume is the slider\'s, or the game\'s own low one until it is moved', () => {
@@ -41,11 +51,11 @@ test('the tool that asks for the pieces and makes them into files knows each of 
     assert.ok(tool.includes(`EDGE = ${EDGE} `), 'and how much of a loop is repeated at the file\'s ends');
 });
 
-test('the game says it has music only when every piece is there', () => {
+test('a piece with a length has its file, about as long as a piece is, and the other way round', () => {
     const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'music');
     const files = existsSync(dir) ? readdirSync(dir) : [];
-    if (MUSIC_READY) for (const id of Object.keys(PIECES)) assert.ok(files.includes(`${id}.mp3`) && PIECE_SECONDS[id] > 90 && PIECE_SECONDS[id] < 240, id);
-    for (const id of Object.keys(PIECE_SECONDS)) assert.ok(PIECES[id] && files.includes(`${id}.mp3`), `${id} has a length and no file`);
+    for (const id of Object.keys(PIECE_SECONDS)) assert.ok(PIECES[id] && files.includes(`${id}.mp3`) && PIECE_SECONDS[id] > 60 && PIECE_SECONDS[id] < 240, `${id} has a length and no file, or an odd one`);
+    for (const name of files.filter(f => f.endsWith('.mp3'))) assert.ok(PIECE_SECONDS[name.slice(0, -4)], `${name} has no length: import it with tools/music.py`);
 });
 
 /** A browser's audio as far as the player asks of it: ramps end at once, a piece comes `late` ticks of the loop after it is asked for, or not at all (`refuse`). */

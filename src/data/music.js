@@ -5,8 +5,6 @@
 
 import { zoneForStage } from './zones.js';
 
-/** Are the pieces in assets/music? Until they are the game has no music, and Settings no slider for it. */
-export const MUSIC_READY = false;
 /** Its volume until the player moves the slider: under the game's own sounds. */
 export const MUSIC_VOLUME = 0.3;
 
@@ -27,6 +25,8 @@ export const PIECES = Object.freeze({
 /* lengths:begin */
 export const PIECE_SECONDS = Object.freeze({});
 /* lengths:end */
+/** Is there music? Once the menus' piece is there: a place whose own isn't yet has that one (pieceFor). Until then Settings has no slider for it. */
+export const MUSIC_READY = !!PIECE_SECONDS.hearth;
 
 const LANDS = {
     meadow: 'meadow', forest: 'meadow', caves: 'wilds', marsh: 'wilds', ruins: 'wilds', highland: 'heights', frost: 'heights', skyreach: 'heights', volcano: 'fire', abyss: 'abyss'
@@ -37,8 +37,14 @@ const STRATA_PIECES = {
     writhing: 'deep', shadow: 'deep', iron: 'deep', hollow: 'deep', rift: 'deep', pandemonium: 'deep'
 };
 
-/** The piece of a moment: the fight's, by what he fights and where, or the hearth's away from it. `fight`: the fight is what the player has before them. */
-export function pieceFor(state, { fight = true } = {}) {
+/** The piece of a moment, or the menus' where its own isn't made yet (`have`: the pieces there are). */
+export function pieceFor(state, where, have = PIECE_SECONDS) {
+    const piece = placePiece(state, where);
+    return have[piece] ? piece : 'hearth';
+}
+
+/** The piece made for a moment: the fight's, by what he fights and where, or the hearth's away from it. `fight`: the fight is what the player has before them. */
+export function placePiece(state, { fight = true } = {}) {
     if (!fight) return 'hearth';
     const c = state.combat;
     if (c.mode === 'unsung') return 'cradle';
