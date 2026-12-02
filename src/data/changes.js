@@ -12,7 +12,8 @@ export const CHANGES = [
             { place: 'talents', need: 'seen:builds', text: 'From your second Ascension you keep two War Tree builds, and pick one for each run as you prestige, free.' },
             { place: 'achievements', need: 'seen:hunts', text: 'Hunts: tap a monster in the Bestiary, and your hero goes back for its next star, or for a whole land\'s.' },
             { place: 'achievements', need: 'tab:achievements', text: 'New to collect, for looks only: small companions from the dungeon bosses, gilded pets, and gold trim for a skill at its last XP.' },
-            { place: 'combat', need: 'seen:small_window', text: 'In Chrome on a computer, the fight can go into a small window that stays on top: its button is in the top bar.' }
+            { place: 'combat', need: 'seen:small_window', text: 'In Chrome on a computer, the fight can go into a small window that stays on top: its button is in the top bar.' },
+            { place: 'titan', need: 'seen:potions', text: 'A dungeon run or a Titan\'s fight begun with a fresh potion starts at your full health now, not at a fifth of it.' }
         ]
     },
     {
