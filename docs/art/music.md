@@ -11,7 +11,9 @@ place has; `src/ui/music.js` plays it. A song costs $0.08 (Google's price list, 
   tape, nothing that sounds like a trailer.
 - **Under an idle game.** It is heard for hours beside the game's own sounds: no big melody that tires, no sudden loud, no drop, no solo. Something moves all the time,
   and little happens.
-- **About two and a half minutes, made to go round.** Its first eight seconds and its last eight are the same quiet bed, so the player can cross the one over the other.
+- **About two and a half minutes, made to go round.** It begins and ends in the middle of itself, on a bar: `tools/music.py` crosses a take's last five seconds over its first five and writes the loop, and the
+  game's player lets the browser repeat exactly that much (measured with a metronome in Chromium, WebKit and Firefox: every beat 500 ms apart across the seam, where two players crossed live were 80 to 200 ms
+  apart in Safari's engine). A take whose length less five seconds is a whole number of bars goes round on the beat.
 - **One falling figure of four notes** (D, C, A, F in the home key) in the hearth, the stair and the lullaby: the album's thread, as the Lords' lines have one.
 - One loudness (−16 LUFS: under the game's sounds), MP3 at 112 kbps, named by its place: `tools/music.py` sees to it.
 

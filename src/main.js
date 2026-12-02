@@ -888,6 +888,7 @@ const noteInput = event => {
     }
 };
 document.addEventListener('pointerdown', noteInput, { capture: true, passive: true });
+for (const type of ['click', 'touchend']) document.addEventListener(type, () => music.unlock(), { capture: true, passive: true });   // (a finger going down wakes no sound on a phone: its lifting does)
 document.addEventListener('keydown', event => {
     noteInput(event);
     sound.unlock();

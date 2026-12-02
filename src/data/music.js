@@ -1,6 +1,6 @@
 // The game's music (R36, the research loop's P-012; Landing 6b): ten instrumental pieces, each for a kind of place, made for the
 // game with Taksym, the owner's own music service (AI music: the credits and itch.io's disclosure say so). A piece is one file of
-// about two and a half minutes in assets/music; the player (ui/music.js) loops it by crossing its end over its own beginning, and
+// about two and a half minutes in assets/music, made into a loop by tools/music.py; the player (ui/music.js) lets it go round and
 // crosses slowly from one place's to the next's. Which piece a moment has is decided here, purely.
 
 import { zoneForStage } from './zones.js';
@@ -22,6 +22,11 @@ export const PIECES = Object.freeze({
     titan: 'the Titan and the clan\'s boss',
     cradle: 'the Unsung'
 });
+
+/** How long each piece's loop is, in seconds: what the browser repeats of its file. Written by tools/music.py. */
+/* lengths:begin */
+export const PIECE_SECONDS = Object.freeze({});
+/* lengths:end */
 
 const LANDS = {
     meadow: 'meadow', forest: 'meadow', caves: 'wilds', marsh: 'wilds', ruins: 'wilds', highland: 'heights', frost: 'heights', skyreach: 'heights', volcano: 'fire', abyss: 'abyss'

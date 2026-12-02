@@ -8,9 +8,12 @@
 
 A take is a file named by its piece, with or without more after a dash: hearth.mp3, hearth-a.wav. An import wants one file for a
 piece (--pick=hearth-a,meadow-b names them when there are more), cuts it to where the music is (a near-silent beginning and an ending
-that dies away go: the player crosses the two, so a piece is wanted in the middle of itself at both ends), brings it to one loudness
-(-16 LUFS, one gain for the whole file: nothing is squeezed) and writes an MP3 at 112 kbps. Then it says what would be heard as a
-fault under the game: too short, a level that jumps, a climax. Needs ffmpeg and numpy.
+that dies away go; --whole leaves takes that were cut on their bars already exactly as long as they are), and makes a loop of it: its
+last 5 seconds crossed over its first 5, so a take goes round on the beat when its length less 5 s is a whole number of bars. The loop
+is brought to one loudness (-16 LUFS, one gain for the whole file: nothing is squeezed) and written as an MP3 at 112 kbps with a
+quarter of a second of itself repeated at both ends, and its length goes into src/data/music.js: the player (src/ui/music.js) lets the
+browser repeat exactly that much. Then it says what would be heard as a fault under the game: too short, a level that jumps, a
+climax. Needs ffmpeg and numpy.
 """
 
 import argparse
@@ -22,11 +25,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'assets' / 'music'
+DATA = ROOT / 'src' / 'data' / 'music.js'
 KINDS = {'.wav', '.mp3', '.flac', '.m4a'}
 RATE = 44100
 LUFS, PEAK = -16.0, -1.5    # under the game's sounds, and no clipping once it is an MP3
 KBPS = 112
-OVERLAP = 5                 # seconds the player crosses a piece's end over its beginning (OVERLAP_MS in src/ui/music.js)
+OVERLAP = 5                 # seconds of a take's end crossed over its beginning
+EDGE = 0.25                 # seconds of the loop repeated at each end of the file (EDGE in src/ui/music.js)
 SILENCE = -50               # dB: quieter than this is nothing
 FAINT = 14                  # dB under the piece's own middle level: fainter than this at either end isn't the piece yet, or any more
 
@@ -125,14 +130,16 @@ def levels(x, seconds):
     return 10 * np.log10(np.mean(whole.astype('float64') ** 2, axis=1) + 1e-12)
 
 
-def measure(path):
+def measure(path, whole=False):
     """Where the music starts and ends in a take, how loud it is, and what would be heard as a fault."""
     import numpy as np
     x = samples(path)
     fine = levels(x, 0.05)
     heard = np.flatnonzero(fine > SILENCE)
-    start, end = (heard[0] * 0.05, min(len(x) / RATE, (heard[-1] + 1) * 0.05)) if len(heard) else (0, 0)
-    if end - start > 4 * OVERLAP:   # and where it is the piece: the first and the last two seconds that stay near its middle level
+    start, end = (heard[0] * 0.05, (heard[-1] + 1) * 0.05 if heard[-1] < len(fine) - 1 else len(x) / RATE) if len(heard) else (0, 0)
+    if whole:
+        start, end = 0.0, len(x) / RATE
+    elif end - start > 4 * OVERLAP:   # and where it is the piece: the first and the last two seconds that stay near its middle level
         by1 = levels(x[int(start * RATE): int(end * RATE)], 1)
         there = by1 > np.median(by1) - FAINT
         both = np.flatnonzero(there[:-1] & there[1:])
@@ -156,15 +163,50 @@ def measure(path):
     return m
 
 
+def loop_of(path, m):
+    """The take between its cuts as a loop: numpy [n, 2], its end crossed over its beginning with the curve that keeps the level there."""
+    import numpy as np
+    x = samples(path)[int(round(m['start'] * RATE)): int(round(m['end'] * RATE))].astype('float64')
+    k = OVERLAP * RATE
+    n = len(x) - k
+    t = (np.arange(k) + 0.5)[:, None] / k
+    power = lambda y: float(np.mean(y ** 2))
+    around = (power(x[k: 2 * k]) + power(x[n - k: n])) / 2
+    best = None
+    for p in np.linspace(0.5, 1, 11):   # (0.5 for music that differs, 1 for the same notes twice: whichever leaves no dip and no swell)
+        mixed = x[:k] * t ** p + x[n:] * (1 - t) ** p
+        off = abs(10 * np.log10(power(mixed) / around + 1e-12))
+        if best is None or off < best[0]:
+            best = (off, mixed)
+    return np.concatenate([best[1], x[k:n]])
+
+
 def bring_in(path, piece, m, out):
-    """One gain for the whole file: to LUFS, or as near as its peaks allow."""
-    gain = min(LUFS - m['lufs'], PEAK - m['peak'])
-    length = m['end'] - m['start']
+    """The loop, at one gain for the whole of it (to LUFS, or as near as its peaks allow), a little of itself repeated at both ends."""
+    import numpy as np
+    loop = loop_of(path, m)
+    e = int(EDGE * RATE)
+    body = np.concatenate([loop[-e:], loop, loop[:e]])
+    m['loop'] = len(loop) / RATE
     out.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{m["start"]:.3f}', '-to', f'{m["end"]:.3f}', '-i', str(path), '-map', '0:a', '-map_metadata', '-1',
-                    '-af', f'volume={gain:.2f}dB,afade=t=in:d=0.03,afade=t=out:st={length - 0.03:.3f}:d=0.03', '-ar', str(RATE), '-ac', '2', '-codec:a', 'libmp3lame', '-b:a', f'{KBPS}k',
-                    '-metadata', f'title={PIECES[piece][0]}', '-metadata', 'album=Fantasy Idle', str(out)], check=True)
+    raw = ['-f', 'f32le', '-ar', str(RATE), '-ac', '2']
+    said = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', *raw, '-i', '-', '-af', f'loudnorm=I={LUFS}:TP={PEAK}:print_format=json', '-f', 'null', '-'],
+                          input=body.astype('<f4').tobytes(), capture_output=True, check=True).stderr.decode()
+    now = json.loads(said[said.rindex('{'):said.rindex('}') + 1])
+    gain = min(LUFS - float(now['input_i']), PEAK - float(now['input_tp']))
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', *raw, '-i', '-', '-ar', str(RATE), '-codec:a', 'libmp3lame', '-b:a', f'{KBPS}k',
+                    '-metadata', f'title={PIECES[piece][0]}', '-metadata', 'album=Fantasy Idle', str(out)], input=(body * 10 ** (gain / 20)).astype('<f4').tobytes(), check=True)
     return gain
+
+
+def write_lengths(new):
+    """How long the loops are, in src/data/music.js (PIECE_SECONDS), those not imported now as they were."""
+    text = DATA.read_text()
+    a, b = text.index('/* lengths:begin */'), text.index('/* lengths:end */')
+    now = {k: float(v) for k, v in re.findall(r'(\w+): ([\d.]+)', text[a:b])}
+    now.update(new)
+    line = ', '.join(f'{p}: {round(now[p], 4)}' for p in PIECES if p in now)
+    DATA.write_text(f'{text[:a]}/* lengths:begin */\nexport const PIECE_SECONDS = Object.freeze({{ {line} }});\n{text[b:]}')
 
 
 def main():
@@ -173,6 +215,7 @@ def main():
     ap.add_argument('--prompts', action='store_true')
     ap.add_argument('--look', action='store_true')
     ap.add_argument('--to', type=Path, help='a folder for every take as the game would have it')
+    ap.add_argument('--whole', action='store_true', help='cut nothing: the takes begin and end on their bars')
     ap.add_argument('--pick', default='', help='the takes to import, by file name without its ending: hearth-a,meadow-b')
     args = ap.parse_args()
     if args.prompts:
@@ -192,16 +235,23 @@ def main():
     twice = {piece: paths for piece, paths in takes.items() if len(paths) > 1 and not args.look and not args.to}
     if twice:
         sys.exit('name one take each with --pick: ' + '; '.join(f'{piece} has {", ".join(p.stem for p in paths)}' for piece, paths in twice.items()))
+    lengths = {}
     for piece, paths in sorted(takes.items(), key=lambda t: list(PIECES).index(t[0])):
         for path in paths:
-            m = measure(path)
+            m = measure(path, args.whole)
             line = f'{path.stem:<12} {m["seconds"]:6.1f} s' + (f'  {m["lufs"]:6.1f} LUFS  range {m["range"]:4.1f}  peak {m["peak"]:5.1f}  head {m["head"]:+5.1f}  tail {m["tail"]:+5.1f}  jump {m["jump"]:4.1f}  cut {m["cut"][0]:.1f} + {m["cut"][1]:.1f} s' if m['seconds'] else '')
             if not args.look and m['seconds']:
                 out = args.to / f'{path.stem}.mp3' if args.to else OUT / f'{piece}.mp3'
                 gain = bring_in(path, piece, m, out)
+                lengths[path.stem if args.to else piece] = round(m['loop'], 4)
                 now = loudness(out)
                 line += f'  -> {out.name if args.to else out.relative_to(ROOT)} {out.stat().st_size / 1e6:.1f} MB, {gain:+.1f} dB, now {now["lufs"]:.1f} LUFS'
             print(line + ('  !! ' + '; '.join(m['faults']) if m['faults'] else ''))
+    if lengths and args.to:
+        kept = args.to / 'lengths.json'
+        kept.write_text(json.dumps({**(json.loads(kept.read_text()) if kept.exists() else {}), **lengths}, indent=1))
+    elif lengths:
+        write_lengths(lengths)
     missing = [p for p in PIECES if p not in takes]
     if missing:
         print(f'no take for: {", ".join(missing)}')

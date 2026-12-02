@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PIECES, MUSIC_READY, MUSIC_VOLUME, pieceFor, musicVolume } from '../src/data/music.js';
-import { createMusic, FADE_MS, OVERLAP_MS, STEADY_MS } from '../src/ui/music.js';
+import { PIECES, PIECE_SECONDS, MUSIC_READY, MUSIC_VOLUME, pieceFor, musicVolume } from '../src/data/music.js';
+import { createMusic, FADE_MS, EDGE, STEADY_MS } from '../src/ui/music.js';
 import { STRATA, STRATA_FROM, STRATUM_STAGES } from '../src/data/strata.js';
 import { ZONES, STAGES_PER_ZONE } from '../src/data/zones.js';
 import { cleanOptions } from '../src/data/settings.js';
@@ -38,121 +38,160 @@ test('the tool that asks for the pieces and makes them into files knows each of 
     const tool = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'tools', 'music.py'), 'utf8');
     const list = tool.slice(tool.indexOf('PIECES = {'), tool.indexOf('def prompt_of'));
     assert.deepEqual([...list.matchAll(/^ {4}'(\w+)': \(/gm)].map(m => m[1]), Object.keys(PIECES));
-    assert.ok(tool.includes(`OVERLAP = ${OVERLAP_MS / 1000} `), 'and how long the player crosses a piece over its beginning');
+    assert.ok(tool.includes(`EDGE = ${EDGE} `), 'and how much of a loop is repeated at the file\'s ends');
 });
 
 test('the game says it has music only when every piece is there', () => {
     const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'music');
     const files = existsSync(dir) ? readdirSync(dir) : [];
-    if (MUSIC_READY) for (const id of Object.keys(PIECES)) assert.ok(files.includes(`${id}.mp3`), id);
+    if (MUSIC_READY) for (const id of Object.keys(PIECES)) assert.ok(files.includes(`${id}.mp3`) && PIECE_SECONDS[id] > 90 && PIECE_SECONDS[id] < 240, id);
+    for (const id of Object.keys(PIECE_SECONDS)) assert.ok(PIECES[id] && files.includes(`${id}.mp3`), `${id} has a length and no file`);
 });
 
-/** A browser's audio as far as the player asks of it: ramps end at once, a file plays `seconds` long. */
-function fakeParts({ seconds = 150, refuse = false } = {}) {
-    const made = [];
+/** A browser's audio as far as the player asks of it: ramps end at once, a piece comes `late` ticks of the loop after it is asked for, or not at all (`refuse`). */
+function fakeParts({ seconds = 145, refuse = false } = {}) {
+    const sources = [];   // every piece begun: { file, startedAt, from, loop, loopStart, loopEnd, stopped }
+    const asked = [];     // every file asked for
     let t = 0;
     const param = () => ({ value: 0, cancelScheduledValues() {}, setValueAtTime(v) { this.value = v; }, linearRampToValueAtTime(v) { this.value = v; } });
-    const node = () => ({ connect: x => x, disconnect() { this.gone = true; }, gain: param() });
-    const context = { state: 'running', destination: {}, get currentTime() { return t; }, createGain: node, createMediaElementSource: () => ({ connect: x => x }), resume: () => Promise.resolve() };
-    return {
-        made, context: null, contexts: 0,
-        pass(s) { t += s; for (const a of made) if (!a.paused) a.currentTime = Math.min(a.duration, a.currentTime + s); },
+    const node = more => ({ connect(x) { this.to = x; return x; }, disconnect() { this.gone = true; }, ...more });
+    const parts = {
+        sources, asked, contexts: 0, refuse,
+        get sounding() { return sources.filter(s => s.startedAt !== undefined && !s.stopped); },
+        pass(s) { if (parts.context?.state === 'running') t += s; },
+        /** Where in its file a source is: going round between its loop's ends. */
+        at: s => { let x = s.from + (t - s.startedAt); while (x >= s.loopEnd) x -= s.loopEnd - s.loopStart; return x; },
         make: {
-            context() { this.n = (this.n || 0) + 1; return context; },
-            audio(url) {
-                const a = { url, paused: true, currentTime: 0, duration: seconds, handlers: {}, addEventListener(type, fn) { this.handlers[type] = fn; },
-                    play() { if (refuse) return Promise.reject(new Error('NotAllowedError')); this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; }, removeAttribute() { this.url = ''; }, load() {} };
-                made.push(a);
-                return a;
-            }
+            context() {
+                parts.contexts++;
+                parts.context = { state: 'suspended', destination: {}, get currentTime() { return t; }, createGain: () => node({ gain: param() }),
+                    createBufferSource: () => { const s = node({ start(when, from) { this.startedAt = t; this.from = from; this.file = this.buffer.file; }, stop() { this.stopped = true; } }); sources.push(s); return s; },
+                    resume() { this.state = 'running'; return Promise.resolve(); }, suspend() { this.state = 'suspended'; return Promise.resolve(); } };
+                return parts.context;
+            },
+            piece(url) { asked.push(url); return parts.refuse ? Promise.reject(new Error('404')) : Promise.resolve({ file: url, duration: seconds + 2 * EDGE }); }
         }
     };
+    return parts;
 }
-const player = (parts, volume) => createMusic({ volume, ready: true, make: parts.make });
-/** Let `ms` go by, a tick every quarter second. */
-function run(music, parts, clock, ms, piece, inView = true) {
-    for (let i = 0; i < ms / 250; i++) { clock.now += 250; parts.pass(0.25); music.tick(clock.now, piece, inView); }
+const player = (parts, volume, more = {}) => createMusic({ volume, ready: true, make: parts.make, seconds: {}, ...more });
+/** Let `ms` go by, a tick every quarter second (what was asked for comes between two ticks). */
+async function run(music, parts, clock, ms, piece, inView = true) {
+    for (let i = 0; i < ms / 250; i++) { clock.now += 250; parts.pass(0.25); music.tick(clock.now, piece, inView); await null; await null; await null; await null; }
 }
+const file = id => `assets/music/${id}.mp3`;
 
-test('nothing is made or downloaded before a first touch, at no volume, or with no pieces', () => {
+test('nothing is made or downloaded before a first touch, at no volume, or with no pieces', async () => {
     const clock = { now: T0 };
     for (const [touched, volume, ready] of [[false, 0.5, true], [true, 0, true], [true, 0.5, false]]) {
         const parts = fakeParts();
         const music = createMusic({ volume: () => volume, ready, make: parts.make });
         if (touched) music.unlock();
-        run(music, parts, clock, 5000, 'hearth');
-        assert.equal(parts.made.length, 0);
-        assert.equal(parts.make.n, undefined);
+        await run(music, parts, clock, 5000, 'hearth');
+        assert.deepEqual([parts.contexts, parts.asked.length, parts.sources.length], [0, 0, 0]);
     }
 });
 
-test('a place\'s piece comes in once the place has held, crossing slowly, and a tab flicked through changes nothing', () => {
+test('a touch wakes the sound there and then, as a phone asks: the context is made in it, and one that sleeps is woken by the next', async () => {
+    const parts = fakeParts();
+    const music = player(parts, () => 0.5);
+    music.unlock();
+    assert.equal(parts.contexts, 1);
+    assert.equal(parts.context.state, 'running');
+    parts.context.state = 'interrupted';   // (a call came in)
+    music.unlock();
+    assert.equal(parts.context.state, 'running');
+});
+
+test('a place\'s piece comes in once the place has held, crossing slowly, and a tab flicked through changes nothing', async () => {
     const parts = fakeParts();
     const music = player(parts, () => 0.5);
     const clock = { now: T0 };
     music.unlock();
-    run(music, parts, clock, 1000, 'hearth');
+    await run(music, parts, clock, 1000, 'hearth');
     assert.equal(music.playing, 'hearth', 'the first at once');
-    run(music, parts, clock, 2000, 'meadow');
-    run(music, parts, clock, 10000, 'hearth');
-    assert.equal(parts.made.length, 1, 'two seconds on another tab: the same piece plays on');
-    run(music, parts, clock, STEADY_MS + 500, 'meadow');
+    await run(music, parts, clock, 2000, 'meadow');
+    await run(music, parts, clock, 10000, 'hearth');
+    assert.deepEqual(parts.asked, [file('hearth')], 'two seconds on another tab: the same piece plays on, and nothing is fetched');
+    await run(music, parts, clock, STEADY_MS + 750, 'meadow');
     assert.equal(music.playing, 'meadow');
     assert.equal(music.decks, 2, 'both, crossing');
-    run(music, parts, clock, FADE_MS + 500, 'meadow');
+    await run(music, parts, clock, FADE_MS + 500, 'meadow');
     assert.equal(music.decks, 1);
-    assert.equal(parts.made[0].paused, true, 'and the one before is let go');
-    assert.equal(parts.made.length, 2);
+    assert.deepEqual(parts.sounding.map(s => s.file), [file('meadow')], 'and the one before is let go');
 });
 
-test('a piece goes round by crossing its end over its own beginning', () => {
-    const parts = fakeParts({ seconds: 60 });
+test('a piece goes round by itself: the browser repeats its loop, as long as it was made, anywhere inside the file', async () => {
+    const parts = fakeParts({ seconds: 120 });
+    const music = player(parts, () => 0.5, { seconds: { cradle: 119.987 } });
+    const clock = { now: T0 };
+    music.unlock();
+    await run(music, parts, clock, 10 * 60000, 'cradle');
+    assert.equal(parts.sources.length, 1, 'ten minutes, one start');
+    const [s] = parts.sources;
+    assert.equal(s.loop, true);
+    assert.equal(s.from, EDGE);
+    assert.ok(s.loopStart === EDGE && Math.abs(s.loopEnd - s.loopStart - 119.987) < 1e-9);
+    assert.ok(s.loopEnd <= s.buffer.duration, 'inside the file');
+    assert.ok(parts.at(s) >= EDGE && parts.at(s) < s.loopEnd);
+});
+
+test('two pieces are kept unpacked, the menus\' and a place\'s; a third lets the one used longest ago go', async () => {
+    const parts = fakeParts();
     const music = player(parts, () => 0.5);
     const clock = { now: T0 };
     music.unlock();
-    run(music, parts, clock, 60000 - OVERLAP_MS - 1000, 'cradle');
-    assert.equal(parts.made.length, 1);
-    run(music, parts, clock, 2000, 'cradle');
-    assert.equal(parts.made.length, 2, 'begun again before it ends');
-    assert.equal(music.decks, 2);
-    run(music, parts, clock, 4 * 60000, 'cradle');
-    assert.equal(music.playing, 'cradle');
-    assert.ok(music.decks <= 2 && parts.made.filter(a => !a.paused).length <= 2, 'never more than two at a time');
+    const stay = id => run(music, parts, clock, STEADY_MS + FADE_MS + 1500, id);
+    for (const id of ['hearth', 'meadow', 'hearth', 'meadow']) await stay(id);
+    assert.deepEqual(parts.asked, [file('hearth'), file('meadow')], 'back and forth: fetched once each');
+    await stay('wilds');
+    await stay('meadow');
+    assert.deepEqual(parts.asked.slice(2), [file('wilds')], 'the place before it is still there');
+    await stay('hearth');
+    assert.deepEqual(parts.asked.slice(2), [file('wilds'), file('hearth')], 'the one before that is fetched again');
+    assert.equal(music.playing, 'hearth');
 });
 
-test('out of sight, or turned down to nothing, it stops; back, it goes on from where it was', () => {
+test('out of sight, or turned down to nothing, it stops and everything rests; back, it goes on from where it was', async () => {
     const parts = fakeParts();
     let volume = 0.5;
     const music = player(parts, () => volume);
     const clock = { now: T0 };
     music.unlock();
-    run(music, parts, clock, 10000, 'abyss');
-    const a = parts.made[0];
-    run(music, parts, clock, 60000, 'abyss', false);
-    assert.equal(a.paused, true);
+    await run(music, parts, clock, 10000, 'abyss');
+    await run(music, parts, clock, 60000, 'abyss', false);
+    assert.equal(parts.context.state, 'suspended');
     assert.equal(music.playing, null);
-    const left = a.currentTime;
+    const [s] = parts.sources;
+    const left = parts.at(s);
     assert.ok(left < 12, 'it didn\'t run on unheard');
-    run(music, parts, clock, 1000, 'abyss', true);
-    assert.equal(a.paused, false);
+    music.unlock();   // (a touch elsewhere wakes nothing that is meant to be quiet)
+    assert.equal(parts.context.state, 'suspended');
+    await run(music, parts, clock, 1000, 'abyss', true);
+    assert.equal(parts.context.state, 'running');
     assert.equal(music.playing, 'abyss');
-    assert.ok(a.currentTime >= left && a.currentTime < left + 3);
+    assert.ok(parts.sources.length === 1 && parts.at(s) >= left && parts.at(s) < left + 3);
     volume = 0;
-    run(music, parts, clock, 2000, 'abyss');
-    assert.equal(a.paused, true);
-    assert.equal(parts.made.length, 1);
+    await run(music, parts, clock, 2000, 'abyss');
+    assert.equal(parts.context.state, 'suspended');
+    // another place by the time it is back: that one's piece, without the old one's first
+    volume = 0.5;
+    await run(music, parts, clock, STEADY_MS + 1500, 'titan');
+    assert.equal(music.playing, 'titan');
 });
 
-test('a piece that won\'t play is asked for again later, not every tick', async () => {
-    const parts = fakeParts({ refuse: true });
+test('a piece that won\'t come is asked for again later, not every tick, and what plays goes on meanwhile', async () => {
+    const parts = fakeParts();
     const music = player(parts, () => 0.5);
     const clock = { now: T0 };
     music.unlock();
-    run(music, parts, clock, 250, 'fire');
-    await new Promise(r => setTimeout(r, 0));
-    run(music, parts, clock, 20000, 'fire');
-    await new Promise(r => setTimeout(r, 0));
-    assert.equal(parts.made.length, 1);
-    run(music, parts, clock, 12000, 'fire');
-    assert.equal(parts.made.length, 2);
+    await run(music, parts, clock, 1000, 'hearth');
+    parts.refuse = true;
+    await run(music, parts, clock, STEADY_MS + 20000, 'fire');
+    assert.deepEqual(parts.asked, [file('hearth'), file('fire')]);
+    assert.equal(music.playing, 'hearth');
+    parts.refuse = false;
+    await run(music, parts, clock, 16000, 'fire');
+    assert.deepEqual(parts.asked, [file('hearth'), file('fire'), file('fire')]);
+    assert.equal(music.playing, 'fire');
 });
