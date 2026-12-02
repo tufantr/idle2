@@ -11,7 +11,8 @@ export const CHANGES = [
             { place: 'unsung', need: 'seen:cradle', text: 'A door beside the stair, open from stage 2,000: the Cradle, on the Dungeons tab and off the map\'s edge.' },
             { place: 'unsung', need: 'seen:cradle', text: 'The leaderboards have the Cradle too: who has been through its door, and who was first.' },
             { place: 'trials', need: 'seen:shield_arm', text: 'Your third Ascension opens a tenth Trial, Shield Arm: your hero strikes with his defence, and his attack counts for nothing.' },
-            { place: 'prestige', need: 'seen:deeper', text: 'From your fourth Ascension your runs start at a fifth of your best stage, not a tenth.' }
+            { place: 'prestige', need: 'seen:deeper', text: 'From your fourth Ascension your runs start at a fifth of your best stage, not a tenth.' },
+            { place: 'inventory', need: 'seen:trials', text: 'In a Trial\'s run the bag now keeps the gear your other runs want, whatever that run thinks of it.' }
         ]
     },
     {
