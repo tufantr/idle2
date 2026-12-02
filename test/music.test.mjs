@@ -1,7 +1,7 @@
 // The game's music (R36): which piece a moment has (src/data/music.js), and the player that crosses them (src/ui/music.js), on a made-up browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PIECES, MUSIC_READY, MUSIC_VOLUME, pieceFor, musicVolume } from '../src/data/music.js';
@@ -32,6 +32,13 @@ test('its volume is the slider\'s, or the game\'s own low one until it is moved'
     assert.equal(musicVolume({ music: 0.8 }), 0.8);
     assert.deepEqual(cleanOptions({ music: 0.5 }), { music: 0.5 });
     for (const bad of ['loud', -1, 2, NaN, null]) assert.deepEqual(cleanOptions({ music: bad }), {});
+});
+
+test('the tool that asks for the pieces and makes them into files knows each of them, and no other', () => {
+    const tool = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'tools', 'music.py'), 'utf8');
+    const list = tool.slice(tool.indexOf('PIECES = {'), tool.indexOf('def prompt_of'));
+    assert.deepEqual([...list.matchAll(/^ {4}'(\w+)': \(/gm)].map(m => m[1]), Object.keys(PIECES));
+    assert.ok(tool.includes(`OVERLAP = ${OVERLAP_MS / 1000} `), 'and how long the player crosses a piece over its beginning');
 });
 
 test('the game says it has music only when every piece is there', () => {

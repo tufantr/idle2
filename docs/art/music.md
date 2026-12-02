@@ -14,7 +14,7 @@ a cover: about $7).
   and little happens.
 - **About two and a half minutes, made to go round.** Its first eight seconds and its last eight are the same quiet bed, so the player can cross the one over the other.
 - **One falling figure of four notes** (D, C, A, F in the home key) in the hearth, the stair and the lullaby: the album's thread, as the Lords' lines have one.
-- Mastered to one loudness (−16 LUFS: under the game's sounds), MP3 at about 112 kbps, named by its place.
+- One loudness (−16 LUFS: under the game's sounds), MP3 at 112 kbps, named by its place: `tools/music.py` sees to it.
 
 ## The pieces
 
@@ -30,6 +30,18 @@ a cover: about $7).
 | `dungeon` | Doors in the Dark | The eight dungeons | 100 bpm, B minor. Plucked strings on tiptoe, hand drums, a double bass that knows the way |
 | `titan` | One Minute | The Titan, the clan's boss | 128 bpm, C minor. The album's only race: big drums, strings in one figure, brass that climbs |
 | `cradle` | Lullaby for Something Else | The Unsung | 66 bpm, D minor, three in a bar. A music box plays the four notes, the Choir hums under it; halfway through, strings stand up behind them and it isn't a lullaby any more |
+
+## Making them
+
+`python3 tools/music.py --prompts` writes the ten prompts (its `PIECES` list is this table in a music model's words). The takes are asked for on the owner's Mac, through Taksym's own
+code and key, by a script that stays out of this repository, and land in a folder as `<piece>-a.mp3`, `<piece>-b.mp3`. Then:
+
+```bash
+python3 tools/music.py <folder> --look                        # measures every take: length, loudness, jumps, an end that dies away
+python3 tools/music.py <folder> --pick=hearth-a,meadow-b,…    # writes assets/music/<piece>.mp3, all at one loudness
+```
+
+When all ten are there: `MUSIC_READY = true` in `src/data/music.js`, Taksym in Settings' credits and `assets/CREDITS.md`, a What's new line, and "sound" ticked in itch.io's AI disclosure.
 
 ## Choosing
 

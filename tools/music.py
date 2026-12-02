@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""The game's music: the ten pieces' prompts, and their takes made into the game's files (docs/art/music.md).
+
+    python3 tools/music.py --prompts            # what to ask the music model for, as JSON { piece: { title, prompt } }
+    python3 tools/music.py art/music --look     # measure every take in the folder, write nothing
+    python3 tools/music.py art/music            # import <piece>.wav/.mp3/.flac/.m4a as assets/music/<piece>.mp3
+
+A take is a file named by its piece, with or without more after a dash: hearth.mp3, hearth-a.wav. An import wants one file for a
+piece (--pick=hearth-a,meadow-b names them when there are more), cuts the silence off both ends, brings it to one loudness
+(-16 LUFS, one gain for the whole file: nothing is squeezed) and writes an MP3 at 112 kbps. Then it says what would be heard as a
+fault where it loops or under the game: too short, a level that jumps, an ending that fades away. Needs ffmpeg and numpy.
+"""
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / 'assets' / 'music'
+KINDS = {'.wav', '.mp3', '.flac', '.m4a'}
+RATE = 44100
+LUFS, PEAK = -16.0, -1.5    # under the game's sounds, and no clipping once it is an MP3
+KBPS = 112
+OVERLAP = 5                 # seconds the player crosses a piece's end over its beginning (OVERLAP_MS in src/ui/music.js)
+SILENCE = -50               # dB: quieter than this at either end is nothing
+
+# What every piece keeps to: one small band in one room, under a game that is heard for hours, and a beginning and an end that are the same quiet bed.
+ROOM = 'One small folk ensemble recorded live in a wooden room; warm, close and natural, light tape saturation, soft highs, gentle stereo width'
+BED = 'Background music for a game that is played for hours, so it stays unobtrusive: short phrases with long rests between them, always a little movement underneath'
+AVOID = 'singing or words, solos, big climaxes, sudden accents, cymbal crashes, modern drum kit, synth leads, a final chord, slowing down, a fade-out'
+FOUR = 'a falling figure of four notes (D, C, A, F)'
+
+
+def going_round(bed, level):
+    """The arrangement of a piece that keeps one level all the way and can begin again where it ends."""
+    return (f'[0:00-0:08] {bed} alone, intensity {level}. [0:08-2:20] the phrases come and go over it, intensity {level + 1} throughout. '
+            f'[2:20-2:30] {bed} alone again as in the opening, intensity {level}, same tempo, ending open so the piece can repeat seamlessly')
+
+
+# piece: its title, what to compose and its mood, key and tempo, who plays, what they play, and how it goes
+PIECES = {
+    'hearth': ('By the Guild Fire', 'medieval folk ambient piece. Mood: home, rest, a guild hall in the evening, unhurried', 'D Dorian. Tempo: 72 BPM, four in a bar, relaxed',
+               'lute, nyckelharpa, low strings, soft frame drum',
+               f'The bed is soft lute arpeggios over one held low string note, with a slow, very soft pulse on the frame drum. Now and then the nyckelharpa plays {FOUR} and answers it',
+               going_round('the lute and the low note', 3)),
+    'meadow': ('Grass and Sunlight', 'light pastoral folk piece. Mood: a first morning outdoors, fresh, curious, easy walking', 'G major. Tempo: 96 BPM, four in a bar, a light walking step',
+               'wooden flute, lute, fingertips on a frame drum, a few low strings',
+               'The bed is the lute in a gentle walking pattern with the frame drum. The flute plays small airy phrases and rests; a low string note warms the chord now and then',
+               going_round('the lute and the drum', 3)),
+    'wilds': ('Water Under Stone', 'mysterious folk ambient piece. Mood: caves, marsh water and drowned ruins, curious, a little damp', 'E minor. Tempo: 80 BPM, four in a bar, floating',
+              'hammered dulcimer, long low strings, bass flute, a small bell far away',
+              'The bed is dulcimer notes falling like drops over the long low strings. The bass flute breathes short low phrases; the bell is heard once in a while',
+              going_round('the dulcimer and the strings', 3)),
+    'heights': ('Above the Weather', 'wide, cold ambient folk piece. Mood: high mountains, ice and open sky, lonely and clear', 'A Dorian. Tempo: 76 BPM, four in a bar, very open',
+                'bowed strings, a far-off horn, nyckelharpa, soft wind in the room, no drums',
+                'The bed is strings holding long open fifths with the wind behind them. The horn plays two or three long notes from far away, and the nyckelharpa answers quietly',
+                going_round('the long open fifths', 3)),
+    'fire': ('What the Mountain Keeps', 'dark, driven folk piece. Mood: the inside of a volcano, heat, steady determination, never shouting', 'C minor. Tempo: 108 BPM, four in a bar, steady and insistent',
+             'cello, soft skin drums, low brass, nyckelharpa',
+             'The bed is one low cello figure that repeats without stopping, with the skin drums under it. Low brass swells slowly like heat and is gone; the nyckelharpa scrapes short phrases',
+             going_round('the cello figure and the drums', 5)),
+    'abyss': ('The Stair', 'deep dark ambient piece. Mood: an endless stair going down, quiet, patient, watched', 'D minor. Tempo: 60 BPM, very slow, nearly still',
+              'low string drone, a big frame drum played very softly, cello harmonics, nyckelharpa far away',
+              f'The bed is the drone with a slow, soft heartbeat on the drum. Cello harmonics appear and fade; once in a while, far down in the mix, the nyckelharpa plays {FOUR}',
+              going_round('the drone and the heartbeat', 2)),
+    'deep': ('Halls Below', 'eerie baroque folk piece. Mood: a court dance in a buried hall, elegant and wrong', 'F minor. Tempo: 84 BPM, three in a bar, a slow dance',
+             'clavichord, plucked low strings, nyckelharpa, a hammer on iron two rooms away',
+             'The bed is the clavichord turning round a small dance figure over the plucked strings. The nyckelharpa slides through short crooked phrases; the hammer is soft and falls on a few of the bars',
+             going_round('the clavichord and the plucked strings', 4)),
+    'dungeon': ('Doors in the Dark', 'tense, light-footed folk piece. Mood: creeping through corridors with a torch, alert, sure of the way', 'B minor. Tempo: 100 BPM, four in a bar, on tiptoe',
+                'plucked strings, lute, double bass, hands on small drums, low wooden flute',
+                'The bed is the plucked strings and the lute in a quiet stepping pattern, the double bass walking under them. The flute plays short questions and waits',
+                going_round('the stepping pattern', 4)),
+    'titan': ('One Minute', 'urgent orchestral folk piece. Mood: a race against a giant, resolve, speed', 'C minor. Tempo: 128 BPM, four in a bar, driving',
+              'big skin drums, low strings, brass, nyckelharpa',
+              'The bed is the drums running steadily with the low strings repeating one figure. The brass climbs in short steps and the nyckelharpa runs; it drives all the way through and never peaks',
+              going_round('the drums and the low figure', 6)),
+    'cradle': ('Lullaby for Something Else', 'dark lullaby. Mood: a cradle song for something enormous that should stay asleep', 'D minor. Tempo: 66 BPM, three in a bar, rocking',
+               'music box, a far-off choir humming without words, low strings, a big soft drum',
+               f'The music box plays {FOUR} round and round over one low hummed chord. Later the low strings stand up behind it and the rocking turns heavy and solemn',
+               '[0:00-0:45] the music box and the hum, intensity 3. [0:45-2:00] the low strings and the drum rise slowly behind them, intensity 6. '
+               '[2:00-2:30] the music box and the hum alone again, intensity 3, same tempo, ending open so the piece can repeat seamlessly'),
+}
+
+
+def prompt_of(piece):
+    _, kind, time, band, plays, goes = PIECES[piece]
+    return '. '.join([f'Compose an original {kind}', f'Key: {time}', f'Instrumentation: {band}', plays, BED, f'Arrangement: {goes}',
+                      'Instrumental, no lead vocals', f'Avoid: {AVOID}', f'Production: {ROOM}', 'Target length about 2 minutes 30 seconds. [High-fidelity stereo mix]']) + '.'
+
+
+def piece_of(path):
+    """The piece a file's name says it is a take of, or None."""
+    name = re.split(r'[-_ .]', path.stem.lower())[0]
+    return name if name in PIECES and path.suffix.lower() in KINDS else None
+
+
+def samples(path):
+    """The whole file as numpy float32 [n, 2]."""
+    import numpy as np
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-f', 'f32le', '-ac', '2', '-ar', str(RATE), '-'], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, dtype='<f4').reshape(-1, 2)
+
+
+def loudness(path, start=0.0, end=None):
+    """ffmpeg's own measure (EBU R128) of a file, or a part of it: { lufs, range, peak }."""
+    span = ['-ss', f'{start:.3f}'] + (['-to', f'{end:.3f}'] if end else [])
+    err = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', *span, '-i', str(path), '-af', f'loudnorm=I={LUFS}:TP={PEAK}:print_format=json', '-f', 'null', '-'],
+                         capture_output=True, text=True, check=True).stderr
+    said = json.loads(err[err.rindex('{'):err.rindex('}') + 1])
+    return {'lufs': float(said['input_i']), 'range': float(said['input_lra']), 'peak': float(said['input_tp'])}
+
+
+def levels(x, seconds):
+    """The level (dB) of each stretch of `seconds`."""
+    import numpy as np
+    n = int(RATE * seconds)
+    whole = x[: len(x) // n * n].reshape(-1, n * 2)
+    return 10 * np.log10(np.mean(whole.astype('float64') ** 2, axis=1) + 1e-12)
+
+
+def measure(path):
+    """Where the music starts and ends in a take, how loud it is, and what would be heard as a fault."""
+    import numpy as np
+    x = samples(path)
+    fine = levels(x, 0.05)
+    heard = np.flatnonzero(fine > SILENCE)
+    start, end = (heard[0] * 0.05, min(len(x) / RATE, (heard[-1] + 1) * 0.05)) if len(heard) else (0, 0)
+    if end - start < 2 * OVERLAP:
+        return {'start': start, 'end': end, 'seconds': 0, 'faults': ['nothing to hear in it' if not len(heard) else f'only {end - start:.0f} s of it can be heard']}
+    m = {'start': start, 'end': end, 'seconds': end - start, **loudness(path, start, end)}
+    body = x[int(start * RATE): int(end * RATE)]
+    by3 = levels(body, 3)
+    middle = float(np.median(by3))
+    m['head'], m['tail'] = float(levels(body[: OVERLAP * RATE], OVERLAP)[0]) - middle, float(levels(body[-OVERLAP * RATE:], OVERLAP)[0]) - middle
+    m['jump'] = float(np.max(np.abs(np.diff(by3)))) if len(by3) > 1 else 0.0
+    m['faults'] = [said for said, bad in [
+        (f'short ({m["seconds"]:.0f} s)', m['seconds'] < 100), (f'long ({m["seconds"]:.0f} s)', m['seconds'] > 200),
+        (f'swings between quiet and loud ({m["range"]:.0f} LU)', m['range'] > 10), (f'jumps by {m["jump"]:.0f} dB', m['jump'] > 9),
+        (f'its end dies away ({m["tail"]:.0f} dB)', m['tail'] < -12), (f'starts from nearly nothing ({m["head"]:.0f} dB)', m['head'] < -15)] if bad]
+    return m
+
+
+def bring_in(path, piece, m):
+    """One gain for the whole file: to LUFS, or as near as its peaks allow."""
+    gain = min(LUFS - m['lufs'], PEAK - m['peak'])
+    length = m['end'] - m['start']
+    OUT.mkdir(parents=True, exist_ok=True)
+    out = OUT / f'{piece}.mp3'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{m["start"]:.3f}', '-to', f'{m["end"]:.3f}', '-i', str(path), '-map', '0:a', '-map_metadata', '-1',
+                    '-af', f'volume={gain:.2f}dB,afade=t=in:d=0.03,afade=t=out:st={length - 0.03:.3f}:d=0.03', '-ar', str(RATE), '-ac', '2', '-codec:a', 'libmp3lame', '-b:a', f'{KBPS}k',
+                    '-metadata', f'title={PIECES[piece][0]}', '-metadata', 'album=Fantasy Idle', str(out)], check=True)
+    return out, gain
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('folder', nargs='?', type=Path)
+    ap.add_argument('--prompts', action='store_true')
+    ap.add_argument('--look', action='store_true')
+    ap.add_argument('--pick', default='', help='the takes to import, by file name without its ending: hearth-a,meadow-b')
+    args = ap.parse_args()
+    if args.prompts:
+        print(json.dumps({p: {'title': PIECES[p][0], 'prompt': prompt_of(p)} for p in PIECES}, indent=1, ensure_ascii=False))
+        return 0
+    if not args.folder:
+        ap.error('name a folder with the takes, or --prompts')
+    picks = {p.strip() for p in args.pick.split(',') if p.strip()}
+    takes = {}
+    for path in sorted(args.folder.iterdir()):
+        piece = piece_of(path)
+        if piece and (not picks or path.stem in picks):
+            takes.setdefault(piece, []).append(path)
+    unknown = picks - {p.stem for paths in takes.values() for p in paths}
+    if unknown:
+        sys.exit(f'no such take: {", ".join(sorted(unknown))}')
+    twice = {piece: paths for piece, paths in takes.items() if len(paths) > 1 and not args.look}
+    if twice:
+        sys.exit('name one take each with --pick: ' + '; '.join(f'{piece} has {", ".join(p.stem for p in paths)}' for piece, paths in twice.items()))
+    for piece, paths in sorted(takes.items(), key=lambda t: list(PIECES).index(t[0])):
+        for path in paths:
+            m = measure(path)
+            line = f'{path.stem:<12} {m["seconds"]:6.1f} s' + (f'  {m["lufs"]:6.1f} LUFS  range {m["range"]:4.1f}  peak {m["peak"]:5.1f}  head {m["head"]:+5.1f}  tail {m["tail"]:+5.1f}  jump {m["jump"]:4.1f}' if m['seconds'] else '')
+            if not args.look and m['seconds']:
+                out, gain = bring_in(path, piece, m)
+                now = loudness(out)
+                line += f'  -> {out.relative_to(ROOT)} {out.stat().st_size / 1e6:.1f} MB, {gain:+.1f} dB, now {now["lufs"]:.1f} LUFS'
+            print(line + ('  !! ' + '; '.join(m['faults']) if m['faults'] else ''))
+    missing = [p for p in PIECES if p not in takes]
+    if missing:
+        print(f'no take for: {", ".join(missing)}')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
