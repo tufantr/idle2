@@ -32,6 +32,8 @@ import { noteChronicle } from './systems/chronicle.js';
 import { playtestEvent, notePlaytest } from './systems/playtest.js';
 import { startTrial, syncWeekly } from './systems/trials.js';
 import { learnTalent, unlearnTalents, chooseBuild } from './systems/talents.js';
+import { startHunt, startLandHunt, stopHunt, dropHunt } from './systems/hunt.js';
+import { landKnown } from './data/bestiary.js';
 import { buyCharm } from './systems/charms.js';
 import { setClanHall, applyHallGifts } from './systems/clanhall.js';
 import { doAscend, ascendPreview } from './systems/ascension.js';
@@ -291,6 +293,15 @@ export class Game {
             return true;
         });
     }
+    /** Where the hero's portrait stands: a place he knows (data/bestiary.js landKnown), '' for the meadow he began in. */
+    setHeroLand(id) {
+        return this._act(() => {
+            if (id && !landKnown(this.state.stats.killsByMonster, id)) return false;
+            this.state.hero.land = id || '';
+            this.markDirty();
+            return true;
+        });
+    }
     /** Dress the hero in look `id` (data/looks.js); an unknown id is the first look. */
     setHeroLook(id) {
         return this._act(() => {
@@ -324,9 +335,14 @@ export class Game {
     setDungeonPotion(id) { return this._act(() => setDungeonPotion(this, id)); }
     setWorkPotion(id) { return this._act(() => setWorkPotion(this, id)); }
     setAutoEat(rule) { return this._act(() => setAutoEat(this, rule)); }
-    setStage(stage) { return Number.isFinite(stage) ? this._act(() => setStage(this, stage)) : false; }
-    travel(stage) { return Number.isFinite(stage) ? this._act(() => travelTo(this, stage)) : false; }
-    setFarmMode(on) { this._caughtUp(); this.state.combat.farmMode = !!on; }
+    // (a stage picked by hand, or staying on one, lets go of a hunt: systems/hunt.js)
+    setStage(stage) { return Number.isFinite(stage) ? this._act(() => { dropHunt(this.state); return setStage(this, stage); }) : false; }
+    travel(stage) { return Number.isFinite(stage) ? this._act(() => { dropHunt(this.state); return travelTo(this, stage); }) : false; }
+    setFarmMode(on) { this._caughtUp(); dropHunt(this.state); this.state.combat.farmMode = !!on; }
+    /** Hunt a kind of the bestiary to its next star, or a whole land to its last ones; stop, and go back (systems/hunt.js). */
+    startHunt(name) { return this._act(() => startHunt(this, name)); }
+    startLandHunt(id) { return this._act(() => startLandHunt(this, id)); }
+    stopHunt() { return this._act(() => stopHunt(this)); }
 
     equipItem(id, slot) { return this._act(() => equipItem(this, id, slot)); }
     /** Equip all: the best waiting piece for every slot (systems/inventory.js); how many went on. */

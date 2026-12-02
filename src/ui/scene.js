@@ -132,7 +132,7 @@ export function createScene(root, actions) {
         <header class="battle-top">
             <div class="battle-title">
                 <button type="button" class="battle-zone" disabled></button>
-                <span class="battle-sub"><span class="battle-stage"></span><span class="battle-trial" hidden></span><span class="battle-regroup" hidden></span></span>
+                <span class="battle-sub"><span class="battle-stage"></span><span class="battle-trial" hidden></span><span class="battle-hunt" hidden></span><span class="battle-regroup" hidden></span></span>
             </div>
             <ol class="stage-path" aria-label="Stages in this zone"></ol>
         </header>
@@ -161,7 +161,7 @@ export function createScene(root, actions) {
 
     const $ = sel => root.querySelector(sel);
     const el = {
-        battle: $('.battle'), words: $('.battle-words'), zone: $('.battle-zone'), stage: $('.battle-stage'), trial: $('.battle-trial'), regroup: $('.battle-regroup'), path: $('.stage-path'),
+        battle: $('.battle'), words: $('.battle-words'), zone: $('.battle-zone'), stage: $('.battle-stage'), trial: $('.battle-trial'), hunt: $('.battle-hunt'), regroup: $('.battle-regroup'), path: $('.stage-path'),
         hero: $('.hero'), heroStand: $('.hero .fighter-stand'), heroSprite: $('.hero .fighter-sprite'), petFigure: $('.hero .pet-figure'), heroFigure: $('.hero-figure'), heroBar: $('.hero .fill'), heroTrail: $('.hero .trail'), heroText: $('.hero .fbar-text'),
         heroName: $('.hero .fighter-name'), heroMeta: $('.hero .fighter-meta'), heroAtk: $('.hero .attack-bar i'),
         foe: $('.foe'), foeStand: $('.foe .fighter-stand'), foeSprite: $('.foe .fighter-sprite'), foeBar: $('.foe .fill'), foeTrail: $('.foe .trail'), foeText: $('.foe .fbar-text'),
@@ -758,6 +758,10 @@ export function createScene(root, actions) {
                 const rule = trials.map(t => `${t.name}: ${t.rule}`).join(' ');
                 if (el.trial.title !== rule) el.trial.title = rule;
             }
+            // a hunt (systems/hunt.js): the kind, and its count to the star
+            const hunt = c.mode === 'stages' ? c.hunt : null;
+            el.hunt.hidden = !hunt;
+            if (hunt) setMarkup(el.hunt, `${sprite('tool/bow', { scale: 0.5, cls: 'res-spr' })} Hunting · ${fmt(state.stats.killsByMonster[hunt.name] || 0)}/${fmt(hunt.to)}`);
             // The zone's name opens the world map, once there is a second zone to travel to.
             const mapped = c.mode !== 'titan' && c.mode !== 'clan' && seen(state, 'world_map');   // in a dungeon too: its gate is on the map
             el.zone.disabled = !mapped;

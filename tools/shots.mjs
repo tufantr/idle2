@@ -19,6 +19,9 @@
 //                                                 # with the week's picked, and 'trialfight' a fight
 //                                                 # in a Pact; 'ascend' the
 //                                                 # dialog's Ascend row with what it opens, 'ascended' its card,
+//                                                 # 'beasts' the bestiary with hunts, 'beastcard' a
+//                                                 # kind's card, 'hunting' the fight in a hunt and
+//                                                 # 'landpicks' Settings' lands to stand in;
 //                                                 # 'holdline' a boss in Hold the Line, 'builds' the War
 //                                                 # Tree's two builds and 'buildrow' the pick of one; 'refit' a new piece in the
 //                                                 # bag compared with the reinforced one it would replace;
@@ -137,6 +140,21 @@ const STEPS = {
         for (let i = 0; i < 160 && !/Ascension 1/i.test(document.querySelector('.celebration')?.textContent || ''); i++) await new Promise(r => setTimeout(r, 250));
         await new Promise(r => setTimeout(r, 600));
     },
+    // the bestiary with hunts open (systems/hunt.js): a land hunted, a kind under way, and a land known whose painting stands behind him
+    beasts: async () => {
+        const { BESTIARY } = await import('/src/data/bestiary.js');
+        const g = FI.game(); const s = g.state; const kills = s.stats.killsByMonster;
+        Object.assign(s.combat, { bestStage: 620, maxStage: 520, stage: 512 }); s.trials.active = null;
+        BESTIARY.slice(0, 22).forEach((group, i) => group.monsters.forEach((m, j) => { kills[m.name] = i === 0 ? 1000 + 37 * j : [1480, 237, 64, 8, 5][(i + j) % 5]; }));
+        s.hero.land = 'meadow'; g.recompute(); g.startHunt('Wolf'); FI.switchTab('achievements'); FI.hallView('bestiary');
+    },
+    hunting: async () => { const g = FI.game(); const s = g.state; Object.assign(s.combat, { bestStage: 620, maxStage: 520 }); s.trials.active = null; s.stats.killsByMonster.Wolf = 237; g.setStage(512); g.startHunt('Wolf'); g.recompute(); FI.switchTab('combat'); },
+    landpicks: async () => {
+        const { BESTIARY } = await import('/src/data/bestiary.js');
+        const g = FI.game(); const s = g.state; const kills = s.stats.killsByMonster;
+        for (const id of ['meadow', 'ember', 'starless', 'crystal_depths', 'pandemonium']) for (const m of BESTIARY.find(b => b.id === id).monsters) kills[m.name] = 1000;
+        g.setHeroLand('ember'); FI.switchTab('settings'); document.querySelector('.land-picks')?.scrollIntoView({ block: 'center' });
+    },
     // Hold the Line (data/trials.js): a boss on its last sliver, the hero with seconds still to stand
     holdline: () => {
         const g = FI.game(); const s = g.state;
@@ -197,6 +215,8 @@ const DIALOGS = {
         s.talents.ranks = { patient_hunter: 5, scavenger: 5, treasure_sense: 5, essence_drinker: 3, second_chance: 2, gilded_eye: 1, long_draught: 3, lords_due: 2, sharpened_edge: 3 };
         g.recompute(); FI.openTalents(); FI.pickTalent('execute');
     },
+    // a kind's card, from its tile in the bestiary
+    beastcard: () => { const g = FI.game(); const s = g.state; Object.assign(s.combat, { bestStage: 620, maxStage: 520 }); g.stopHunt(); s.trials.active = null; s.stats.killsByMonster['Flame Tyrant'] = 237; g.setStage(512); g.recompute(); FI.beast('Flame Tyrant'); },
     // two builds (from the second Ascension): the one set aside shown, picked for the next run
     builds: async () => {
         const { xpForCombatLevel } = await import('/src/core/xp.js');

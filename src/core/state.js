@@ -20,7 +20,7 @@ import { TOOLS, FORGE_MAX, BENCH_SLOTS } from '../data/workshop.js';
 import { FARMING_PLOTS, cropById } from '../data/farming.js';
 import { AGILITY_SLOTS, MAX_OBSTACLE_LEVEL } from '../data/agility.js';
 import { MASTERY_SKILLS, MASTERY_XP_DIVISOR, MASTERY_MAX_LEVEL, masteryActions } from '../data/mastery.js';
-import { BESTIARY_NAMES, bestiaryStars } from '../data/bestiary.js';
+import { BESTIARY_NAMES, bestiaryStars, landKnown } from '../data/bestiary.js';
 import { heroName } from './text.js';
 import { DEFAULT_LOOK, lookById, lookOpen } from '../data/looks.js';
 import { capeEarned, festivalCloak, FESTIVAL_CLOAKS } from '../data/capes.js';
@@ -31,6 +31,7 @@ import { HALL_ROOMS, HALL_LEVELS, HALL_STAGES, BANNER_COLOURS, BANNER_EMBLEMS } 
 import { emptyHall } from '../systems/clanhall.js';
 import { LORDS } from '../data/zones.js';
 import { cleanOptions } from '../data/settings.js';
+import { soundHunt } from '../systems/hunt.js';
 
 // The perk reset (the owner, 15 October 2026, after the perks deepened and their prices rose): every save from
 // before it gets each perk level back as skill points, once, to spend at today's prices. What a level cost was
@@ -94,6 +95,7 @@ export function createDefaultState(now = Date.now()) {
             combo: 0,
             lastComboAt: 0,
             farmMode: false,
+            hunt: null,        // { name, to, back, stay, land }: a kind of the bestiary hunted to its star (systems/hunt.js)
             bossTimeLeft: 0,   // ms of fighting left before the current boss escapes
             regroupLeft: 0,    // ms left farming the previous stage after a boss escaped
             mode: 'stages',    // 'stages' | 'dungeon' | 'titan'
@@ -687,7 +689,8 @@ function normalise(data, now) {
     const hero = isPlainObject(state.hero) ? state.hero : {};
     const look = lookById(hero.look);
     state.hero = { name: heroName(hero.name || ''), look: lookOpen(state, look) ? look.id : DEFAULT_LOOK, pet: typeof hero.pet === 'string' && state.pets[hero.pet] ? hero.pet : '',
-        cape: typeof hero.cape === 'string' && capeEarned(state, hero.cape) ? hero.cape : '' };   // a skill's cape worn (data/capes.js), '' for the rank's cloak
+        cape: typeof hero.cape === 'string' && capeEarned(state, hero.cape) ? hero.cape : '',    // a skill's cape worn (data/capes.js), '' for the rank's cloak
+        land: typeof hero.land === 'string' && landKnown(state.stats.killsByMonster, hero.land) ? hero.land : '' };   // where his portrait stands (data/bestiary.js), '' for the meadow
     if (!Array.isArray(state.log)) state.log = [];
     state.gold = Math.max(0, Number(state.gold) || 0);
     state.combat.enemy = null; // always respawned on load
@@ -724,6 +727,10 @@ function normalise(data, now) {
     state.combat.stallMs = Math.max(0, finite(state.combat.stallMs));
     // (the chain over the fight and its rally, 21 October 2026, are gone: what a save kept of them goes too)
     delete state.combat.chain; delete state.combat.chainAt; delete state.combat.rallyUntil;
+    // a hunt: one that can go on as saved, or none, and then he doesn't stay on its stage
+    const hunt = soundHunt(state.combat.hunt, state, state.combat.maxStage);
+    if (state.combat.hunt && !hunt) state.combat.farmMode = false;
+    state.combat.hunt = hunt;
     const pack = state.combat.pack;
     state.combat.pack = isPlainObject(pack) && Math.floor(Number(pack.stage)) === state.combat.stage && Number(pack.killed) >= 1
         ? { stage: state.combat.stage, killed: Math.min(9, Math.floor(Number(pack.killed))) } : null;

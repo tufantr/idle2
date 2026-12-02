@@ -55,8 +55,9 @@ import { LOOKS, lookOpen, lookForMedal } from '../data/looks.js';
 import { CAPES, capeFor, capeEarned, capesEarned, capeWorn, festivalCloaksOwned, CLAN_CLOAK } from '../data/capes.js';
 import { HALL, HALL_ROOMS, HALL_STAGES, HALL_LEVELS, LEVEL_AT, ROOM_SECONDS, WEEKLY_SECONDS, CLOAK_STAGE, BANNER_COLOURS, BANNER_EMBLEMS, bannerColour, bannerEmblem, roomLevel, hallLevels, hallRoom, giftWorth, roomTakes } from '../data/clanhall.js';
 import { HERO_NAME_MAX, withArticle } from '../core/text.js';
-import { BESTIARY, BESTIARY_SIZE, BESTIARY_MAX_STARS, KILL_STARS, starsFor, nextStarAt, bestiaryStars } from '../data/bestiary.js';
-import { FEATURES, feature, artStyle, aboutButton, DUNGEON_ART, EVENT_ART, ASCENSION_OPENS, paintStyle, fightTab } from './features.js';
+import { BESTIARY, BESTIARY_SIZE, BESTIARY_MAX_STARS, KILL_STARS, starsFor, nextStarAt, bestiaryStars, landOf, landKnown, landsKnown } from '../data/bestiary.js';
+import { huntBlock, huntMs, landPrey } from '../systems/hunt.js';
+import { FEATURES, feature, artStyle, aboutButton, DUNGEON_ART, EVENT_ART, ASCENSION_OPENS, paintStyle, placeArt, fightTab } from './features.js';
 import { seen } from '../systems/disclosure.js';
 import { campOnOffer } from '../systems/guide.js';
 import { trialBoard, trialsOpen, activeTrials, pactSize } from '../systems/trials.js';
@@ -594,7 +595,8 @@ function combatOrders(game, ui) {
         // Folded away mid-fight: one button brings the full screen back.
         c.active && !battleMode(game, ui) ? `<button class="mini-btn expand-btn" onclick="FI.battleFull(true)" title="Let the fight fill the screen">${ICON_EXPAND} Full screen</button>` : '',
         c.mode !== 'titan' && c.mode !== 'clan' && seen(state, 'world_map') ? `<button class="mini-btn map-btn" onclick="FI.openMap()">${ICON_MAP} Map</button>` : '',
-        c.mode === 'stages' && seen(state, 'stage_nav') ? `<label class="toggle stay-toggle" title="Stay on this stage instead of moving on: for gathering its loot"><input type="checkbox" onchange="FI.toggleFarm(this.checked)" ${c.farmMode ? 'checked' : ''}> Stay on this stage</label>` : ''
+        c.mode === 'stages' && c.hunt ? `<button class="mini-btn hunt-stop" onclick="FI.stopHunt()" title="Stop the hunt, and go back to stage ${fmt(c.hunt.back)}">${sprite('tool/bow', { scale: 0.5 })} Stop the hunt</button>`
+        : c.mode === 'stages' && seen(state, 'stage_nav') ? `<label class="toggle stay-toggle" title="Stay on this stage instead of moving on: for gathering its loot"><input type="checkbox" onchange="FI.toggleFarm(this.checked)" ${c.farmMode ? 'checked' : ''}> Stay on this stage</label>` : ''
     ].filter(Boolean);
     return orders.length ? `<div class="combat-side">${orders.join('')}</div>` : '';
 }
@@ -1555,7 +1557,7 @@ export function renderInventory(game, ui) {
     const doll = seen(state, 'jewellery') ? DOLL.jewelled : DOLL.plain;
     const stat = (icon, value, label, title) => `<span title="${title}">${icon} <b>${value}</b> ${label}</span>`;
     return `<div class="armory${hasGear ? '' : ' bare'}">
-        <section class="glass-panel doll-panel ${painted('armory', 'center 62%')}">
+        <section class="glass-panel doll-panel ${state.hero?.land ? painted(placeArt(state.hero.land), 'center 62%') : painted('armory', 'center 62%')}">
             <div class="panel-header"><h2>${esc(state.hero?.name || 'Your hero')}</h2>${rankBadge(state)}<span class="muted small">Combat level ${MAX_LEVEL_SHOWN(state)}</span></div>
             <div class="doll">
                 <div class="doll-col">${doll.left.map(sl => dollSlot(state, sl, selectedId)).join('')}</div>
@@ -1965,6 +1967,9 @@ function renderBestiary(game) {
     // Met: one has fallen, or (for saves from before the counts) the hero has stood on its stage.
     const met = (g, m) => (kills[m.name] || 0) > 0 || (g.kind === 'dungeon' ? (state.dungeons[g.id]?.clears || 0) > 0 : best >= m.at);
     let metCount = 0;
+    const c = state.combat;
+    const hunts = seen(state, 'hunts');
+    const hunt = c.hunt;
     const groups = shown.map(g => {
         const reached = g.kind === 'dungeon' ? DUNGEONS.findIndex(d => d.id === g.id) < open : placeReached(g);
         let stars = 0;
@@ -1976,15 +1981,21 @@ function renderBestiary(game) {
             stars += s;
             const next = nextStarAt(k);
             const tip = seen ? `${m.name}: ${fmt(k)} defeated${next ? ` · the next star at ${fmt(next)}` : ' · every star earned'}` : 'Not met yet';
-            return `<div class="beast${seen ? '' : ' unmet'}${m.boss ? ' boss' : ''}${s === KILL_STARS.length ? ' gold' : ''}" title="${esc(tip)}">
+            const hunted = hunt?.name === m.name;
+            const tag = seen ? 'button' : 'div';   // a kind met opens its card (renderBeastCard)
+            return `<${tag}${seen ? ` type="button" onclick="FI.beast('${esc(m.name).replace(/&#39;/g, "\\'")}')"` : ''} class="beast${seen ? '' : ' unmet'}${m.boss ? ' boss' : ''}${s === KILL_STARS.length ? ' gold' : ''}${hunted ? ' hunted' : ''}" title="${esc(tip)}">
+                ${hunted ? `<span class="beast-hunt">${sprite('tool/bow', { scale: 0.5 })}</span>` : ''}
                 <span class="beast-art">${sprite(`mon/${m.name}`, { scale: 2, cls: seen ? '' : 'silhouette', fallback: '👾' })}</span>
                 <b class="beast-name">${seen ? esc(m.name) : '???'}</b>
                 ${seen ? `${starRow(s)}<span class="beast-kills">${fmt(k)}${next ? `<i class="beast-next" style="--p:${Math.min(100, (k - (KILL_STARS[s - 1] || 0)) / (next - (KILL_STARS[s - 1] || 0)) * 100).toFixed(1)}%"></i>` : ''}</span>` : ''}
-            </div>`;
+            </${tag}>`;
         }).join('');
-        const art = g.kind === 'zone' || g.kind === 'stratum' ? g.id : DUNGEON_ART[g.id] || 'dungeon';   // a stratum's id names its painting
-        return `<section class="glass-panel bestiary-group${reached ? '' : ' unreached'} ${painted(art, 'center 60%')}">
-            <div class="panel-header"><h2>${esc(g.name)}</h2>${reached ? `<span class="beast-sum">${ICON_STAR} ${stars} / ${g.monsters.length * KILL_STARS.length}</span>` : '<span class="muted small">Not reached yet</span>'}</div>
+        // the land's own hunt, its kinds in turn (systems/hunt.js); one he knows, every kind at three stars, says so
+        const known = landKnown(kills, g.id);
+        const landHunt = !known && reached && g.kind !== 'dungeon' && hunts && (hunt?.land === g.id || landPrey(state, g.id).length)
+            ? `<button class="mini-btn hunt-land" onclick="${hunt?.land === g.id ? 'FI.stopHunt()' : `FI.huntLand('${g.id}')`}"${hunt?.land === g.id || c.mode === 'stages' ? '' : ' disabled'} title="${hunt?.land === g.id ? 'Stop, and go back to the climb' : 'Hunt every kind here in turn, each to its third star, then back to the climb'}">${sprite('tool/bow', { scale: 0.5 })} ${hunt?.land === g.id ? 'Stop' : 'Hunt'}</button>` : '';
+        return `<section class="glass-panel bestiary-group${reached ? '' : ' unreached'}${known ? ' known' : ''} ${painted(placeArt(g.id), 'center 60%')}">
+            <div class="panel-header"><h2>${esc(g.name)}</h2>${landHunt}${reached ? `<span class="beast-sum"${known ? ' title="Every kind known: your hero\'s portrait can stand here (Settings)"' : ''}>${ICON_STAR} ${stars} / ${g.monsters.length * KILL_STARS.length}</span>` : '<span class="muted small">Not reached yet</span>'}</div>
             <div class="beast-grid">${tiles}</div>
         </section>`;
     }).join('');
@@ -1993,6 +2004,38 @@ function renderBestiary(game) {
         <div class="beast-total"><b>${metCount}</b><span>of ${BESTIARY_SIZE} kinds met</span></div>
         <div class="beast-total"><b>${ICON_STAR} ${total}</b><span>of ${BESTIARY_MAX_STARS} stars: one for 10, 100 and 1,000 of a kind</span></div>
     </section>${groups}`;
+}
+
+/**
+ * A kind's card, from its tile: where it stands, its count and stars, and its Hunt (systems/hunt.js), once hunts have opened. A
+ * hunt is the kind's own button, on a page that already shows what it is for: never an offer of the game's.
+ */
+export function renderBeastCard(game, name) {
+    const state = game.state;
+    const g = landOf(name);
+    if (!g) return '';
+    const m = g.monsters.find(x => x.name === name);
+    const k = state.stats.killsByMonster?.[name] || 0;
+    const s = starsFor(k);
+    const next = nextStarAt(k);
+    const from = KILL_STARS[s - 1] || 0;
+    const where = g.kind === 'dungeon' ? `${m.boss ? 'The boss of the' : 'Met in the'} ${g.name}` : `${m.boss ? 'The boss of' : 'Met in'} ${g.name.replace(/^The /, 'the ')}, stage ${fmt(m.at)}`;
+    const block = huntBlock(state, name, game.derived);
+    const on = state.combat.hunt?.name === name;
+    const button = !seen(state, 'hunts') || block === 'place' || (block === 'done' && !on) ? ''
+        : on ? '<button class="modal-btn btn-confirm" onclick="FI.stopHunt()">Stop the hunt</button>'
+        : `<button class="modal-btn btn-confirm" onclick="FI.hunt('${esc(name).replace(/&#39;/g, "\\'")}')"${block ? ' disabled' : ''}>${sprite('tool/bow', { scale: 0.75 })} Hunt</button>`;
+    const note = !button || on ? '' : block === 'far' ? `This run hasn't come to stage ${fmt(m.at)}${m.boss ? ' and beaten it' : ''} yet.`
+        : block === 'weak' ? 'He is too weak for those now.' : block === 'busy' ? 'Finish the fight you are in first.' : `About ${duration(Math.max(60_000, huntMs(state, game.derived, name)))} to the ${['first', 'second', 'third'][s]} star, then back to stage ${fmt(state.combat.hunt?.back || state.combat.stage)}.`;
+    return `<div class="modal-content narrow about-card beast-card">
+        <div class="about-art" style="${paintStyle(placeArt(g.id), 'center 62%')}" aria-hidden="true"><span class="beast-stand">${sprite(`mon/${name}`, { scale: 4, fallback: '👾' })}</span></div>
+        <div class="modal-header">${esc(name)}</div>
+        <p class="about-blurb">${esc(where)}</p>
+        <div class="beast-tally">${starRow(s)}<b>${fmt(k)}</b><span class="muted small">${next ? `of ${fmt(next)} for the next star` : 'every star earned'}</span></div>
+        ${next ? `<span class="beast-bar" aria-hidden="true"><i style="width:${Math.min(100, (k - from) / (next - from) * 100).toFixed(1)}%"></i></span>` : ''}
+        ${note ? `<p class="muted small beast-note">${esc(note)}</p>` : ''}
+        <div class="modal-footer"><button class="modal-btn ${button ? 'btn-cancel' : 'btn-confirm'}" onclick="FI.closeModal()">Done</button>${button}</div>
+    </div>`;
 }
 
 /** The hero's records: what he has done in all his runs, as big numbers with a picture each. */
@@ -2615,6 +2658,22 @@ function capePicks(state) {
     return `<div class="cape-picks" role="group" aria-label="Your hero's cloak">${picks.join('')}</div>`;
 }
 
+/**
+ * Where the hero's portrait stands, in Settings once he knows a land (data/bestiary.js landKnown): the meadow and each land known,
+ * the one in force lit, and the land nearest to it as a dim one with its stars (the next rung only).
+ */
+function landPicks(state) {
+    const kills = state.stats.killsByMonster;
+    const known = landsKnown(kills);
+    if (!known.length) return '';
+    const now = state.hero?.land || '';
+    const starsIn = g => g.monsters.reduce((n, m) => n + starsFor(kills[m.name] || 0), 0);
+    const pick = (id, name, art) => `<button class="land-pick${now === id ? ' on' : ''}" onclick="FI.setHeroLand('${id}')" aria-label="${esc(name)}" aria-pressed="${now === id}" title="${esc(name)}" style="${paintStyle(art, 'center 70%')}"></button>`;
+    const next = BESTIARY.filter(g => !landKnown(kills, g.id) && starsIn(g) > 0).sort((a, b) => starsIn(b) / b.monsters.length - starsIn(a) / a.monsters.length)[0];
+    return `<div class="land-picks" role="group" aria-label="Where your hero's portrait stands">${pick('', 'The meadow he began in', 'meadow')}${known.filter(g => g.id !== 'meadow').map(g => pick(g.id, g.name, placeArt(g.id))).join('')}${next
+        ? `<span class="land-pick locked" style="${paintStyle(placeArt(next.id), 'center 70%')}" title="${esc(`${next.name}: every kind there at three stars (${starsIn(next)} of ${next.monsters.length * KILL_STARS.length} in the bestiary)`)}"></span>` : ''}</div>`;
+}
+
 function lookPicks(state) {
     const worn = state.hero?.look || LOOKS[0].id;
     // each look as itself, without the gear worn over it (a helmet would hide the hair that tells them apart)
@@ -2659,6 +2718,7 @@ export function renderSettings(game, ui, cloud) {
         <label class="hero-name-field">Your hero's name <input id="hero-name" class="text-input" maxlength="${HERO_NAME_MAX}" placeholder="You" value="${esc(state.hero?.name || '')}" onchange="FI.setHeroName(this.value)" autocomplete="off" spellcheck="false"></label>
         <div class="look-picks" role="group" aria-label="Your hero's look">${lookPicks(state)}</div>
         ${capePicks(state)}
+        ${landPicks(state)}
         <div class="opt-groups">${optionGroups(game, ui)}</div>
         <p class="muted small">${VERSION ? `Game version ${esc(VERSION)} · save` : 'Save'} version ${state.version}</p>
     </section>

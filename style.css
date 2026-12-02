@@ -249,7 +249,7 @@ button[disabled] { opacity: 0.45; cursor: not-allowed; transform: none !importan
 }
 .brand-seal {
     position: relative; flex: 0 0 auto; width: 58px; height: 58px; border-radius: 50%; overflow: hidden;
-    background: url(assets/paint/meadow.webp) 55% 72% / 330% auto no-repeat, #3a5a2a;   /* a window onto the meadow */
+    background: var(--land, url(assets/paint/meadow.webp)) 55% 72% / 330% auto no-repeat, #3a5a2a;   /* a window onto the meadow, or a land he knows (main.js paintBrand) */
     box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.55), 0 0 0 2px #2a1a08, 0 0 0 4px #c9a45c, 0 0 0 5px #5c4318, 0 5px 14px rgba(0, 0, 0, 0.65);
 }
 .brand-seal::after { /* the glass: a soft light from above */
@@ -2578,6 +2578,32 @@ button.mastery-total { font: inherit; font-size: 0.75rem; font-weight: 700; box-
 .beast-kills { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.72rem; font-variant-numeric: tabular-nums; color: var(--text-muted); }
 /* the way to the next star: a thin gold bar under the count */
 .beast-next { display: block; width: 46px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #fcd34d var(--p), rgba(0, 0, 0, 0.5) var(--p)); }
+button.beast { font: inherit; color: inherit; cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease; }
+button.beast:hover { transform: translateY(-2px); border-color: var(--accent-hover); }
+.beast.hunted { border-color: #4ade80; box-shadow: 0 0 12px rgba(74, 222, 128, 0.35); }
+.beast-hunt { position: absolute; top: 4px; right: 5px; line-height: 0; }
+:is(.beast-hunt, .hunt-land, .hunt-stop, .battle-hunt) .spr { filter: brightness(2) drop-shadow(0 1px 1px #000); }   /* (a dark bow on dark) */
+.bestiary-group .hunt-land { margin-left: auto; margin-right: 0.7rem; display: inline-flex; align-items: center; gap: 0.35rem; }
+.bestiary-group.known .beast-sum { color: #fff3d6; }
+.hunt-stop { display: inline-flex; align-items: center; gap: 0.35rem; }
+/* a kind's card: it stands in its land, its stars and count, and its Hunt */
+.beast-card .about-art { display: grid; place-items: end center; height: 190px; margin-bottom: 1rem; padding-bottom: 0.4rem; }
+.beast-card .about-art + .modal-header { margin-top: 0; }
+.beast-stand { line-height: 0; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.75)); }
+.beast-tally { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.4rem 0.6rem; }
+.beast-tally b { font-size: 1.25rem; color: var(--gold-color); font-variant-numeric: tabular-nums; }
+.beast-tally .beast-stars { align-self: center; gap: 4px; }
+.beast-tally .beast-stars .star { width: 22px; height: 22px; }
+.beast-bar { display: block; height: 8px; margin-top: 0.5rem; border-radius: 5px; overflow: hidden; background: rgba(0, 0, 0, 0.5); border: 1px solid var(--line); }
+.beast-bar i { display: block; height: 100%; background: linear-gradient(90deg, #b07a1c, #fcd34d); }
+.beast-note { margin: 0.7rem 0 0; }
+.beast-card .modal-footer .spr { vertical-align: middle; }
+/* where his portrait stands (Settings): the lands he knows */
+.land-picks { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+.land-pick { width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 2px solid #5c4318; background: var(--art) var(--art-at) / 300% auto no-repeat; box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5); }
+button.land-pick { cursor: pointer; }
+.land-pick.on { border-color: var(--gold-color); box-shadow: 0 0 12px rgba(252, 211, 77, 0.45), inset 0 0 10px rgba(0, 0, 0, 0.5); }
+.land-pick.locked { filter: grayscale(0.85) brightness(0.45); }
 @media (max-width: 600px) { .beast-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 0.45rem; } }
 
 /* the armory's second line of numbers; shop goods with their picture; drawers */
@@ -3081,6 +3107,7 @@ body.reduced-motion .talent:hover { transform: none; }
 .trial-pick-line:empty { display: none; }
 .battle-trial { display: inline-flex; align-items: center; gap: 0.3rem; color: #fca5a5; font-weight: 700; }
 .battle-trial .spr { filter: drop-shadow(0 1px 2px #000); }
+.battle-hunt { display: inline-flex; align-items: center; gap: 0.3rem; color: #bbf7d0; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .trial-card { transition: none; } .trial-card:has(input:checked) { transform: none; } }
 body.reduced-motion .trial-card { transition: none; }
 body.reduced-motion .trial-card:has(input:checked) { transform: none; }

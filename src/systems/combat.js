@@ -14,12 +14,13 @@ import { dungeonEnemy, titanEnemy, onDungeonKill, failDungeon, endTitan, choosin
 import { COMBAT_PET_SECONDS } from '../data/pets.js';
 import { VOIDSTONE_DEPTH, VOIDSTONE_CHANCE } from '../data/workshop.js';
 import { eventProgress } from './events.js';
-import { BESTIARY_NAMES, starsFor } from '../data/bestiary.js';
+import { BESTIARY_NAMES, KILL_STARS, starsFor, landOf, landKnown } from '../data/bestiary.js';
 import { trialBite, trialEnemyAtk } from '../data/trials.js';
 import { SECOND_WIND_MS, RELENTLESS } from '../data/talents.js';
 import { stratumStartingAt } from '../data/strata.js';
 import { ACTS, lordWords } from '../data/story.js';
 import { checkTrial } from './trials.js';
+import { huntKill, callOffHunt } from './hunt.js';
 import { clanBossEnemy, endClanFight, noteClanStrike, clanGuardOpen, clanFightFells, clanFightTimeUp } from './clanfight.js';
 import { CLAN_GUARD } from '../data/social.js';
 
@@ -562,6 +563,9 @@ function countKind(game, enemy) {
     if (stars > starsFor(before)) {
         stats.bestiaryStars += 1;
         game.emit({ type: 'bestiaryStar', name: enemy.baseName, stars, kills: before + 1 });
+        // its place's last star: the hero knows the land (data/bestiary.js landKnown)
+        const land = stars === KILL_STARS.length ? landOf(enemy.baseName) : null;
+        if (land && landKnown(stats.killsByMonster, land.id)) game.emit({ type: 'landKnown', id: land.id });
     }
 }
 
@@ -605,6 +609,7 @@ export function onEnemyDeath(game) {
     // Beating the boss ends a regroup: you move on (otherwise it could be farmed at its first-fall payout). Relentless's
     // extra time was for this boss.
     if (enemy.boss) { c.regroupLeft = 0; if (c.relentless?.stage === enemy.stage) c.relentless = null; }
+    if (huntKill(game, enemy)) { spawnEnemy(game); game.markDirty(); return; }   // a hunt's last of a kind (systems/hunt.js): on to the next, or back to the climb
     if (!c.farmMode && !(c.regroupLeft > 0)) {
         // a pack on new ground (packSize): its next monster steps up, and the stage holds
         const killed = (c.pack?.stage === c.stage ? c.pack.killed : 0) + 1;
@@ -658,6 +663,7 @@ export function onPlayerDeath(game) {
         game.markDirty();
         return;
     }
+    callOffHunt(game);   // (a hunt ends with his fall: from here it is the climb he left)
     // Retreat to the start of the current zone: bosses are meant to be prepared for, not crawled past.
     // Dying on a zone's first stage steps back one more, but never onto the previous zone's boss.
     const zoneStart = Math.floor((c.stage - 1) / STAGES_PER_ZONE) * STAGES_PER_ZONE + 1;
@@ -717,6 +723,7 @@ export function onBossTimeout(game) {
     if (c.mode === 'titan') { endTitan(game, false, 'time'); return; }
     if (c.mode === 'clan') { clanFightTimeUp(game); return; }
     if (bossYields(game)) return;   // (Hold the Line on a clock shorter than the stand: both end together)
+    if (callOffHunt(game)) { bumpStat(game, 'bossEscapes'); spawnEnemy(game); game.markDirty(); return; }   // a hunted boss held out: back to the climb
     bumpStat(game, 'bossEscapes');
     const back = Math.max(1, c.stage - 1);
     const tryMs = c.enemy.timeLimit || BALANCE.combat.bossTimeMs;

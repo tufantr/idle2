@@ -5,6 +5,7 @@ import { PERKS, perkLevelCost } from '../data/perks.js';
 import { spawnEnemy, leaveCombat, enterCombat } from './combat.js';
 import { resetCamp } from './camp.js';
 import { turnBuild } from './talents.js';
+import { dropHunt } from './hunt.js';
 import { log, bumpStat } from './progress.js';
 import { letters } from '../ui/format.js';   // (pure: the log's numbers as the game writes them, 1.23M rather than long digits; the log is saved)
 import { RUN_LOG_MAX } from '../core/state.js';
@@ -81,7 +82,8 @@ export function doPrestige(game, { auto = false, trial = null, ascend = false } 
     state.combat.maxStage = preview.startStage;
     state.combat.combo = 0;
     state.combat.regroupLeft = 0;
-    state.combat.farmMode = false;   // "stay on this stage" was for the old run: the new one climbs
+    dropHunt(state);
+    state.combat.farmMode = false;   // "stay on this stage" (or a hunt) was for the old run: the new one climbs
     state.combat.stallMs = 0;
     state.combat.frontierDrop = false;   // a new run, a new piece from the frontier to find (systems/combat.js)
     state.combat.relentless = null;      // the War Tree's Relentless: its extra time was for the old run's boss (data/talents.js)

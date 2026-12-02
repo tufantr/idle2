@@ -228,6 +228,9 @@ export const DUNGEON_ART = { goblin_warren: 'warren', crystal_depths: 'depths', 
 /** The inline style that puts painting `name` behind an element (as --art, with its focus). */
 export const paintStyle = (name, focus = 'center 70%') => `--art:url(assets/paint/${name}.webp);--art-at:${focus}`;
 
+/** A place's painting (assets/paint): a zone's and a stratum's are named by it, a dungeon's above. */
+export const placeArt = id => DUNGEON_ART[id] || id;
+
 /** What an Ascension opens besides its Stars (data/ascension.js ascensionOpens), with its picture: the prestige dialog's line and the Ascension's card. */
 export const ASCENSION_OPENS = {
     trial: { icon: 'item/Shield/6', text: 'Opens Hold the Line, a ninth Trial', name: 'A ninth Trial: Hold the Line' },

@@ -58,6 +58,20 @@ export const BESTIARY_NAMES = new Set(LISTED);
 export const BESTIARY_SIZE = BESTIARY_NAMES.size;
 export const BESTIARY_MAX_STARS = BESTIARY_SIZE * KILL_STARS.length;
 
+// A place's set (R34, the research loop's P-044; Landing 6, December 2026): with every kind of it at its last star the hero knows the
+// land, and his portrait can stand in it (`hero.land`: the sidebar's seal and his panel in the Inventory show its painting).
+// A look, no power: past stage 1,000 the lands' stars were about 1% of the completion figure and nothing else to want.
+const LAST_STAR = KILL_STARS[KILL_STARS.length - 1];
+const GROUPS = new Map(BESTIARY.map(g => [g.id, g]));
+const HOME = new Map(BESTIARY.flatMap(g => g.monsters.map(m => [m.name, g])));
+export const landById = id => GROUPS.get(id) || null;
+/** The place a kind is listed under. */
+export const landOf = name => HOME.get(name) || null;
+/** Is every kind of a place at its last star? */
+export const landKnown = (killsByMonster, id) => !!GROUPS.get(id)?.monsters.every(m => (killsByMonster?.[m.name] || 0) >= LAST_STAR);
+/** The places the hero knows, in the bestiary's order. */
+export const landsKnown = killsByMonster => BESTIARY.filter(g => landKnown(killsByMonster, g.id));
+
 /** Total stars across a `killsByMonster` table. */
 export function bestiaryStars(killsByMonster) {
     let stars = 0;

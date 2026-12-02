@@ -7,7 +7,7 @@
 import { CAMP_UPGRADES } from '../data/camp.js';
 import { RESOURCES } from '../data/resources.js';
 import { NON_COMBAT_SKILLS, SKILLS } from '../data/skills.js';
-import { STAGES_PER_ZONE, LORDS } from '../data/zones.js';
+import { STAGES_PER_ZONE, AUTHORED_STAGES, LORDS } from '../data/zones.js';
 import { ANVIL_LEVEL_PER_UPGRADE, BENCH_LEVEL_PER_UPGRADE, BENCH_SLOTS } from '../data/workshop.js';
 import { SMITHING_TYPES, BAG_SIZE, BAG_UPGRADE } from '../data/items.js';
 import { levelForXp, combatLevelForXp, MAX_LEVEL } from '../core/xp.js';
@@ -84,6 +84,7 @@ export const DISCLOSURES = [
     // the welcome-back report's strip of what the world did meanwhile (systems/reentry.js): once a part of it that moves
     // while the player is away has opened (the clan, the weekend events, the Trials' weeks)
     { id: 'reentry',      when: s => !!(s.unlocks.clan || s.unlocks.events || s.seen.trials) },
+    { id: 'hunts',        when: s => s.combat.bestStage > AUTHORED_STAGES },   // the bestiary's Hunt (systems/hunt.js), once the ten lands are behind him
     // a Lord felled (data/story.js): the Lords' words have begun, and the Chronicle keeps them (What's new speaks of them from here)
     { id: 'lords',        when: s => (s.combat.lordsBeaten || 0) >= LORDS.from }
 ];

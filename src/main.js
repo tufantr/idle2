@@ -5,11 +5,12 @@ import {
     loadLocal, saveLocal, clearLocal, CloudClient, syncChoice, syncFacts, startsOver, progressed,
     writeBackup, rotateBackup, restoreBackup, BACKUP_INTERVAL_MS, localLoadProblem, LOCAL_KEY
 } from './core/save.js';
-import { renderNav, renderNavNext, renderHeader, renderTab, renderHotbar, patchLive, renderPrestigeModal, renderBuildRow, renderPerksModal, renderPowerModal, renderWelcomeBack, renderAuthModal, renderIntroModal, renderConfirmModal, renderItemDetail, renderRunChoiceModal, renderHallGive, renderBannerPicker, workTime, battleMode, tabIcon, pageTitle, medalArt, TABS, ANVIL_ROLL_GLOW_MS } from './ui/render.js';
+import { renderNav, renderNavNext, renderHeader, renderTab, renderHotbar, patchLive, renderPrestigeModal, renderBuildRow, renderPerksModal, renderBeastCard, renderPowerModal, renderWelcomeBack, renderAuthModal, renderIntroModal, renderConfirmModal, renderItemDetail, renderRunChoiceModal, renderHallGive, renderBannerPicker, workTime, battleMode, tabIcon, pageTitle, medalArt, TABS, ANVIL_ROLL_GLOW_MS } from './ui/render.js';
 import { choosingAfterClear } from './systems/dungeon.js';
 import { droppingIn } from './systems/combat.js';
 import { achievementById } from './data/achievements.js';
-import { renderAboutCard, FEATURES, EVENT_ART, DUNGEON_ART, ZONE_LINES, paintStyle, fightTab, ASCENSION_OPENS } from './ui/features.js';
+import { renderAboutCard, FEATURES, EVENT_ART, DUNGEON_ART, ZONE_LINES, paintStyle, placeArt, fightTab, ASCENSION_OPENS } from './ui/features.js';
+import { landById } from './data/bestiary.js';
 import { ascensionOpens } from './data/ascension.js';
 import { renderWorldMapModal, renderZoneInfo, renderDungeonInfo } from './ui/worldmap.js';
 import { TOOLS } from './data/workshop.js';
@@ -879,9 +880,11 @@ function paintBrand() {
     const seal = document.querySelector('.brand-seal');
     if (!seal) return;
     const phone = !!window.matchMedia?.('(max-width: 900px)').matches;
-    const key = `${phone}|${heroLayers(game.state).join(',')}`;
+    const land = game.state.hero?.land || '';   // (a land he knows behind him, where he chose it: data/bestiary.js landKnown)
+    const key = `${phone}|${land}|${heroLayers(game.state).join(',')}`;
     if (key === brandKey) return;
     brandKey = key;
+    if (land) seal.style.setProperty('--land', `url(assets/paint/${placeArt(land)}.webp)`); else seal.style.removeProperty('--land');
     seal.innerHTML = heroSprite(game.state, { scale: phone ? 1 : 2 });   // whole-number scales: a bust on a desktop, the whole hero on a phone
 }
 
@@ -1421,6 +1424,14 @@ function handleEvents(events) {
             case 'bestiaryStar': // a kind of monster fell for the 10th, 100th or 1,000th time (once the bestiary can be seen)
                 if (isUnlocked(game.state, 'achievements')) toast(`${ev.name} ${'★'.repeat(ev.stars)} — ${fmt(ev.kills)} defeated`, 'level', pic(`mon/${ev.name}`));
                 break;
+            case 'landKnown': {   // every kind of a place at its third star (data/bestiary.js): his portrait can stand in it
+                const g = landById(ev.id);
+                if (g && isUnlocked(game.state, 'achievements')) rewards.celebrate({ key: `land:${ev.id}`, kind: 'unlock', art: paintStyle(placeArt(ev.id)), icon: heroSprite(game.state, { scale: 2 }), kicker: 'Every kind known', title: g.name, lines: ["Your hero's portrait can stand here: Settings"], ms: 6000 });
+                break;
+            }
+            case 'huntStart': if (onCombat) break; toast(`The hunt is on: ${ev.land ? landById(ev.land)?.name || ev.name : ev.name}`, 'info', pic('tool/bow')); break;
+            case 'hunted': if (!ev.next) toast(`The hunt is over: ${ev.land ? landById(ev.land)?.name || ev.name : ev.name}. Back to stage ${fmt(ev.stage)}`, 'info', pic('tool/bow')); break;
+            case 'huntOff': toast(`The hunt for ${ev.name} is called off`, 'info', pic('tool/bow')); break;
             case 'eventMilestone': rewards.celebrate({ kind: 'unlock', icon: sprite(EVENT_ART[ev.event.id], { scale: 2, fallback: ev.event.icon }), kicker: ev.event.name, title: ev.milestone.desc }); break;
             case 'festivalStart': { const f = festivalById(ev.festival); if (f) rewards.celebrate({ key: `festival:${ev.festival}:${ev.endsAt}`, kind: 'legend', icon: `<span class="fest-icon" aria-hidden="true">${f.icon}</span>`, kicker: 'A festival begins', title: f.name, lines: [escapeHtml(f.desc), `${f.days} days`] }); break; }
             case 'festivalMilestone': { const f = festivalById(ev.festival); if (f) rewards.celebrate({ kind: 'unlock', icon: `<span class="fest-icon" aria-hidden="true">${f.icon}</span>`, kicker: f.name, title: ev.milestone.desc }); break; }
@@ -2416,6 +2427,12 @@ window.FI = {
         info.innerHTML = typeof key === 'number' ? renderZoneInfo(game, key) : renderDungeonInfo(game, key);
         for (const pin of document.querySelectorAll('.map-pin')) pin.classList.toggle('picked', pin.dataset.pick === String(key));
     },
+    /** A kind of the bestiary: its card, with its Hunt (systems/hunt.js). */
+    beast(name) { openModal(renderBeastCard(game, name), 'beast'); },
+    hunt(name) { closeModal(); if (game.startHunt(name)) { sound.play('equip'); if (ui.tab !== 'combat') window.FI.switchTab('combat'); } render(); },
+    huntLand(id) { if (game.startLandHunt(id)) { sound.play('equip'); if (ui.tab !== 'combat') window.FI.switchTab('combat'); } render(); },
+    stopHunt() { if (ui.modalOpen === 'beast') closeModal(); if (game.stopHunt()) sound.play('click'); render(); },
+    setHeroLand(id) { if (game.setHeroLand(id)) { sound.play('equip'); render(); } },
     mapTravel(stage) { closeModal(); game.travel(stage); if (ui.tab !== 'combat') window.FI.switchTab('combat'); else render(); },
     mapDungeon(id) { closeModal(); window.FI.enterDungeon(id); },
 
