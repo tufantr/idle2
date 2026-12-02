@@ -1,0 +1,37 @@
+# The music: ten pieces, and how to ask for them
+
+The game's music (R36) is an album of its own, made with Taksym, the owner's music service (Google's Lyria behind it: AI music, and said so
+in Settings' credits and in itch.io's disclosure). The owner is Taksym's, so the licence is theirs to give. `src/data/music.js` says which piece a
+place has; `src/ui/music.js` plays it. Nothing is generated before the owner's yes to the cost (about $0.30 a take; two takes of each to choose from, and
+a cover: about $7).
+
+## What every piece keeps to
+
+- **Instrumental**, no words. A voice only as an instrument: the Choir's, wordless and far off.
+- **One small band** on the whole album, so ten pieces are one game's: lute, nyckelharpa, low strings, wooden flutes, frame drums, a few bells. Real rooms, warm
+  tape, nothing that sounds like a trailer.
+- **Under an idle game.** It is heard for hours beside the game's own sounds: no big melody that tires, no sudden loud, no drop, no solo. Something moves all the time,
+  and little happens.
+- **About two and a half minutes, made to go round.** Its first eight seconds and its last eight are the same quiet bed, so the player can cross the one over the other.
+- **One falling figure of four notes** (D, C, A, F in the home key) in the hearth, the stair and the lullaby: the album's thread, as the Lords' lines have one.
+- Mastered to one loudness (−16 LUFS: under the game's sounds), MP3 at about 112 kbps, named by its place.
+
+## The pieces
+
+| File | Working title | Where it plays | Sound |
+|---|---|---|---|
+| `hearth` | By the Guild Fire | The menus, the camp, the work at a skill | 72 bpm, D Dorian. Lute and nyckelharpa by a fire, a low drum now and then. Home, and unhurried |
+| `meadow` | Grass and Sunlight | Sunlit Meadow, Whispering Forest | 96 bpm, G major. A light walking tune: wooden flute, lute, a hand on a frame drum. The first morning out |
+| `wilds` | Water Under Stone | Glimmering Caves, Fever Marsh, Drowned Ruins | 80 bpm, E minor. Hammered dulcimer dripping over low strings, a bass flute. Curious, a little damp |
+| `heights` | Above the Weather | Stormy Highlands, Frozen Wastes, Skyreach Spire; the Frozen Void, the Storm Wastes, the Glass Garden | 76 bpm, A Dorian. Wide and cold: bowed strings held long, a far horn, wind in the room |
+| `fire` | What the Mountain Keeps | Ember Volcano; the Ember Pits, the Burning Choir | 108 bpm, C minor. A cello figure that doesn't stop, skin drums, low brass as heat. Driven, never shouting |
+| `abyss` | The Stair | The Abyss; the Weeping Dark, the Bone Reaches, the Starless Sea, the Rotting Deep | 60 bpm, D minor. A drone with a heartbeat in it, cello harmonics, the four notes far down. The longest way there is |
+| `deep` | Halls Below | The Writhing Maze, the Shadow Court, the Iron Halls, the Hollow Throne, the Spatial Rift, Pandemonium | 84 bpm, F minor, three in a bar. A court's dance gone wrong: clavichord, low strings, a hammer on iron two rooms away |
+| `dungeon` | Doors in the Dark | The eight dungeons | 100 bpm, B minor. Plucked strings on tiptoe, hand drums, a double bass that knows the way |
+| `titan` | One Minute | The Titan, the clan's boss | 128 bpm, C minor. The album's only race: big drums, strings in one figure, brass that climbs |
+| `cradle` | Lullaby for Something Else | The Unsung | 66 bpm, D minor, three in a bar. A music box plays the four notes, the Choir hums under it; halfway through, strings stand up behind them and it isn't a lullaby any more |
+
+## Choosing
+
+Two takes of each, heard one after another in the game itself at its own volume (30%), with the fight's sounds on, for five minutes: the one that is forgotten while playing and missed when it
+stops. A take with a voice that sings words, a click at its seam, or a tune that comes back louder is out.
