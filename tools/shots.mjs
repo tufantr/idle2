@@ -7,7 +7,7 @@
 //   node tools/shots.mjs combat,mining,inventory  # just these (any tab id: farming, events, settings...;
 //                                                 # 'battle' is the fight filling the screen; 'map' and
 //                                                 # 'prestige' are those dialogs over the game, 'signup' the
-//                                                 # ('dungeonwall' the dock's dungeon at a wall: systems/wall.js;
+//                                                 # ('whatsnew' the newest release's card; 'dungeonwall' the dock's dungeon at a wall: systems/wall.js;
 //                                                 # 'lordwords' a Lord's words, 'act' an act's card and
 //                                                 # 'chronicle' a veteran's story in the Records: data/story.js)
 //                                                 # account dialog's register form, 'power'
@@ -103,6 +103,17 @@ const STEPS = {
         FI.game().emit({ type: 'act', id: 'act2', stage: 501 });
         for (let i = 0; i < 120 && !document.querySelector('.celebration.act-card'); i++) await new Promise(r => setTimeout(r, 250));
         await new Promise(r => setTimeout(r, 600));
+    },
+    // the "What's new" card of the newest release, to a player who has met all of it (data/changes.js)
+    whatsnew: async () => {
+        const { CHANGES } = await import('/src/data/changes.js');
+        const { changesToTell } = await import('/src/systems/changes.js');
+        const { renderWhatsNew } = await import('/src/ui/render.js');
+        const s = FI.game().state;
+        s.meta.changesSeen = CHANGES[1]?.id || '';
+        const overlay = Object.assign(document.createElement('div'), { className: 'modal-overlay active', innerHTML: renderWhatsNew(changesToTell(s)) });
+        document.getElementById('modal-root').append(overlay);
+        await new Promise(r => setTimeout(r, 900));
     },
     chronicle: async () => {
         const { rememberStory } = await import('/src/systems/chronicle.js');
