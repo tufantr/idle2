@@ -7,7 +7,9 @@
 //   node tools/shots.mjs combat,mining,inventory  # just these (any tab id: farming, events, settings...;
 //                                                 # 'battle' is the fight filling the screen; 'map' and
 //                                                 # 'prestige' are those dialogs over the game, 'signup' the
-//                                                 # ('whatsnew' the newest release's card; 'dungeonwall' the dock's dungeon at a wall: systems/wall.js;
+//                                                 # ('cradleshut', 'cradle' and 'cradlemap' the Unsung's door, 'unsung' and 'unsungrisen' its fight,
+//                                                 # 'unsungfalls' its card and 'crown' Settings' crown: data/endboss.js;
+//                                                 # 'whatsnew' the newest release's card; 'dungeonwall' the dock's dungeon at a wall: systems/wall.js;
 //                                                 # 'lordwords' a Lord's words, 'act' an act's card and
 //                                                 # 'chronicle' a veteran's story in the Records: data/story.js)
 //                                                 # account dialog's register form, 'power'
@@ -104,6 +106,33 @@ const STEPS = {
         for (let i = 0; i < 120 && !document.querySelector('.celebration.act-card'); i++) await new Promise(r => setTimeout(r, 250));
         await new Promise(r => setTimeout(r, 600));
     },
+    // the Unsung (data/endboss.js): its panel on the Dungeons tab shut, then open with a best try; the map's door; the fight in its
+    // first form and risen; the card as it falls; the crown's switch
+    cradleshut: () => { const g = FI.game(); const s = g.state; Object.assign(s.combat, { bestStage: 1620, maxStage: 1500 }); s.seen.cradle = true; s.settings.devUnlockAll = false; for (const id of ['dungeons', 'achievements', 'shop', 'clan']) s.unlocks[id] = true; g.recompute(); FI.switchTab('dungeons'); document.querySelector('.cradle-panel')?.scrollIntoView({ block: 'center' }); },
+    cradle: () => { const g = FI.game(); const s = g.state; Object.assign(s.combat, { bestStage: 2110, maxStage: 2090 }); Object.assign(s.unsung, { tries: 6, best: 0.37 }); s.prestige.tokens = 1e36; g.recompute(); FI.switchTab('dungeons'); document.querySelector('.cradle-panel')?.scrollIntoView({ block: 'center' }); },
+    cradlemap: () => { const g = FI.game(); const s = g.state; Object.assign(s.combat, { bestStage: 2110, maxStage: 2090 }); g.recompute(); FI.openMap('cradle'); },
+    unsung: async () => {
+        const g = FI.game(); const s = g.state;
+        Object.assign(s.combat, { bestStage: 2250, maxStage: 2200 }); s.trials.active = null; s.prestige.tokens = 1e45; s.resources.cooked_shark = 60; g.recompute();
+        FI.challengeUnsung(); await new Promise(r => setTimeout(r, 3200));
+    },
+    unsungrisen: async () => {
+        const g = FI.game(); const s = g.state;
+        Object.assign(s.combat, { bestStage: 2250, maxStage: 2200 }); s.trials.active = null; s.prestige.tokens = 1e45; g.recompute();
+        FI.challengeUnsung(); await new Promise(r => setTimeout(r, 1200));
+        const e = s.combat.enemy; e.hp = Math.floor(e.maxHp * 0.500001);
+        await new Promise(r => setTimeout(r, 3400));
+    },
+    unsungfalls: async () => {
+        document.head.insertAdjacentHTML('beforeend', '<style>#celebrate { display: block !important; }</style>');
+        const g = FI.game(); const s = g.state;
+        Object.assign(s.combat, { bestStage: 2250, maxStage: 2200 }); s.trials.active = null; s.prestige.tokens = 1e45; s.unsung.tries = 13; g.recompute();
+        FI.challengeUnsung(); await new Promise(r => setTimeout(r, 900));
+        s.combat.enemy.hp = 1;
+        for (let i = 0; i < 160 && !document.querySelector('.celebration.legend.act-card'); i++) await new Promise(r => setTimeout(r, 250));
+        await new Promise(r => setTimeout(r, 900));
+    },
+    crown: () => { const g = FI.game(); const s = g.state; Object.assign(s.combat, { bestStage: 2300 }); s.unsung.falls = 1; s.hero.crown = true; s.skills.mining.xp = 14e6; g.recompute(); FI.switchTab('settings'); document.querySelector('.cape-picks')?.scrollIntoView({ block: 'center' }); },
     // the "What's new" card of the newest release, to a player who has met all of it (data/changes.js)
     whatsnew: async () => {
         const { CHANGES } = await import('/src/data/changes.js');

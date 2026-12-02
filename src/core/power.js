@@ -172,6 +172,7 @@ export function powerSummary(rawState, now = Date.now()) {
         uniques: Object.keys(state.uniques || {}).filter(id => state.uniques[id]),
         trialTiers: Math.max(0, Math.floor(state.stats.trialTiers || 0)),
         ascensions: Math.max(0, Math.floor(state.ascension.count || 0)),
+        unsung: Math.max(0, Math.floor(state.unsung?.falls || 0)),   // the Unsung and its Echoes felled (systems/endboss.js)
         // how the hero looks, for his clanmates' hall (R35, P-038): no sprite names, what ui/sprites.js heroLayers draws from
         doll: heroDoll(state)
     };
@@ -192,7 +193,8 @@ export function heroDoll(state) {
         if (item) gear[slot] = { tier: Math.max(1, Math.floor(Number(item.tier) || 1)), ...(item.uniqueId ? { uniqueId: String(item.uniqueId).slice(0, 40) } : {}) };
     }
     const cape = capeWorn(state)?.skill || '';
-    return { look: String(state.hero?.look || ''), cape, ...(capeTrimmed(state, cape) ? { trim: true } : {}), prestiges: Math.max(0, Math.floor(state.prestige?.count || 0)), gear };
+    const crown = !!state.hero?.crown && (state.unsung?.falls || 0) > 0;
+    return { look: String(state.hero?.look || ''), cape, ...(capeTrimmed(state, cape) ? { trim: true } : {}), ...(crown ? { crown: true } : {}), prestiges: Math.max(0, Math.floor(state.prestige?.count || 0)), gear };
 }
 
 // The fastest honest climb of the best stage, by depth: the most stages the simulator's players gained

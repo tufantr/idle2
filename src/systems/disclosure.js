@@ -17,6 +17,7 @@ import { ASCEND_FROM, BUILDS_FROM } from '../data/ascension.js';
 import { potionsFor } from '../data/potions.js';
 import { DUNGEON_TIER_CLEARS } from '../data/dungeons.js';
 import { CHARMS } from '../data/charms.js';
+import { UNSUNG } from '../data/endboss.js';
 
 const SKILL_POTIONS = potionsFor('skill');
 const RIVER_CATCH = SKILLS.hunting.nodes.filter(n => n.fish).map(n => n.produces);
@@ -85,6 +86,7 @@ export const DISCLOSURES = [
     // the welcome-back report's strip of what the world did meanwhile (systems/reentry.js): once a part of it that moves
     // while the player is away has opened (the clan, the weekend events, the Trials' weeks)
     { id: 'reentry',      when: s => !!(s.unlocks.clan || s.unlocks.events || s.seen.trials) },
+    { id: 'cradle',       when: s => s.combat.bestStage >= UNSUNG.sight || (s.unsung?.falls || 0) > 0 },   // the Unsung's door, on the Dungeons tab and the map, shut at first (data/endboss.js)
     { id: 'hunts',        when: s => s.combat.bestStage > AUTHORED_STAGES },   // the bestiary's Hunt (systems/hunt.js), once the ten lands are behind him
     // a Lord felled (data/story.js): the Lords' words have begun, and the Chronicle keeps them (What's new speaks of them from here)
     { id: 'lords',        when: s => (s.combat.lordsBeaten || 0) >= LORDS.from }

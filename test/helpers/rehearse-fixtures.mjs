@@ -35,6 +35,8 @@ import { TOOLS } from '../../src/data/workshop.js';
 
 /** The Trials a save made before this release can hold: not one an Ascension opened later. */
 const EIGHT = TRIALS.filter(t => !t.ascensions);
+/** And its medals: not the Unsung's, which came after. */
+const MEDALS = ACHIEVEMENTS.filter(a => a.id !== 'lullaby');
 
 const require = createRequire(import.meta.url);
 const server = require('../../api/index.js');   // (the growth check, as an upload runs it)
@@ -124,7 +126,7 @@ function deepHero(now, name, { bestStage = 1800, days = 150, tokens = 3.2e8, sta
     s.titan = { kills: 42, readyAt: now + HOUR, attempts: 57, bestPct: 0.93, before: null };
     Object.assign(s.camp, { whetstone: 62, armory: 55, hearth: 47 });
     for (const p of PERKS) s.perks[p.id] = Math.min(p.max, 8);
-    for (const a of ACHIEVEMENTS.slice(0, 38)) s.achievements[a.id] = true;
+    for (const a of MEDALS.slice(0, 38)) s.achievements[a.id] = true;
     for (const p of PETS.slice(0, 7)) s.pets[p.id] = true;
     s.talents = { ranks: { sharpened_edge: 5, keen_eye: 5, opening_blow: 3, precision: 5 }, respecs: 2 };
     s.charms = Object.fromEntries(CHARMS.map(c => [c.id, Math.floor(c.charges * 2.5)]));

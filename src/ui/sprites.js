@@ -107,7 +107,7 @@ export function slotSpriteKey(type) {
  * `tool` (a skill id) puts that skill's tool in the hand instead of the weapon; `bare` leaves both
  * hands empty (on the agility course).
  */
-export function heroLayers(state, { tool = null, bare = false, cape: worn, trim } = {}) {
+export function heroLayers(state, { tool = null, bare = false, cape: worn, trim, crown } = {}) {
     const eq = state.equipped || {};
     const tierOf = slot => (eq[slot] ? clampTier(eq[slot].tier) : 0);
     const cape = worn !== undefined ? worn : capeWorn(state);   // a skill's cape (data/capes.js), the clan's cloak, or the rank's cloak (`cape`: as told, a clanmate's)
@@ -129,7 +129,10 @@ export function heroLayers(state, { tool = null, bare = false, cape: worn, trim 
     const gloves = tierOf('Gloves');
     if (gloves) layers.push(`hero/gloves/${gloves}`);
     const head = tierOf('Head');
-    if (head) layers.push(uniq('Head', 'head') || `hero/head/${head}`);
+    const crowned = crown !== undefined ? crown : !!state.hero?.crown && (state.unsung?.falls || 0) > 0;   // the Unsung's crown, in the helm's place (`crown`: as told, a clanmate's)
+    if (crowned && look.hair) layers.push(hasSprite(`hero/look/${look.id}/hair`) ? `hero/look/${look.id}/hair` : 'hero/hair');
+    if (crowned) layers.push('hero/crown');
+    else if (head) layers.push(uniq('Head', 'head') || `hero/head/${head}`);
     else if (look.hair) layers.push(hasSprite(`hero/look/${look.id}/hair`) ? `hero/look/${look.id}/hair` : 'hero/hair');
     if (bare) return layers.filter(hasSprite);
     if (tool && hasSprite(`hero/tool/${tool}`)) layers.push(`hero/tool/${tool}`);
@@ -156,7 +159,7 @@ export function dollSprite(doll, { scale = 1, colour = null, cls = '' } = {}) {
     for (const [slot, g] of Object.entries(doll.gear)) if (g && Number.isFinite(Number(g.tier))) equipped[slot] = { tier: Number(g.tier), ...(g.uniqueId ? { uniqueId: String(g.uniqueId) } : {}) };
     const state = { equipped, hero: { look: String(doll.look || '') }, prestige: { count: Math.max(0, Number(doll.prestiges) || 0) }, clanHall: { colour } };
     const cape = doll.cape ? capeFor(String(doll.cape)) : null;
-    return `<span class="hero-doll ${cls}" style="--k:${scale}" aria-hidden="true">${heroLayers(state, { cape, trim: doll.trim === true }).map(key => `<i class="spr${tintClass(key)}" style="${spriteStyle(key)}"></i>`).join('')}</span>`;
+    return `<span class="hero-doll ${cls}" style="--k:${scale}" aria-hidden="true">${heroLayers(state, { cape, trim: doll.trim === true, crown: doll.crown === true }).map(key => `<i class="spr${tintClass(key)}" style="${spriteStyle(key)}"></i>`).join('')}</span>`;
 }
 
 export { ATLAS };

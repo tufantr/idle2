@@ -117,7 +117,7 @@ test('each part\'s whole is today\'s game, fixed, and today\'s game still fills 
 test('a secret medal is never needed for the medals\' part, but one held counts toward it, capped', () => {
     const s = new Game(null, T0).state;
     const secret = ACHIEVEMENTS.filter(a => a.secret);
-    const open = ACHIEVEMENTS.filter(a => !a.secret);
+    const open = ACHIEVEMENTS.filter(a => !a.secret && a.id !== 'lullaby');   // (those of 12 November: Lullaby came with the Unsung)
     assert.equal(secret.length, 3);
     const medals = () => completion(s).parts.find(p => p.id === 'medals');
     for (const a of open) s.achievements[a.id] = T0;
@@ -126,8 +126,10 @@ test('a secret medal is never needed for the medals\' part, but one held counts 
     delete s.achievements[open[1].id];
     s.achievements[secret[0].id] = T0;
     assert.equal(medals().have, 50, 'a secret medal held stands in for an open one');
+    s.achievements.lullaby = T0;
+    assert.equal(medals().have, 51, 'so does a medal added since, and the whole stays as it was');
     for (const a of ACHIEVEMENTS) s.achievements[a.id] = T0;
-    assert.deepEqual([medals().have, medals().share], [51, 1], 'all 54: capped at the whole');
+    assert.deepEqual([medals().have, medals().share], [51, 1], 'all of them: capped at the whole');
 });
 
 test('the Trials\' part counts each Trial\'s tiers cleared, not its rungs: a deep hero no longer fills it with Trials untried', () => {

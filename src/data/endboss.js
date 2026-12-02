@@ -23,7 +23,16 @@ export const UNSUNG = Object.freeze({
     hp: 3.6,                      // its health in theirs: the clock's four, less the luck of the dice
     blow: 150,                    // its blow in theirs: about a twelfth of a hero's health where it falls
     riseAt: 0.5,                  // the share of its health left when it rises
-    risenBlow: 1.6                // and how much harder it hits then
+    risenBlow: 1.6,               // and how much harder it hits then
+    art: 'maw', hue: 75           // its place until it has a painting of its own: the Maw's stars, cast violet
+});
+
+/** Its few words: on the card as a door opens, as it rises, and as it falls (an Echo's are its own). */
+export const UNSUNG_WORDS = Object.freeze({
+    opens: 'The Choir has stopped singing.',
+    rises: 'It stands up.',
+    falls: 'It lies down again. Far above, the Choir finds its note.',
+    echo: 'The same eye, further down. It knew your step.'
 });
 
 /** The door after `falls` falls: { n, stage, strength } (where it stands, and the stage whose bosses it is as strong as), or null past the stages' end. */

@@ -9,11 +9,13 @@ import { renderNav, renderNavNext, renderHeader, renderTab, renderHotbar, patchL
 import { choosingAfterClear } from './systems/dungeon.js';
 import { droppingIn } from './systems/combat.js';
 import { achievementById } from './data/achievements.js';
-import { renderAboutCard, FEATURES, EVENT_ART, DUNGEON_ART, ZONE_LINES, paintStyle, placeArt, fightTab, ASCENSION_OPENS } from './ui/features.js';
+import { renderAboutCard, FEATURES, EVENT_ART, DUNGEON_ART, ZONE_LINES, paintStyle, placeArt, fightTab, ordinal, ASCENSION_OPENS } from './ui/features.js';
 import { landById } from './data/bestiary.js';
 import { petSprite } from './data/pets.js';
 import { ascensionOpens } from './data/ascension.js';
-import { renderWorldMapModal, renderZoneInfo, renderDungeonInfo } from './ui/worldmap.js';
+import { renderWorldMapModal, renderZoneInfo, renderDungeonInfo, renderCradleInfo } from './ui/worldmap.js';
+import { UNSUNG, UNSUNG_WORDS } from './data/endboss.js';
+import { specialFight } from './systems/resume.js';
 import { TOOLS } from './data/workshop.js';
 import { BALANCE, describeAffix } from './core/formulas.js';
 import { createScene } from './ui/scene.js';
@@ -52,7 +54,7 @@ import { actById, storyWords } from './data/story.js';
 import { RESOURCES } from './data/resources.js';
 import { RARITIES, MYTHIC, PRIMAL } from './data/items.js';
 import { playtestExport } from './systems/playtest.js';
-import { renderDeleteAccount, clanAttackLines, renderWhatsNew, renderSceneAway } from './ui/render.js';
+import { renderDeleteAccount, clanAttackLines, renderWhatsNew, renderSceneAway, cradleStyle } from './ui/render.js';
 import { changesToTell } from './systems/changes.js';
 import { festivalById } from './data/festivals.js';
 import { trialById, TRIAL_TIERS } from './data/trials.js';
@@ -576,7 +578,7 @@ function setResting(on) {
     document.body.classList.toggle('at-rest', on);
     for (const doc of [document, small.window?.document]) if (doc) { if (on) stillLoops(doc); else wakeLoops(doc); }
 }
-const wantsFrames = () => pointer.down || ['titan', 'clan'].includes(game.state.combat.mode) || Object.values(game.state.minigame).some(m => m?.challenge);
+const wantsFrames = () => pointer.down || specialFight(game.state.combat.mode) || Object.values(game.state.minigame).some(m => m?.challenge);
 /** A sign of the player that isn't a press (the mouse moving, the wheel, a finger scrolling). */
 function stillHere() {
     lastPresenceAt = Date.now();
@@ -901,7 +903,7 @@ document.addEventListener('keydown', event => {
     if (ui.modalOpen) { if ((event.key === 'm' || event.key === 'M') && ui.modalOpen === 'map') { event.preventDefault(); closeModal(); } return; }
     if (holding()) return;   // (time away first: catchUp)
     const c = game.state.combat;
-    if ((event.key === 'm' || event.key === 'M') && c.mode !== 'titan' && c.mode !== 'clan' && seen(game.state, 'world_map')) { event.preventDefault(); window.FI.openMap(); }
+    if ((event.key === 'm' || event.key === 'M') && !specialFight(c.mode) && seen(game.state, 'world_map')) { event.preventDefault(); window.FI.openMap(); }
     else if (event.key === ' ' && ui.tab === fightTab(game, ui) && c.active && !target?.closest?.('button, a, [role="button"]')) {
         event.preventDefault();
         if (!event.repeat || ui.holdStrike) document.querySelector('#scene .foe')?.click();   // (held: again, with hold to strike on)
@@ -1052,7 +1054,7 @@ const arrivals = new Set();
  */
 function endHeld() {
     const mode = game.state.combat.mode;
-    if (mode === 'titan' || mode === 'dungeon' || mode === 'clan') return false;
+    if (mode === 'dungeon' || specialFight(mode)) return false;
     return Math.max(ui.battleHoldUntil || 0, ui.dungeonHoldUntil || 0, ui.clanHoldUntil || 0) > game.now;
 }
 
@@ -1147,6 +1149,8 @@ function soundFor(ev, onCombat) {
         case 'dungeonSeal': return ['legendary'];
         case 'dungeonClear': return ['chest'];
         case 'titan': return [ev.won ? 'victory' : 'defeat'];
+        case 'unsung': return [ev.won ? 'legendary' : 'defeat'];
+        case 'doorOpens': return ['unlock'];
         case 'glance': return onCombat ? ['dodge'] : null;   // a strike off the clan boss's guard
         case 'minigameReady': return game.state.settings.minigameChime !== false ? ['chance'] : null;   // (Settings can turn it off)
         case 'minigameWin': return [ev.perfect ? 'perfect' : 'gold'];
@@ -1202,8 +1206,8 @@ const walls = {};
 function handleEvents(events) {
     const frozen = endHeld();   // (an ended fight's last moment on screen: what happens meanwhile at the stages isn't drawn)
     // a fight on the Dungeons tab that just ended while watched (a run lost, the Titan's) keeps its screen a moment, for its end to show
-    const ended = ui.tab === 'dungeons' && events.find(ev => (ev.type === 'dungeonFail' && ev.lost) || (ev.type === 'titan' && ev.reason !== 'left'));
-    if (ended) ui.dungeonHoldUntil = game.now + (ended.type === 'titan' ? TITAN_HOLD_MS : DEFEAT_HOLD_MS) + 1000;
+    const ended = ui.tab === 'dungeons' && events.find(ev => (ev.type === 'dungeonFail' && ev.lost) || (['titan', 'unsung'].includes(ev.type) && ev.reason !== 'left'));
+    if (ended) ui.dungeonHoldUntil = game.now + (ended.type === 'dungeonFail' ? DEFEAT_HOLD_MS : TITAN_HOLD_MS) + 1000;
     // so does the clan boss's on the Clan tab ("Time is up · To the clan…"), and then the tab shows the clan again
     if (ui.tab === 'clan' && events.some(ev => ev.type === 'clanFight' && ev.reason !== 'left')) {
         ui.clanHoldUntil = ui.battleHoldUntil = game.now + TITAN_HOLD_MS;
@@ -1311,7 +1315,7 @@ function handleEvents(events) {
                 break;
             case 'death':
                 if (again) countedToast('wall:death', `Fell again ×${wall.again}`);
-                else if (!onCombat) toast(ev.mode === 'dungeon' ? 'Defeated in the dungeon: the run is lost' : ev.mode === 'titan' ? 'The Titan won this time' : `Defeated at stage ${ev.stage}: retreating`, 'death');
+                else if (!onCombat) toast(ev.mode === 'dungeon' ? 'Defeated in the dungeon: the run is lost' : ev.mode === 'titan' ? 'The Titan won this time' : ev.mode === 'unsung' ? `${UNSUNG.name} stands` : `Defeated at stage ${ev.stage}: retreating`, 'death');
                 break;
             case 'bossTimeout': {   // (Second Chance: sooner or at once, and the farming it skips paid)
                 const how = ev.regroupMs === 0 ? 'tried again at once' : ev.regroupMs < BALANCE.combat.regroupMs ? `regrouping for ${Math.round(ev.regroupMs / 1000)} s` : 'regrouping for a minute';
@@ -1430,6 +1434,26 @@ function handleEvents(events) {
                     ui.battleHoldUntil = game.now + TITAN_HOLD_MS;
                     setTimeout(() => { if (game.state.combat.mode !== 'titan' && game.state.combat.mode !== 'dungeon') backToDungeons(); }, TITAN_HOLD_MS);
                 }
+                break;
+            }
+            case 'doorOpens':   // the best stage has come to the Unsung's door, or to its Echo's (data/endboss.js)
+                markFresh('dungeons', true);
+                rewards.celebrate({ key: `door:${ev.n}`, kind: 'unlock act-card', art: cradleStyle, icon: sprite('hero/crown', { scale: 2, cls: ev.n ? '' : 'silhouette' }), kicker: `Beside stage ${fmt(ev.stage)}`, title: ev.n ? 'A deeper door' : 'A door opens',
+                    note: ev.n ? '' : UNSUNG_WORDS.opens, ms: 9000, act: { label: 'Go to it', run: () => window.FI.switchTab('dungeons') } });
+                break;
+            case 'unsung': {   // the try is over: held on screen a moment as the Titan's is, then the tab again; its fall is a chapter's card
+                if (!ev.won) toast(`${ev.name} stands: ${Math.floor((ev.dealt || 0) * 100)}% of its health taken`, 'death', pic('hero/crown'));
+                else setTimeout(() => {
+                    const first = !ev.n;
+                    rewards.celebrate({ key: `unsung:${ev.n}`, kind: 'legend act-card', art: cradleStyle, icon: first ? heroSprite(game.state, { scale: 3 }) : sprite('hero/crown', { scale: 2 }),
+                        kicker: `${UNSUNG.place}${ev.tries > 1 ? ` · on the ${ordinal(ev.tries)} try` : ''}`, title: `${ev.name} falls`, note: first ? UNSUNG_WORDS.falls : UNSUNG_WORDS.echo, sticky: true,
+                        lines: [first ? 'The crown the Hollow King could not wear' : '', `A record: your tokens are ×${BASE_RECORD_MULT} stronger`, ev.next ? `An Echo of it stands at stage ${fmt(ev.next)}` : ''].filter(Boolean) });
+                }, TITAN_HOLD_MS);
+                if ((ui.dungeonHoldUntil || 0) > game.now) {
+                    ui.battleHoldUntil = game.now + TITAN_HOLD_MS;
+                    setTimeout(() => { if (!specialFight(game.state.combat.mode) && game.state.combat.mode !== 'dungeon') backToDungeons(); }, TITAN_HOLD_MS);
+                }
+                save(Date.now());
                 break;
             }
             case 'clanFight':   // the clan fight is over: what was done is sent; the Clan tab shows the clan again (the hold above)
@@ -2183,7 +2207,7 @@ window.FI = {
         const c = game.state.combat;
         const fighting = c.active;
         const inDungeon = c.mode === 'dungeon';
-        const special = c.mode === 'titan' || c.mode === 'clan' ? c.mode : null;
+        const special = specialFight(c.mode) ? c.mode : null;
         game.toggleCombat();
         if (!fighting && c.active) setBattleFull(true);
         if (inDungeon && c.mode !== 'dungeon') { backToDungeons(); return; }   // Leave dungeon: back to the list of them
@@ -2260,6 +2284,15 @@ window.FI = {
         setBattleFull(true);
         window.FI.switchTab('dungeons');   // fought where it is challenged, and the tab shows the list again after it (fightTab)
     },
+    /** Through the Cradle's door (systems/endboss.js), from its panel or the map. */
+    challengeUnsung() {
+        if (ui.modalOpen === 'map') closeModal();
+        if (!game.challengeUnsung()) { render(); return; }
+        ui.battleHoldUntil = 0;
+        setBattleFull(true);
+        window.FI.switchTab('dungeons');
+    },
+    setCrown(on) { if (game.setCrown(on)) sound.play('equip'); render(); },
 
     plant(plot, crop) { ui.lastCrop = crop; game.plant(plot, crop); render(); },
     /** The seed the farm plants: picked from the bag of seeds, used by every empty plot. */
@@ -2499,7 +2532,7 @@ window.FI = {
     mapSelect(key) {
         const info = document.querySelector('.map-info');
         if (!info) return;
-        info.innerHTML = typeof key === 'number' ? renderZoneInfo(game, key) : renderDungeonInfo(game, key);
+        info.innerHTML = typeof key === 'number' ? renderZoneInfo(game, key) : key === 'cradle' ? renderCradleInfo(game) : renderDungeonInfo(game, key);
         for (const pin of document.querySelectorAll('.map-pin')) pin.classList.toggle('picked', pin.dataset.pick === String(key));
     },
     /** A kind of the bestiary: its card, with its Hunt (systems/hunt.js). */

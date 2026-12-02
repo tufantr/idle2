@@ -3,6 +3,7 @@
 // every "?" button (which is where the old "How it works" paragraphs went). Paintings come from
 // assets/paint (docs/art/gemini.md); sprites from the atlas.
 
+import { UNSUNG } from '../data/endboss.js';
 import { CLAN_QUESTS, QUEST_MIN_MEMBERS, QUEST_SHARE_CAP, QUEST_STEP_WORK } from '../data/clanquests.js';
 import { FEED_DAYS } from '../data/clanfeed.js';
 import { FESTIVALS } from '../data/festivals.js';
@@ -33,7 +34,7 @@ import { REST_AFTER_MS } from './saver.js';
 import { escapeHtml as esc, shareInWords } from './format.js';
 
 const pc = (value, digits = 0) => `${(value * 100).toFixed(digits).replace(/\.0+$/, '')}%`;
-const ordinal = n => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;   // 25th, 21st
+export const ordinal = n => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;   // 25th, 21st
 const secs = ms => Math.round(ms / 1000);
 const hours = ms => (ms === 3600000 ? 'an hour' : `${ms / 3600000} hours`);
 const andList = list => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : `${list[0] ?? ''}`);
@@ -144,6 +145,13 @@ export const FEATURES = {
     titan: { name: 'The Titan', art: 'titan', icon: 'titan/0', blurb: `Once an hour: a ${secs(TITAN_TIME_MS)} second damage race.`,
         points: ['Deal as much damage as you can before the time runs out. Clicking helps.', `Each Titan you bring down is gone for good and leaves +${pc(TITAN_BONUS.atkMult)} attack and health. From the ${TITAN_LATE_FROM + 1}st, they stand closer together and leave half as much.`,
             `One attempt an hour; unused ones wait for you, up to ${TITAN_BANK}.`, 'When the fight is over, your hero goes back to what he was doing.'] },
+    // the Unsung (data/endboss.js), on the Dungeons tab and the map
+    unsung: { name: UNSUNG.place, art: UNSUNG.art, icon: 'hero/crown', blurb: 'A door beside the stair, and what the Choir was singing to sleep.',
+        points: [`One boss, in one fight of ${UNSUNG.timeMs / 60000} minutes, begun by you. At half its health it rises, and hits ${UNSUNG.risenBlow} times as hard.`,
+            `It is as strong as the bosses a tenth past its door: at stage ${UNSUNG.from.toLocaleString('en-US')}, a hero of about ${Math.round(UNSUNG.from * UNSUNG.reach).toLocaleString('en-US')} fells it.`,
+            'Its blows count again, so bring food, or a War Tree build that stays up. Your camp counts too: go in at the end of a run, at your wall.',
+            'There is no limit on the tries, and losing costs nothing: your hero goes back to what he was doing.',
+            `Its fall is a record, so your tokens grow ×${BASE.recordMult} stronger, and leaves you its crown. An Echo of it then stands ${UNSUNG.step.toLocaleString('en-US')} stages deeper.`] },
     // the clan's quests this week (data/clanquests.js), on the Clan tab
     clanquests: { name: 'Clan quests', art: 'clanhall', icon: 'perk/scholar', blurb: 'Four goals a week, filled by what the clan does anyway, paying the hall.',
         get points() { return [`Four quests every week, Monday to Monday (UTC): ${CLAN_QUESTS.map(q => q.unit).join(', ')}. They fill from what members do anyway, as their saves upload: nobody picks or claims anything.`,
@@ -242,7 +250,7 @@ export const ASCENSION_OPENS = {
 // Each "?" card's page on the player wiki (wiki/content, wiki/pages), its foot's "More on the wiki" link: the card says the
 // rules in a few lines, the page says all of them, with the numbers (test/wiki.test.mjs checks every one lands).
 export const WIKI_PAGES = {
-    combat: '/combat', camp: '/camp', dungeons: '/dungeons', titan: '/titan', inventory: '/equipment', shop: '/shop', charms: '/shop#charms',
+    combat: '/combat', camp: '/camp', dungeons: '/dungeons', titan: '/titan', unsung: '/the-cradle', inventory: '/equipment', shop: '/shop', charms: '/shop#charms',
     prestige: '/prestige', ascension: '/ascension', trials: '/trials', talents: '/talents', mastery: '/mastery', achievements: '/medals', power: '/combat#sources-of-power',
     events: '/events', festival: '/events#on-the-calendar', clan: '/clans', clanhall: '/clans#the-clan-hall', clanquests: '/clans#clan-quests', minigames: '/mini-games',
     flagged: '/faq#settings-says-my-account-is-flagged-what-does-that-mean',
@@ -254,7 +262,7 @@ export const wikiUrl = id => (WIKI_PAGES[id] ? `${WIKI_URL}${WIKI_PAGES[id]}` : 
 
 // The 'prestige' unlock has no tab of its own: its card goes to the fight, whose dock holds Prestige (and
 // where the guide's hand points at it the first time); the Shop shows it too.
-export const FEATURE_TAB = { prestige: 'combat', titan: 'dungeons', camp: 'combat', mastery: null, minigames: null };
+export const FEATURE_TAB = { prestige: 'combat', titan: 'dungeons', unsung: 'dungeons', camp: 'combat', mastery: null, minigames: null };
 
 /**
  * The tab a fight is on: the Dungeons tab for the fights begun there, a dungeon run and the Titan, the Clan tab
@@ -266,7 +274,7 @@ export const FEATURE_TAB = { prestige: 'combat', titan: 'dungeons', camp: 'comba
 export function fightTab(game, ui) {
     const mode = game.state.combat.mode;
     if (mode === 'clan' || (ui?.clanHoldUntil || 0) > game.now) return 'clan';
-    return mode === 'dungeon' || mode === 'titan' || (ui?.dungeonHoldUntil || 0) > game.now ? 'dungeons' : 'combat';
+    return mode === 'dungeon' || mode === 'titan' || mode === 'unsung' || (ui?.dungeonHoldUntil || 0) > game.now ? 'dungeons' : 'combat';
 }
 
 export const feature = id => FEATURES[id] || { name: id.charAt(0).toUpperCase() + id.slice(1), icon: '🔓', blurb: '', points: [] };

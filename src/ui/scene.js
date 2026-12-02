@@ -18,13 +18,16 @@ import { killPayout, packSize } from '../systems/combat.js';
 import { titanLevel, foundUnique } from '../systems/dungeon.js';
 import { doseMs } from '../systems/potions.js';
 import { seen } from '../systems/disclosure.js';
+import { specialFight } from '../systems/resume.js';
 import { fmt, seconds, duration, escapeHtml as esc, shareInWords, gainParts } from './format.js';
-import { sprite, heroSprite, heroLayers, monsterSpriteKey, itemSpriteKey, resIcon, glyph, petFigure } from './sprites.js';
+import { sprite, spriteHeight, heroSprite, heroLayers, monsterSpriteKey, itemSpriteKey, resIcon, glyph, petFigure } from './sprites.js';
 import { DUNGEON_ART, fightTab } from './features.js';
 import { activeTrials, nextTrialTarget } from '../systems/trials.js';
 import { combatLevelForXp } from '../core/xp.js';
 import { fightSummary } from './announce.js';
 import { inSight } from './smallwindow.js';
+import { UNSUNG, UNSUNG_WORDS } from '../data/endboss.js';
+import { unsungDoor } from '../systems/endboss.js';
 
 const STRIKE_SHARE = shareInWords(BALANCE.combat.manualHitMult);   // a strike's share of an attack, in words
 
@@ -255,6 +258,12 @@ export function createScene(root, actions) {
     function bossScale(scale) {
         // in the page as on the full screen: drawn one size up regardless, its head covered its own health
         return Math.max(scale, Math.min(scale + 1, standRoom()));
+    }
+
+    /** A figure taller than a cell (the Unsung's: sprites.js spriteHeight) is drawn as big as the stand has room for, like the others. */
+    function fitTall(key, scale) {
+        const high = key ? spriteHeight(key) : ATLAS_CELL;
+        return high > ATLAS_CELL ? Math.max(1, Math.min(scale, Math.floor(((el.foeStand.clientHeight || 0) + ATLAS_CELL / 2) / high))) : scale;
     }
 
     function trailFor(t, pct, now, dt) {
@@ -518,6 +527,7 @@ export function createScene(root, actions) {
     function sceneFor(state) {
         const c = state.combat;
         if (c.mode === 'titan') return 'titan';
+        if (c.mode === 'unsung') return UNSUNG.art;
         if (c.mode === 'clan') return landScene(ZONES.find(z => z.id === (state.clanFight?.endless ? ENDLESS.zone : clanBossFor(state.clanFight?.week).zone)) || ZONES[0]);   // the week's boss on its own land (the Endless Hydra in the Abyss)
         if (c.mode === 'dungeon') return DUNGEON_ART[c.dungeon?.id] || 'dungeon';
         return landScene(zoneForStage(c.stage));
@@ -549,6 +559,8 @@ export function createScene(root, actions) {
             });
         } else if (c.mode === 'titan') {
             nodes = [{ label: 'T', state: 'now', boss: true, title: 'The Titan', portrait: sprite(monsterSpriteKey(c.enemy) || 'titan/0', { scale: 0.75, cls: 'soft' }) }];
+        } else if (c.mode === 'unsung') {
+            nodes = [{ label: 'U', state: 'now', boss: true, title: c.enemy?.name || UNSUNG.name, portrait: sprite('hero/crown', { scale: 0.75, cls: 'soft' }) }];
         } else if (c.mode === 'clan') {
             nodes = [{ label: 'C', state: 'now', boss: true, title: 'The clan boss', portrait: sprite(`mon/${c.enemy?.baseName || ''}`, { scale: 0.75, cls: 'soft', fallback: '' }) }];
         } else {
@@ -616,7 +628,7 @@ export function createScene(root, actions) {
         return `<span title="Attack">${META_ICON.atk} ${fmt(enemy.atk)}</span><span title="Time between its attacks">${META_ICON.time} ${seconds(enemy.interval)}</span><span title="Gold for the kill">${META_ICON.gold} ${fmt(gold)}</span>`;
     }
 
-    function showEnemy(game, enemy, silent) {
+    function showEnemy(game, enemy, silent, risen = false) {
         const c = game.state.combat;
         lastFoeScale = fighterScale();
         lastBossScale = 0;
@@ -632,7 +644,10 @@ export function createScene(root, actions) {
             return;
         }
         if (enemy.boss) lastBossScale = bossScale(lastFoeScale);
-        el.foeIcon.innerHTML = sprite(monsterSpriteKey(enemy), { scale: lastBossScale || lastFoeScale, fallback: esc(enemy.icon || '👾') });
+        const key = monsterSpriteKey(enemy);
+        el.foeIcon.innerHTML = sprite(key, { scale: fitTall(key, lastBossScale || lastFoeScale), fallback: esc(enemy.icon || '👾') });
+        el.foe.classList.toggle('unsung', !!enemy.unsung);
+        el.foe.classList.toggle('risen', !!enemy.risen);
         setText(el.foeName, bossName(enemy.name));
         el.foe.classList.toggle('boss', !!enemy.boss);
         el.foe.classList.toggle('elite', !!enemy.elite);
@@ -648,9 +663,9 @@ export function createScene(root, actions) {
             actions.sound?.('rare');
         }
         if (enemy.boss && c.active) {
-            const label = enemy.titan ? `Titan · level ${titanLevel(game.state)}` : enemy.endless ? 'The week\'s ranking' : enemy.clan ? 'Clan boss' : c.mode === 'dungeon' ? 'Dungeon boss' : enemy.lord ? `A Lord · stage ${c.stage}` : `Boss · stage ${c.stage}`;
+            const label = enemy.unsung ? UNSUNG.place : enemy.titan ? `Titan · level ${titanLevel(game.state)}` : enemy.endless ? 'The week\'s ranking' : enemy.clan ? 'Clan boss' : c.mode === 'dungeon' ? 'Dungeon boss' : enemy.lord ? `A Lord · stage ${c.stage}` : `Boss · stage ${c.stage}`;
             const due = enemy.lord && c.mode === 'stages' && enemy.stage > (c.lordsBeaten || 0) ? '<span>Its first fall leaves a sure piece of top gear</span>' : '';
-            banner(`<small>${label}</small><strong>${esc(bossName(enemy.name))}</strong>${due}`, 'boss', due ? 2800 : 2200);
+            banner(`<small>${label}</small><strong>${risen ? UNSUNG_WORDS.rises : esc(bossName(enemy.name))}</strong>${due}`, 'boss', due ? 2800 : 2200);
             if (wanted('shake')) move(el.battle, 'shake');
             actions.sound?.('boss');
         }
@@ -738,7 +753,7 @@ export function createScene(root, actions) {
             const d = game.derived;
             if (performance.now() - wordsAt >= SUMMARY_MS) { wordsAt = performance.now(); setText(el.words, fightSummary(game)); }
             const scene = sceneFor(state);
-            const hue = c.mode === 'stages' ? landHue(zoneForStage(c.stage)) : c.mode === 'dungeon' ? dungeonTierInfo(c.dungeon?.tier).hue : 0;   // a deeper tier's dungeons (data/dungeons.js)
+            const hue = c.mode === 'stages' ? landHue(zoneForStage(c.stage)) : c.mode === 'dungeon' ? dungeonTierInfo(c.dungeon?.tier).hue : c.mode === 'unsung' ? UNSUNG.hue : 0;   // a deeper tier's dungeons (data/dungeons.js)
             if (el.battle.style.getPropertyValue('--land-hue') !== `${hue}deg`) el.battle.style.setProperty('--land-hue', `${hue}deg`);
             preloadNextLand(state);
             // the air of the place, or a running festival's in every place (data/festivals.js: Midwinter's snow)
@@ -758,6 +773,9 @@ export function createScene(root, actions) {
             } else if (c.mode === 'titan') {
                 setMarkup(el.zone, `${sprite('titan/0', { scale: 0.75, cls: 'soft res-spr' })} Titan challenge`);
                 setText(el.stage, `Level ${titanLevel(state)}`);
+            } else if (c.mode === 'unsung') {
+                setMarkup(el.zone, esc(UNSUNG.place));
+                setText(el.stage, `Beside stage ${fmt(unsungDoor(state)?.stage || UNSUNG.from)}`);
             } else if (c.mode === 'clan') {
                 const clan = ui?.social?.clan;
                 setMarkup(el.zone, state.clanFight?.endless ? `${sprite(`mon/${ENDLESS.look}`, { scale: 0.75, cls: 'soft res-spr' })} ${esc(ENDLESS.name)}` : `${sprite('item/Shield/4', { scale: 0.75, cls: 'soft res-spr' })} Clan boss`);
@@ -784,7 +802,7 @@ export function createScene(root, actions) {
             el.hunt.hidden = !hunt;
             if (hunt) setMarkup(el.hunt, `${sprite('tool/bow', { scale: 0.5, cls: 'res-spr' })} Hunting · ${fmt(state.stats.killsByMonster[hunt.name] || 0)}/${fmt(hunt.to)}`);
             // The zone's name opens the world map, once there is a second zone to travel to.
-            const mapped = c.mode !== 'titan' && c.mode !== 'clan' && seen(state, 'world_map');   // in a dungeon too: its gate is on the map
+            const mapped = !specialFight(c.mode) && seen(state, 'world_map');   // in a dungeon too: its gate is on the map
             el.zone.disabled = !mapped;
             el.zone.title = mapped ? 'Open the world map' : '';
             renderPath(state);
@@ -973,7 +991,8 @@ export function createScene(root, actions) {
                     const body = foe.bottom - (foe.bottom - foe.top) * 0.35;
                     const shine = lootShine(ev, game);   // it leaves a piece worth seeing: it flashes in that colour as it falls
                     const calm = !quietNow() && !foeMayFlash() ? ' calm' : '';   // (too soon after a flash: it falls without the light)
-                    const corpse = spawnFx(`corpse${ev.enemy.boss ? ' boss' : ''}${ev.enemy.gilded ? ' gilded' : ''}${shine ? ' loot' : ''}${calm}`, sprite(monsterSpriteKey(ev.enemy), { scale: ev.enemy.boss ? bossScale(fighterScale()) : fighterScale(), fallback: esc(ev.enemy.icon || '👾') }), foe.x, body, 700);
+                    const key = monsterSpriteKey(ev.enemy);
+                    const corpse = spawnFx(`corpse${ev.enemy.boss ? ' boss' : ''}${ev.enemy.gilded ? ' gilded' : ''}${shine ? ' loot' : ''}${calm}`, sprite(key, { scale: fitTall(key, ev.enemy.boss ? bossScale(fighterScale()) : fighterScale()), fallback: esc(ev.enemy.icon || '👾') }), foe.x, body, 700);
                     if (corpse && shine) corpse.style.setProperty('--loot', shine);
                     if (corpse) spawnFx('puff', '', foe.x, body, 650);
                     coinBurst(ev.enemy.boss ? 7 : ev.enemy.gilded ? 6 : 1);
@@ -1000,7 +1019,7 @@ export function createScene(root, actions) {
                     move(el.battle, 'wounded');
                     banner(ev.mode === 'stages'
                         ? `<small>Defeated at stage ${ev.stage}</small><strong>You fall back</strong><span>A rest at the campfire, then on again</span>`
-                        : `<small>Defeated</small><strong>${ev.mode === 'titan' ? 'The Titan stands' : 'The run is lost'}</strong>`, 'defeat', 2400);
+                        : `<small>Defeated</small><strong>${ev.mode === 'titan' ? 'The Titan stands' : ev.mode === 'unsung' ? 'It stands' : 'The run is lost'}</strong>`, 'defeat', 2400);
                     break;
                 case 'recovered':
                     move(el.heroSprite, 'cheer');
@@ -1009,6 +1028,13 @@ export function createScene(root, actions) {
                     if (ev.paid > 0) coinBurst(4);   // (coins even at a quiet wall: the gold is real)
                     if (quiet) break;
                     banner(`<small>Out of time</small><strong>The boss holds out</strong><span>${ev.regroupMs === 0 ? 'Again at once' : 'Regroup, then try again'}${ev.paid > 0 ? ` · ${sprite('gold', { scale: 0.5, cls: 'soft' })} +${fmt(ev.paid)}` : ''}</span>`, 'defeat', 2200);
+                    break;
+                case 'unsungRises':   // its first form is beaten: the second stands where it was, and the place shakes (data/endboss.js)
+                    showEnemy(game, game.state.combat.enemy, false, true);
+                    break;
+                case 'unsung':
+                    if (ev.won) banner(`<small>${esc(UNSUNG.place)}</small><strong>${esc(ev.name)} falls</strong>`, 'victory', 2400);
+                    else if (ev.reason === 'time') banner(`<small>Time is up</small><strong>It stands</strong><span>${Math.floor((ev.dealt || 0) * 100)}% of its health taken</span>`, 'defeat', 2400);
                     break;
                 case 'titan':
                     if (ev.won) banner(`<small>Titan defeated</small><strong>+${+((ev.bonus || 0) * 100).toFixed(1)}% ATK and HP, forever</strong>`, 'victory', 2400);

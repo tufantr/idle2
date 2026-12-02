@@ -12,6 +12,7 @@ import { wallStage } from './worth.js';
 import { spawnEnemy, enterCombat } from './combat.js';
 import { failDungeon, returnToStages, fightPreview } from './dungeon.js';
 import { doingNow, resumeDoing, FIGHT_NAMES, specialFight } from './resume.js';
+import { seen } from './disclosure.js';
 import { log, bumpStat } from './progress.js';
 
 /** How many times it has fallen: the Unsung, then each Echo. */
@@ -19,7 +20,7 @@ export const unsungFalls = state => Math.max(0, Math.floor(Number(state?.unsung?
 /** The door before him: { n, stage, strength }, or null past the stages' end. */
 export const unsungDoor = state => doorAfter(unsungFalls(state), MAX_STAGE);
 /** Does its door show (shut, at first)? */
-export const doorInSight = state => state.combat.bestStage >= UNSUNG.sight || unsungFalls(state) > 0 || !!state.settings?.devUnlockAll;
+export const doorInSight = state => seen(state, 'cradle') || state.combat.bestStage >= UNSUNG.sight;
 /** Is it open to him? */
 export function doorOpen(state) {
     const door = unsungDoor(state);

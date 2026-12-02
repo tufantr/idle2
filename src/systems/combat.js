@@ -22,7 +22,7 @@ import { stratumStartingAt } from '../data/strata.js';
 import { ACTS, lordWords } from '../data/story.js';
 import { checkTrial } from './trials.js';
 import { huntKill, callOffHunt } from './hunt.js';
-import { unsungEnemy, unsungRises, endUnsung } from './endboss.js';
+import { unsungEnemy, unsungRises, unsungDoor, endUnsung } from './endboss.js';
 import { FIGHT_NAMES, specialFight } from './resume.js';
 import { clanBossEnemy, endClanFight, noteClanStrike, clanGuardOpen, clanFightFells, clanFightTimeUp } from './clanfight.js';
 import { CLAN_GUARD } from '../data/social.js';
@@ -641,6 +641,7 @@ export function onEnemyDeath(game) {
             const stratum = stratumStartingAt(c.stage);
             // the story's acts (data/story.js): the first step past the ten lands and past Pandemonium; a land's card waits
             // behind its act's, which stands in for it
+            if (unsungDoor(state)?.stage === c.bestStage) game.emit({ type: 'doorOpens', n: unsungDoor(state).n, stage: c.bestStage });   // the Unsung's (systems/endboss.js)
             const act = ACTS.find(a => c.stage === a.after + 1);
             if (act) game.emit({ type: 'act', id: act.id, stage: c.stage, zone: stratum?.id || null });
             if (stratum && stratum.index > 0) game.emit({ type: 'zoneReached', zone: stratum.id, stratum: true, stage: c.stage, act: act?.id || null });

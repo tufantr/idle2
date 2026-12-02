@@ -14,7 +14,10 @@ import { seen } from '../systems/disclosure.js';
 import { BESTIARY, KILL_STARS, starsFor } from '../data/bestiary.js';
 import { STRATA_FROM, stratumForStage } from '../data/strata.js';
 import { sprite, resIcon, heroSprite } from './sprites.js';
-import { dungeonVerdict, fragmentRow } from './render.js';
+import { dungeonVerdict, fragmentRow, cradleView } from './render.js';
+import { UNSUNG, doorName } from '../data/endboss.js';
+import { doorInSight } from '../systems/endboss.js';
+import { specialFight } from '../systems/resume.js';
 import { escapeHtml as esc } from './format.js';
 
 // Where each zone sits on the painting, in % of its width and height (set by eye from the picture;
@@ -33,6 +36,9 @@ export const DUNGEON_PINS = {
     abyssal_maw: [93, 13],   // the rift holds three pins (with the Abyss's): spaced so none covers another, on a phone too
     sunken_necropolis: [53, 63], hellforge: [75, 59]
 };
+
+// The Cradle's door (data/endboss.js) is on the parchment's margin, where the map has ended and the stair has not.
+export const CRADLE_PIN = [90, 94];
 
 /**
  * The road through the zones, in order, as a smooth path (Catmull-Rom through the pins, in % of the
@@ -135,12 +141,29 @@ export function renderDungeonInfo(game, id) {
     </div>`;
 }
 
+/** The Cradle under the map: what waits there, how the hero stands before it, and the way in. */
+export function renderCradleInfo(game) {
+    const v = cradleView(game);
+    const c = game.state.combat;
+    const name = v.door && (v.open || v.falls) ? doorName(v.door.n) : v.falls ? UNSUNG.name : 'Something sleeps here';
+    const action = c.mode === 'unsung' ? '<span class="status-pill fighting">You are here</span>' : v.open && !specialFight(c.mode) ? '<button class="prestige-btn war" onclick="FI.challengeUnsung()">Go in</button>' : '';
+    return `<div class="zone-card">
+        <span class="dungeon-gate cradle${v.open ? '' : ' locked'}">${sprite('hero/crown', { scale: 1.5, cls: v.falls ? '' : 'silhouette' })}</span>
+        <div class="zone-card-text">
+            <b class="zone-card-name">${esc(UNSUNG.place)}</b>
+            <span class="muted small">${esc(name)}</span>
+            ${v.line ? `<span class="small ${v.cls}">${esc(v.line)}</span>` : ''}
+        </div>
+        ${action}
+    </div>`;
+}
+
 export function renderWorldMapModal(game, pick = null) {
     const state = game.state;
     const c = state.combat;
     const here = Math.min(ZONES.length - 1, Math.floor((c.stage - 1) / STAGES_PER_ZONE));
     // what the map opens on: a dungeon asked for (the dock's at a wall: systems/wall.js), the one the hero is in, else his zone
-    const picked = typeof pick === 'string' && dungeonById(pick) ? pick : c.mode === 'dungeon' && dungeonById(c.dungeon?.id) ? c.dungeon.id : here;
+    const picked = pick === 'cradle' && doorInSight(state) ? pick : typeof pick === 'string' && dungeonById(pick) ? pick : c.mode === 'dungeon' && dungeonById(c.dungeon?.id) ? c.dungeon.id : here;
     const pins = ZONES.map((zone, i) => {
         const v = zoneView(state, i);
         const [x, y] = ZONE_PINS[zone.id] || [50, 50];
@@ -163,7 +186,14 @@ export function renderWorldMapModal(game, pick = null) {
             <span class="map-pin-name">${esc(d.name)}</span>
         </button>`;
     });
-    const info = typeof picked === 'string' ? renderDungeonInfo(game, picked) : renderZoneInfo(game, picked);
+    if (doorInSight(state)) {
+        const v = cradleView(game);
+        gates.push(`<button type="button" class="map-pin gate cradle ${c.mode === 'unsung' ? 'here' : v.open ? 'open' : 'locked'}${picked === 'cradle' ? ' picked' : ''}" data-pick="cradle" style="left:${CRADLE_PIN[0]}%;top:${CRADLE_PIN[1]}%" onclick="FI.mapSelect('cradle')" aria-label="${esc(`${UNSUNG.place}, off the map${v.open ? '' : v.door ? `, its door opens at stage ${v.door.stage}` : ''}`)}" title="${esc(UNSUNG.place)}">
+            <span class="dungeon-gate cradle">${sprite('hero/crown', { scale: 1, cls: v.falls ? '' : 'silhouette' })}</span>
+            <span class="map-pin-name">${esc(UNSUNG.place)}</span>
+        </button>`);
+    }
+    const info = picked === 'cradle' ? renderCradleInfo(game) : typeof picked === 'string' ? renderDungeonInfo(game, picked) : renderZoneInfo(game, picked);
     // the hero himself stands beside the pin of where he is (nowhere, while he faces the Titan)
     const spot = c.mode === 'dungeon' ? DUNGEON_PINS[c.dungeon?.id] : c.mode === 'stages' ? ZONE_PINS[ZONES[here].id] : null;
     const hero = spot ? `<span class="map-hero" style="left:${spot[0]}%;top:${spot[1]}%" aria-hidden="true">${heroSprite(state, { scale: 1 })}</span>` : '';

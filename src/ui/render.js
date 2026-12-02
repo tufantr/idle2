@@ -57,6 +57,9 @@ import { HALL, HALL_ROOMS, HALL_STAGES, HALL_LEVELS, LEVEL_AT, ROOM_SECONDS, WEE
 import { HERO_NAME_MAX, withArticle } from '../core/text.js';
 import { BESTIARY, BESTIARY_SIZE, BESTIARY_MAX_STARS, KILL_STARS, starsFor, nextStarAt, bestiaryStars, landOf, landKnown, landsKnown } from '../data/bestiary.js';
 import { huntBlock, huntMs, landPrey } from '../systems/hunt.js';
+import { UNSUNG, UNSUNG_WORDS, doorName } from '../data/endboss.js';
+import { unsungFalls, unsungDoor, unsungOdds, doorInSight, doorOpen } from '../systems/endboss.js';
+import { FIGHT_NAMES, specialFight } from '../systems/resume.js';
 import { FEATURES, feature, artStyle, aboutButton, DUNGEON_ART, EVENT_ART, ASCENSION_OPENS, paintStyle, placeArt, fightTab } from './features.js';
 import { seen } from '../systems/disclosure.js';
 import { campOnOffer } from '../systems/guide.js';
@@ -369,7 +372,7 @@ export function pageTitle(game) {
 
 function fightingWhere(state) {
     const c = state.combat;
-    if (c.mode === 'titan' || c.mode === 'clan') return c.enemy?.name || (c.mode === 'clan' ? 'the clan boss' : 'the Titan');
+    if (specialFight(c.mode)) return c.enemy?.name || (c.mode === 'clan' ? 'the clan boss' : c.mode === 'unsung' ? UNSUNG.name : 'the Titan');
     const run = c.mode === 'dungeon' ? dungeonAt(c.dungeon?.id, c.dungeon?.tier) : null;
     if (run) return choosingAfterClear(state) ? `${run.name} cleared` : `${run.name} ${Math.min(c.dungeon.index + 1, run.monsters.length + 1)}/${run.monsters.length + 1}`;
     return `${zoneForStage(c.stage).name} stage ${c.stage}`;
@@ -525,7 +528,7 @@ function renderCamp(game) {
 }
 
 /** What a prestige waits for (a prestige would end it): "Titan fight" or "dungeon run". */
-const afterWhat = preview => (preview.blockedBy === 'titan' ? 'Titan fight' : preview.blockedBy === 'clan' ? 'clan fight' : 'dungeon run');
+const afterWhat = preview => (specialFight(preview.blockedBy) ? `${FIGHT_NAMES[preview.blockedBy]} fight` : 'dungeon run');
 
 /** Prestige, in one line: what a prestige would pay now, and the button. The rules are behind the "?". */
 function renderPrestigeStrip(game) {
@@ -572,6 +575,7 @@ function zoneFacts(game) {
     if (run) return '';   // the run panel (renderRunPanel) has the clears, the fragments and the repeat switch
     if (c.mode === 'titan') return '<div class="muted small">Deal as much damage as you can before the timer runs out. Clicking the Titan helps.</div>';
     if (c.mode === 'clan') return '<div class="muted small">Strike when its guard drops: only then do strikes land.</div>';
+    if (c.mode === 'unsung') return `<div class="muted small">${UNSUNG.timeMs / 60000} minutes. At half its health it rises, and hits harder: food keeps you up.</div>`;
     const zone = zoneForStage(c.stage);
     return `<div class="zone-facts"><span class="muted small">Drops here</span>${zone.loot.map(l => `<span class="fact" title="${esc(res(l.id).name)}">${resIcon(l.id, { scale: 0.75 })}</span>`).join('')}${seen(state, 'gear') ? `<span class="fact-text muted small" title="Gear that drops here is usually of this tier, sometimes one below, rarely one above">· gear tier <b>${zone.gearTier}</b></span>` : ''}</div>`;
 }
@@ -589,7 +593,7 @@ function combatMain(game) {
 function combatOrders(game, ui) {
     const state = game.state;
     const c = state.combat;
-    const leave = c.mode === 'dungeon' ? 'Leave dungeon' : c.mode === 'titan' || c.mode === 'clan' ? 'Give up' : 'Retreat';
+    const leave = c.mode === 'dungeon' ? 'Leave dungeon' : specialFight(c.mode) ? 'Give up' : 'Retreat';
     const orders = [
         // at the chest after a clear the run panel offers the two ways on instead
         c.active && !choosingAfterClear(state) ? `<button class="mini-btn retreat-btn" onclick="FI.toggleCombat()">${ICON_FLAG} ${leave}</button>` : '',
@@ -598,7 +602,7 @@ function combatOrders(game, ui) {
         // Folded away mid-fight: one button brings the full screen back.
         c.active && !ui.popped && !battleMode(game, ui) ? `<button class="mini-btn expand-btn" onclick="FI.battleFull(true)" title="Let the fight fill the screen">${ICON_EXPAND} Full screen</button>` : '',
         c.active && !battleMode(game, ui) && canPop(state, ui) ? `<button class="mini-btn expand-btn" onclick="FI.popOut()" title="${POP_TITLE}">${ICON_POP} Small window</button>` : '',
-        c.mode !== 'titan' && c.mode !== 'clan' && seen(state, 'world_map') ? `<button class="mini-btn map-btn" onclick="FI.openMap()">${ICON_MAP} Map</button>` : '',
+        !specialFight(c.mode) && seen(state, 'world_map') ? `<button class="mini-btn map-btn" onclick="FI.openMap()">${ICON_MAP} Map</button>` : '',
         c.mode === 'stages' && c.hunt ? `<button class="mini-btn hunt-stop" onclick="FI.stopHunt()" title="Stop the hunt, and go back to stage ${fmt(c.hunt.back)}">${sprite('tool/bow', { scale: 0.5 })} Stop the hunt</button>`
         : c.mode === 'stages' && seen(state, 'stage_nav') ? `<label class="toggle stay-toggle" title="Stay on this stage instead of moving on: for gathering its loot"><input type="checkbox" onchange="FI.toggleFarm(this.checked)" ${c.farmMode ? 'checked' : ''}> Stay on this stage</label>` : ''
     ].filter(Boolean);
@@ -613,7 +617,7 @@ const canPop = (state, ui) => !!ui.canPop && !ui.popped && seen(state, 'small_wi
 export function renderSceneAway(game) {
     const c = game.state.combat;
     const zone = zoneForStage(c.stage);
-    const place = c.mode === 'dungeon' ? placeArt(c.dungeon?.id) : c.mode === 'titan' ? 'titan' : c.mode === 'clan' ? 'stronghold' : zone.stratum || (zone.depth > 0 ? 'abyss' : zone.id);
+    const place = c.mode === 'dungeon' ? placeArt(c.dungeon?.id) : c.mode === 'titan' ? 'titan' : c.mode === 'clan' ? 'stronghold' : c.mode === 'unsung' ? UNSUNG.art : zone.stratum || (zone.depth > 0 ? 'abyss' : zone.id);
     return `<section class="glass-panel scene-away ${painted(place, 'center 60%')}">
         <span class="scene-away-mark" aria-hidden="true">${ICON_POP}</span>
         <p>The fight is in its small window.</p>
@@ -1899,7 +1903,7 @@ export function renderShop(game, ui) {
 // What each achievement's medal shows: a sprite key (or an emoji) for its kind of deed.
 const MEDAL_ART = {
     kills: 'item/Weapon/3', goldEarned: 'gold', itemsCrafted: 'item/Body/4', petsFound: 'pet/fang', uniquesFound: 'uniq/goblin_crown',
-    titanKills: 'titan/0', dungeonClears: 'mon/Goblin King', legendariesEquipped: 'item/Neck/7',
+    titanKills: 'titan/0', unsungFalls: 'hero/crown', dungeonClears: 'mon/Goblin King', legendariesEquipped: 'item/Neck/7',
     prestiges: 'res/essence', ascensions: 'token', trialTiers: 'mon/Mountain Troll', obstaclesBuilt: 'obstacle/hurdles', minigameWins: 'res/topaz', masteryLevels: 'res/diamond', bestiaryStars: 'mon/Griffin', gildedKills: 'gold',
     masteries99: 'uniq/crystal_heart', skills99: 'crown', petPats: 'pet/fang', greatCrates: 'crate', recoveries: 'campfire', codexFound: 'item/Head/5'
 };
@@ -1913,7 +1917,7 @@ const SKILL_MEDAL = {
 function medalLook(state, a, won) {
     const look = lookForMedal(a.id);
     if (!look) return '';
-    return `<span class="medal-look" title="${esc(`Also a look for your hero: ${look.name}`)}">${heroSprite({ ...state, equipped: {}, hero: { ...state.hero, look: look.id } }, { scale: 1, cls: won ? '' : 'silhouette' })}</span>`;
+    return `<span class="medal-look" title="${esc(`Also a look for your hero: ${look.name}`)}">${heroSprite({ ...state, equipped: {}, hero: { ...state.hero, look: look.id, crown: false } }, { scale: 1, cls: won ? '' : 'silhouette' })}</span>`;
 }
 
 /** A medal's picture: its deed's sprite (`scale` 1.5 in the Hall, 2 on the card that announces it). */
@@ -2084,6 +2088,7 @@ function renderRecords(game) {
         ['res/gold_bar', fmt(s.goldEarned || 0), 'gold earned'],
         ['res/essence', fmt(state.prestige.count || 0), seen(state, 'legacy') ? `prestiges: Legacy ×${fmt(game.derived.legacy)}` : 'prestiges'],
         ['titan/0', fmt(state.titan?.kills || 0), 'Titans felled'],
+        ...(unsungFalls(state) ? [['hero/crown', fmt(unsungFalls(state)), unsungFalls(state) > 1 ? 'The Unsung and its Echoes felled' : 'The Unsung felled']] : []),
         ['crate', fmt(clears), 'dungeons cleared'],
         ...(sealsOf(state) ? [['crown', fmt(sealsOf(state)), `dungeon Seals: ${fmt(sealsOf(state) * SEAL_RECORDS)} records`]] : []),
         ['item/Body/4', fmt(s.itemsCrafted || 0), 'pieces of gear made'],
@@ -2165,6 +2170,7 @@ function chronicleLine(e) {
         case 'lord': { const w = SPEAKING_LORDS.find(x => x.lord === e.id); return w ? [`mon/${w.lord}`, `${w.lord} fell at stage ${fmt(w.stage)}: ${storyWords(w.line)}`] : null; }
         case 'act': { const a = actById(e.id); return a ? [`mon/${zoneForStage(a.after).boss}`, `Past stage ${fmt(a.after)}: ${a.line}`] : null; }
         case 'medal': { const m = achievementById(e.id); return m ? [`mon/${zoneForStage(Math.max(1, m.req.value - 1)).boss}`, `Won the medal ${m.name}, at stage ${fmt(m.req.value)}`] : null; }
+        case 'unsung': { const n = Math.floor(Number(e.id)) || 0; return n >= 1 ? ['hero/crown', n === 1 ? `${UNSUNG.name} fell. ${UNSUNG_WORDS.falls}` : `An ${doorName(n - 1)} fell`] : null; }
         case 'ascension': { const n = Math.floor(Number(e.id)) || 0; return n >= 1 ? [FEATURES.ascension?.icon || 'token', n === 1 ? 'The first Ascension' : `Ascension ${roman(n)}`] : null; }
         default: return null;
     }
@@ -2535,6 +2541,47 @@ function sealRow(state) {
     </div>`;
 }
 
+/**
+ * The Cradle (data/endboss.js): the Unsung's door on the Dungeons tab, once it is in sight. Shut, it says where it opens; open, how
+ * the hero stands before it, in stages and seconds, and the way in; after its fall, its Echo's door, deeper.
+ */
+export function cradleView(game) {
+    const state = game.state;
+    const falls = unsungFalls(state);
+    const door = unsungDoor(state);
+    if (!door) return { falls, door: null, open: false, line: '' };
+    const open = doorOpen(state);
+    if (!open) return { falls, door, open, line: `Its door opens at stage ${fmt(door.stage)}.`, cls: 'muted' };
+    const odds = unsungOdds(state, game.derived, door);
+    const clock = UNSUNG.timeMs / 1000;
+    const lasts = odds.seconds < clock ? `, and last about ${Math.round(odds.seconds)} s without food` : '';
+    const line = odds.short > 0 ? `About ${fmt(odds.short)} stage${odds.short === 1 ? '' : 's'} short of felling it in its ${clock / 60} minutes${lasts ? `; you would last about ${Math.round(odds.seconds)} s without food` : ''}.`
+        : `You would fell it in time${lasts}.`;
+    return { falls, door, open, line, cls: odds.short > 60 ? 'ready-bad' : odds.short > 0 || odds.seconds < clock * 0.6 ? 'ready-close' : 'ready-good' };
+}
+export const cradleStyle = `${paintStyle(UNSUNG.art, 'center 40%')};--land-hue:${UNSUNG.hue}deg`;
+function renderCradle(game) {
+    const state = game.state;
+    if (!doorInSight(state)) return '';
+    const v = cradleView(game);
+    const u = state.unsung;
+    const c = state.combat;
+    const won = v.falls ? ` · felled${v.falls > 1 ? ` ${v.falls} times` : ''}` : '';
+    const name = v.door ? (v.open ? doorName(v.door.n) : v.falls ? doorName(v.door.n) : 'Something sleeps here') : UNSUNG.name;
+    return `<section class="glass-panel titan-panel cradle-panel" style="${cradleStyle}">
+        <div class="panel-header"><h2>${UNSUNG.place} ${aboutButton('unsung')}</h2></div>
+        <div class="titan-row">
+            <span class="dungeon-icon cradle-face">${sprite(`mon/${UNSUNG.name}`, { scale: 2, cls: v.open || v.falls ? '' : 'silhouette', fallback: '👁️' })}</span>
+            <div class="titan-text"><b>${esc(name)}</b>${won}${u.best > 0 ? ` · best try ${Math.floor(u.best * 100)}%` : ''}
+                <div class="small ${v.cls || 'muted'}">${esc(v.line)}</div></div>
+            ${c.mode === 'unsung' ? '<span class="status-pill fighting">Fighting now</span>'
+                : !v.open ? ''
+                : specialFight(c.mode) ? `<span class="muted small">After the ${FIGHT_NAMES[c.mode]} fight</span>`
+                : `<button class="prestige-btn war" onclick="FI.challengeUnsung()">Go in (${UNSUNG.timeMs / 60000} min)</button>`}
+        </div>
+    </section>`;
+}
+
 export function renderDungeons(game) {
     const state = game.state;
     const c = state.combat;
@@ -2548,7 +2595,7 @@ export function renderDungeons(game) {
             <div class="titan-text"><b>${esc(titanEnemy(state).name)}</b> · level ${tl}${state.titan.kills ? ` · ${state.titan.kills} defeated: +${Math.round(TITAN_BONUS.atkMult * 100 * titanBonusUnits(state.titan.kills))}% attack and health` : ''}${state.titan.bestPct ? ` · best try ${Math.round(state.titan.bestPct * 100)}%` : ''}
                 <div class="small ${readinessClass(titanFight.killSeconds, TITAN_TIME_MS / 1000, titanFight.surviveSeconds)}">You would deal about ${Math.round(titanPct * 100)}% of its health in ${TITAN_TIME_MS / 1000} s${titanFight.surviveSeconds < TITAN_TIME_MS / 1000 ? `, and last about ${Math.round(titanFight.surviveSeconds)} s without food` : ''}.</div></div>
             ${c.mode === 'titan' ? '<span class="status-pill fighting">Fighting now</span>'
-                : c.mode === 'clan' ? '<span class="muted small">After the clan fight</span>'
+                : specialFight(c.mode) ? `<span class="muted small">After the ${FIGHT_NAMES[c.mode]} fight</span>`
                 : titanReady(state, game.now) ? `<button class="prestige-btn" onclick="FI.challengeTitan()">${sprite('titan/0', { scale: 0.625, cls: 'soft res-spr' })} Challenge (${TITAN_TIME_MS / 1000} s)${titanCharges(state, game.now) > 1 ? ` ×${titanCharges(state, game.now)}` : ''}</button>`
                 : `<button class="mini-btn" disabled>Rests for ${duration(state.titan.readyAt - game.now)}</button>`}
         </div>`;
@@ -2573,7 +2620,7 @@ export function renderDungeons(game) {
                 <div class="dungeon-clears" title="Each clear opens a chest">${sprite('crate', { scale: 0.75, cls: 'soft' })}<span><b>${fmt(record.clears)}</b> ${record.clears === 1 ? 'clear' : 'clears'}</span><span class="muted small">${next ? `at ${next.clears}: ${next.desc}` : 'every bonus earned'}${done.length ? ` · earned: ${done.join('; ')}` : ''}</span></div>
                 ${fragmentRow(state, d)}
                 <div class="btn-row">
-                    ${here ? (choosingAfterClear(state) ? '<button class="prestige-btn" onclick="FI.openRunChoice()">Cleared: keep going?</button>' : '<button class="mini-btn danger" onclick="FI.toggleCombat()">Leave dungeon</button>') : ['titan', 'clan'].includes(c.mode) ? '<span class="muted small">After the fight</span>' : `<button class="prestige-btn" onclick="FI.enterDungeon('${d.id}')">Enter</button>`}
+                    ${here ? (choosingAfterClear(state) ? '<button class="prestige-btn" onclick="FI.openRunChoice()">Cleared: keep going?</button>' : '<button class="mini-btn danger" onclick="FI.toggleCombat()">Leave dungeon</button>') : specialFight(c.mode) ? '<span class="muted small">After the fight</span>' : `<button class="prestige-btn" onclick="FI.enterDungeon('${d.id}')">Enter</button>`}
                     ${record.fragments >= FRAGMENTS_PER_UNIQUE ? `<button class="mini-btn" onclick="FI.assembleUnique('${d.id}')" ${ownsUnique(state, d.unique, tier) ? 'title="You already own one: a spare comes unlocked, to salvage for essence"' : ''}>${ownsUnique(state, d.unique, tier) ? 'Assemble a spare' : `Assemble the ${esc(unique.name)}`}</button>` : ''}
                 </div>`
                 : `<div class="req">Opens at stage ${d.unlockStage}</div>`}
@@ -2586,6 +2633,7 @@ export function renderDungeons(game) {
         ${seen(state, 'potions') ? potionPicker(game, 'dungeon', 'dungeon-potion') : ''}
         <div class="dungeon-grid">${cards}</div>
     </section>
+    ${renderCradle(game)}
     <section class="glass-panel titan-panel" style="${artStyle('titan')}">
         <div class="panel-header"><h2>The Titan ${aboutButton('titan')}</h2></div>
         ${titanCard}
@@ -2679,7 +2727,9 @@ function renderCodex(state) {
 function capePicks(state) {
     // skill capes, festival cloaks bought, and the clan's cloak (data/clanhall.js)
     const earned = [...capesEarned(state), ...festivalCloaksOwned(state), ...(capeEarned(state, CLAN_CLOAK.skill) ? [CLAN_CLOAK] : [])];
-    if (!earned.length) return '';
+    // the Unsung's crown (data/endboss.js), in the helm's place: on or off, whatever cape he wears
+    const crown = unsungFalls(state) ? `<button class="cape-pick crown-pick${state.hero.crown ? ' on' : ''}" onclick="FI.setCrown(${!state.hero.crown})" aria-label="The crown of the Cradle" aria-pressed="${!!state.hero.crown}" title="The crown of the Cradle, worn in your helm's place">${sprite('hero/crown', { scale: 2 })}</button>` : '';
+    if (!earned.length) return crown ? `<div class="cape-picks" role="group" aria-label="Your hero's crown">${crown}</div>` : '';
     const worn = capeWorn(state)?.skill || '';
     const rank = rankFor(state.prestige?.count || 0);
     const pick = (skill, key, name, tip, trim = false) => `<button class="cape-pick${worn === skill ? ' on' : ''}" onclick="FI.setHeroCape('${skill}')" aria-label="${esc(name)}" aria-pressed="${worn === skill}" title="${esc(tip)}">${trim ? `<span class="cape-trim">${sprite(key, { scale: 2 })}${sprite('hero/capes/trim', { scale: 2 })}</span>` : sprite(key, { scale: 2 })}</button>`;
@@ -2689,7 +2739,7 @@ function capePicks(state) {
         : pick(c.skill, `hero/capes/${c.skill}`, `${SKILLS[c.skill].name} cape`, `${SKILLS[c.skill].name} cape: ${c.perk}. ${capeTrimmed(state, c.skill) ? 'Trimmed in gold: trained to its very end' : `Trimmed in gold at ${fmt(TRIM_XP)} XP (${pct((state.skills[c.skill].xp || 0) / TRIM_XP)} of the way)`}`, capeTrimmed(state, c.skill)));
     const next = CAPES.filter(c => !capeEarned(state, c.skill)).sort((a, b) => state.skills[b.skill].xp - state.skills[a.skill].xp)[0];
     if (next) picks.push(`<span class="cape-pick locked" title="${esc(`${SKILLS[next.skill].name} cape, at level 99 in ${SKILLS[next.skill].name}: ${next.perk}`)}">${sprite(`hero/capes/${next.skill}`, { scale: 2, cls: 'silhouette' })}</span>`);
-    return `<div class="cape-picks" role="group" aria-label="Your hero's cloak">${picks.join('')}</div>`;
+    return `<div class="cape-picks" role="group" aria-label="Your hero's cloak">${picks.join('')}${crown}</div>`;
 }
 
 /**
@@ -2711,7 +2761,7 @@ function landPicks(state) {
 function lookPicks(state) {
     const worn = state.hero?.look || LOOKS[0].id;
     // each look as itself, without the gear worn over it (a helmet would hide the hair that tells them apart)
-    const dressed = (id, cls = '') => heroSprite({ ...state, equipped: {}, hero: { ...state.hero, look: id } }, { scale: 3, cls });
+    const dressed = (id, cls = '') => heroSprite({ ...state, equipped: {}, hero: { ...state.hero, look: id, crown: false } }, { scale: 3, cls });
     const open = LOOKS.filter(l => lookOpen(state, l)).map((l, i) => {
         const on = worn === l.id;
         return `<button class="look-pick${on ? ' on' : ''}" onclick="FI.setHeroLook('${l.id}')" aria-label="${esc(l.name || `Look ${i + 1}`)}" aria-pressed="${on}">${dressed(l.id)}</button>`;
@@ -2945,6 +2995,7 @@ function lifeLine(e) {
         case 'pet': { const p = petById(e.value); return p ? [petSprite(p.id), `found ${p.name}`] : null; }
         case 'unique': { const k = parseUniqueKey(e.value); const u = k && uniqueAt(k.id, k.tier); return u ? [`uniq/${k.id}`, `won the ${u.name}`] : null; }
         case 'trial': return n >= 1 ? [FEATURES.trials?.icon || 'crown', `has cleared ${fmt(n)} Trial tier${n === 1 ? '' : 's'}`] : null;
+        case 'unsung': return n >= 1 ? ['hero/crown', n === 1 ? 'felled the Unsung' : `felled an ${doorName(n - 1)}`] : null;
         case 'ascension': return n >= 1 ? [FEATURES.ascension?.icon || 'token', n === 1 ? 'Ascended for the first time' : `Ascended: Ascension ${roman(n)}`] : null;
         default: return null;
     }
@@ -3132,7 +3183,7 @@ function clanBossPanel(game, social, boss, pct) {
     const waiting = Math.max(0, Number(social.attacksLeft) || 0);
     const bank = Math.max(waiting, Number(social.attackBank) || 6);
     const fighting = game.state.combat.mode === 'clan';
-    const titanFight = game.state.combat.mode === 'titan';   // refused meanwhile (systems/clanfight.js)
+    const titanFight = ['titan', 'unsung'].includes(game.state.combat.mode);   // refused meanwhile (systems/clanfight.js)
     const pending = !!game.state.clanResult;
     const pips = Array.from({ length: bank }, (_, i) => `<i class="clan-pip${i < waiting ? ' on' : ''}"></i>`).join('');
     const ready = waiting > 0 && !boss.killed && !social.attacking && !fighting && !titanFight && !pending;
@@ -3195,7 +3246,7 @@ function endlessPanel(game, social) {
     const left = Math.max(0, Number(e.attacksLeft) || 0);
     const fighting = game.state.combat.mode === 'clan';
     const pending = !!game.state.clanResult;
-    const ready = open && e.eligible && left > 0 && !social.attacking && !fighting && !pending && game.state.combat.mode !== 'titan';
+    const ready = open && e.eligible && left > 0 && !social.attacking && !fighting && !pending && !['titan', 'unsung'].includes(game.state.combat.mode);
     const pips = Array.from({ length: Number(e.attacks) || 2 }, (_, i) => `<i class="clan-pip${i < left ? ' on' : ''}"></i>`).join('');
     const action = !open ? `<span class="status-pill clan-next">${glyph('time')} Wakes in ${duration(opensMs)}</span>`
         : !e.eligible ? '<span class="muted small">Counts members who were in the clan when the week began: next week, you are</span>'
@@ -3496,7 +3547,7 @@ export function renderWelcomeBack(summary, game, { strip = null } = {}) {
     // What is ready now, each one a tap away (it closes this and does the thing).
     const ready = [];
     // (only what the hero can do now: places opened, and nothing a fight under way refuses)
-    const special = ['titan', 'clan'].includes(state.combat.mode);
+    const special = specialFight(state.combat.mode);
     const preview = isUnlocked(state, 'prestige') && game.canPrestige() && !state.settings.autoPrestige ? game.prestigePreview() : null;
     if (preview && preview.tokens > 0) ready.push(['FI.openPrestige()', sprite(FEATURES.prestige.icon, { scale: 0.75 }), `Prestige: +${fmt(preview.tokens)} tokens`]);
     if (state.daily?.banked > 0) ready.push(['FI.claimDaily()', sprite('crate', { scale: 0.75 }), `${state.daily.banked > 1 ? `${state.daily.banked} crates` : 'A crate'} to open`]);

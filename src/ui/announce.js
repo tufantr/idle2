@@ -7,6 +7,7 @@
 import { zoneForStage } from '../data/zones.js';
 import { dungeonAt } from '../data/dungeons.js';
 import { titanLevel } from '../systems/dungeon.js';
+import { UNSUNG } from '../data/endboss.js';
 import { fmt } from './format.js';
 
 export const SAY_GAP_MS = 2500;        // a line that matters, at most this often
@@ -60,6 +61,7 @@ export function fightSummary(game) {
     const dungeon = c.mode === 'dungeon' ? dungeonAt(c.dungeon?.id, c.dungeon?.tier) : null;
     const place = c.mode === 'titan' ? `The Titan, level ${fmt(titanLevel(state))}`
         : c.mode === 'clan' ? 'The clan boss'
+        : c.mode === 'unsung' ? UNSUNG.place
         : dungeon ? `${dungeon.name}, room ${Math.min((c.dungeon?.index || 0) + 1, dungeon.monsters.length + 1)} of ${dungeon.monsters.length + 1}`
         : `Stage ${fmt(c.stage)}, ${zoneForStage(c.stage).name}${c.maxStage > c.stage ? `, best ${fmt(c.maxStage)}` : ''}`;
     const foe = c.enemy ? `${c.enemy.name}: ${fmt(Math.max(0, c.enemy.hp))} of ${fmt(c.enemy.maxHp)} health` : '';

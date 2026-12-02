@@ -33,6 +33,7 @@ export const ACHIEVEMENTS = [
     ...[[1000, 'The Thousandth Stair'], [1500, 'Below the Below'], [2000, 'Two Thousand Fathoms'], [2500, 'The Long Dark'], [3000, 'Unending'],
         [4000, 'Lightless'], [5000, 'Heart of the Abyss'], [7500, 'Where the Stairs Forget'], [10000, 'The Last Stair']].map(([stage, name]) => (
         { id: `deep_${stage}`, name, desc: `Reach Stage ${stage.toLocaleString('en-US')}`, req: stat('maxStage', stage), reward: '×1.1 ATK, DEF and Max HP', mods: { atkLog: Math.log(1.1), defLog: Math.log(1.1), hpLog: Math.log(1.1) } })),
+    { id: 'lullaby',      name: 'Lullaby',           desc: 'Fell the Unsung',                 req: stat('unsungFalls', 1),      reward: '×1.1 ATK, DEF and Max HP', mods: { atkLog: Math.log(1.1), defLog: Math.log(1.1), hpLog: Math.log(1.1) }, after: 'cradle' },
     { id: 'ascendant',    name: 'Ascendant',         desc: 'Ascend once',                     req: stat('ascensions', 1),       reward: '+10% Prestige Tokens',    mods: { tokenMult: 0.10 }, after: 'ascension' },
     { id: 'trial_master', name: 'Trial Master',      desc: 'Clear 20 tiers of the Trials',    req: stat('trialTiers', 20),      reward: '+5% ATK, +5% DEF',        mods: { atkMult: 0.05, defMult: 0.05 }, after: 'trials' },
     { id: 'excavator',    name: 'The Excavator',     desc: 'Reach Mining level 25',           req: skillLevel('mining', 25),    reward: '+10% Mining speed',       mods: { skillSpeed: { mining: 0.10 } } },

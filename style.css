@@ -931,6 +931,15 @@ body.reduced-motion .rarity-pill.glow { animation: none; box-shadow: 0 0 10px rg
 .titan-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .titan-text { flex: 1 1 14rem; min-width: 0; }
 .titan-face { line-height: 0; }
+/* the Cradle (data/endboss.js): its panel on the Dungeons tab in the Maw's stars cast violet, its tall sleeper, its door on the map */
+.cradle-panel { isolation: isolate; overflow: hidden; background: var(--panel-2); }
+.cradle-panel::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10, 6, 16, 0.55), rgba(8, 5, 12, 0.9)), var(--art, none) var(--art-at, center) / cover no-repeat; filter: hue-rotate(var(--land-hue, 0deg)); }
+.cradle-panel .titan-row { min-height: 96px; }
+.foe.unsung .foe-aura { background: radial-gradient(circle, rgba(167, 139, 250, 0.5), transparent 62%); max-width: 260px; }
+.foe.unsung.risen .foe-aura { background: radial-gradient(circle, rgba(224, 231, 255, 0.55), rgba(129, 140, 248, 0.25) 40%, transparent 66%); }
+.dungeon-gate.cradle { background: radial-gradient(circle at 50% 34%, #3b2a63, #0b0716 78%); border-color: #a78bfa; }
+.map-pin.gate.cradle .map-pin-name { color: #ddd6fe; background: rgba(24, 14, 44, 0.86); }
+.crown-pick { margin-left: 0.6rem; }
 .pet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.6rem; }
 .pet-card { display: flex; gap: 0.6rem; align-items: center; padding: 0.6rem 0.8rem; border-radius: 12px; opacity: 0.7; }
 .pet-card.found { opacity: 1; border-color: rgba(252, 211, 77, 0.45); background: linear-gradient(90deg, rgba(252, 211, 77, 0.08), rgba(0, 0, 0, 0.2)); }

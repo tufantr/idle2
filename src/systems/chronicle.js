@@ -13,9 +13,9 @@ import { ACTS, SPEAKING_LORDS, lordWords } from '../data/story.js';
 // 240 (200 until Landing 5: a full chronicle then takes the story's turns without dropping a first, and an older game reading it
 // back keeps all it had)
 export const CHRONICLE_MAX = 240;
-export const CHRONICLE_KINDS = new Set(['start', 'zone', 'pet', 'unique', 'dungeon', 'titan', 'prestige', 'rank', 'skill99', 'seal', 'lord', 'act', 'medal', 'ascension']);
+export const CHRONICLE_KINDS = new Set(['start', 'zone', 'pet', 'unique', 'dungeon', 'titan', 'prestige', 'rank', 'skill99', 'seal', 'lord', 'act', 'medal', 'ascension', 'unsung']);
 /** Entries the cap never drops while others remain: where the story began and its turns. */
-const STORY_KINDS = new Set(['start', 'prestige', 'lord', 'act', 'ascension']);
+const STORY_KINDS = new Set(['start', 'prestige', 'lord', 'act', 'ascension', 'unsung']);
 
 /** The chronicle entry an event makes ({ kind, id }), or null. Reads the state as it is after the event. */
 export function chronicleEntry(state, ev) {
@@ -36,6 +36,7 @@ export function chronicleEntry(state, ev) {
         case 'lordFell': return lordWords(ev.stage) ? { kind: 'lord', id: lordWords(ev.stage).lord } : null;   // a speaking Lord's first fall
         case 'act': return ACTS.some(a => a.id === ev.id) ? { kind: 'act', id: ev.id } : null;
         case 'achievement': return /^deep_\d+$/.test(String(ev.id)) ? { kind: 'medal', id: ev.id } : null;   // the climb's medals
+        case 'unsung': return ev.won ? { kind: 'unsung', id: String((ev.n || 0) + 1) } : null;   // the end boss, and each Echo (data/endboss.js)
         case 'ascend': return Number(ev.count) >= 1 ? { kind: 'ascension', id: String(Math.floor(ev.count)) } : null;
         default: return null;
     }
