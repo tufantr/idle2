@@ -24,6 +24,7 @@ import { DUNGEON_ART, fightTab } from './features.js';
 import { activeTrials, nextTrialTarget } from '../systems/trials.js';
 import { combatLevelForXp } from '../core/xp.js';
 import { fightSummary } from './announce.js';
+import { inSight } from './smallwindow.js';
 
 const STRIKE_SHARE = shareInWords(BALANCE.combat.manualHitMult);   // a strike's share of an attack, in words
 
@@ -186,7 +187,11 @@ export function createScene(root, actions) {
     let lastFrameAt = 0;
     const running = new WeakMap();
     const reduced = () => document.body.classList.contains('reduced-motion') || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const quietNow = () => document.hidden || reduced();
+    const quietNow = () => !inSight() || reduced();
+    // Where the scene is now: the page, or the small window it can be moved into (ui/smallwindow.js), which has its own size.
+    const here = () => root.ownerDocument;
+    const view = () => here().defaultView || window;
+    const poppedOut = () => here() !== document;
     const wanted = id => actions.effect?.(id) !== false;   // an effect Settings hasn't turned off (data/settings.js EFFECTS)
 
     // Text and markup writes only when something changed, so a frame costs next to nothing.
@@ -235,6 +240,7 @@ export function createScene(root, actions) {
      * phone in the page; while the fight fills the screen (body.battle-full) they grow with it.
      */
     function fighterScale() {
+        if (poppedOut()) return Math.max(1, Math.min(5, standRoom() > 2 ? standRoom() - 1 : standRoom()));   // as the small window has room, a boss one size up
         const phone = !!window.matchMedia?.('(max-width: 600px)').matches;
         const short = !!window.matchMedia?.('(max-height: 560px)').matches;   // a phone on its side
         if (!document.body.classList.contains('battle-full')) return phone || short ? 3 : 4;
@@ -285,10 +291,10 @@ export function createScene(root, actions) {
         bannerTimer = setTimeout(() => el.banner.classList.remove('show'), ms);
     }
 
-    /** Coins from the monster to the gold counter in the header. */
+    /** Coins from the monster to the gold counter in the header (in the small window, which has none, to the hero). */
     function coinBurst(count) {
         if (quietNow() || !wanted('coins')) return;
-        const target = document.querySelector('.chip.gold b');
+        const target = poppedOut() ? el.heroSprite : document.querySelector('.chip.gold b');
         if (!target) return;
         const from = el.foeSprite.getBoundingClientRect();
         const to = target.getBoundingClientRect();
@@ -302,7 +308,7 @@ export function createScene(root, actions) {
             const y0 = from.top + from.height / 2 + (Math.random() - 0.5) * 30;
             coin.style.left = `${x0}px`;
             coin.style.top = `${y0}px`;
-            document.body.appendChild(coin);
+            here().body.appendChild(coin);
             const dx = to.left + to.width / 2 - x0;
             const dy = to.top + to.height / 2 - y0;
             const anim = coin.animate([
@@ -311,7 +317,7 @@ export function createScene(root, actions) {
                 { transform: `translate(${dx}px, ${dy}px) scale(0.55)`, opacity: 0.9 }
             ], { duration: 700 + i * 80, easing: 'cubic-bezier(.45,0,.35,1)' });
             const done = () => {
-                coinsInFlight--;
+                coinsInFlight = Math.max(0, coinsInFlight - 1);
                 coin.remove();
                 const chip = target.closest('.chip');
                 chip?.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.12)', boxShadow: '0 0 18px rgba(251, 191, 36, 0.6)' }, { transform: 'scale(1)' }], { duration: 260 });
@@ -428,7 +434,7 @@ export function createScene(root, actions) {
         const flash = document.createElement('div');
         flash.className = 'loot-flash';
         flash.style.setProperty('--r', color);
-        document.body.appendChild(flash);
+        here().body.appendChild(flash);
         setTimeout(() => flash.remove(), 1100);
         el.battle.classList.add('slowmo');
         setTimeout(() => el.battle.classList.remove('slowmo'), 650);
@@ -441,6 +447,7 @@ export function createScene(root, actions) {
             const r = node.getBoundingClientRect();
             return r.width && r.height && r.bottom > 0 && r.top < innerHeight ? node : null;
         };
+        if (poppedOut()) return el.heroSprite;   // (the page's buttons are in another window)
         return (upgrade && shown(document.querySelector(`.dock-equip[data-item="${Number(item.id)}"]`)))
             || shown(document.querySelector('.hot-btn[onclick*="\'inventory\'"]'))
             || el.heroSprite;
@@ -462,7 +469,7 @@ export function createScene(root, actions) {
         const y0 = from.top + from.height / 2;
         flyer.style.left = `${x0}px`;
         flyer.style.top = `${y0}px`;
-        document.body.appendChild(flyer);
+        here().body.appendChild(flyer);
         piece.style.visibility = 'hidden';
         const hands = target === el.heroSprite;
         const dx = to.left + to.width / 2 - x0;
@@ -485,7 +492,7 @@ export function createScene(root, actions) {
         const ring = document.createElement('div');
         ring.className = 'loot-arrive';
         ring.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;width:${Math.max(44, r.width)}px;height:${Math.max(44, r.height)}px;--r:${color}`;
-        document.body.appendChild(ring);
+        here().body.appendChild(ring);
         setTimeout(() => ring.remove(), 750);
     }
 
@@ -705,10 +712,24 @@ export function createScene(root, actions) {
     return {
         element: root,
 
+        /** Moved into its small window, or back into the page: what was under way there is over, and all of it is drawn anew for the new size. */
+        moved() {
+            letGo();
+            el.fx.innerHTML = '';
+            el.banner.classList.remove('show');
+            lootQueue.length = 0;
+            coinsInFlight = 0;   // (those still in the air went with the window: their flight never ends)
+            anchors = null;
+            lastEnemy = null;
+            lastHeroLayers = lastPet = '';
+            lastFoeScale = 0;
+            quiet = true;
+        },
+
         /** After each render: visibility, place, path, names and kit. Cheap when nothing changed. */
         /** `frozen`: a fight that just ended keeps its last moment on screen (main.js endHeld), whatever the hero does meanwhile. */
         sync(game, ui, { frozen = false } = {}) {
-            const onCombat = ui.tab === fightTab(game, ui);   // Combat, Dungeons during a run, or Clan against its boss
+            const onCombat = poppedOut() || ui.tab === fightTab(game, ui);   // Combat, Dungeons during a run, or Clan against its boss; always in its small window
             if (root.hidden && onCombat) quiet = true;
             root.hidden = !onCombat;
             if (!onCombat || frozen) return;

@@ -3,6 +3,8 @@
 // insist), and each has its own setting. Sounds are built from oscillators and filtered noise, so
 // they are tiny, instant and never out of tune with each other.
 
+import { inSight } from './smallwindow.js';
+
 const MAX_PER_WINDOW = 5;     // a background tab catching up can fire hundreds of events at once
 const WINDOW_MS = 120;
 const MASTER_VOLUME = 0.42;
@@ -42,9 +44,9 @@ export function createSound(isOn, volume = () => 1, canBuzz = () => false) {
         if (c && c.state === 'suspended' && !resuming) resuming = c.resume().catch(() => {}).finally(() => { resuming = null; });
     }
 
-    /** Room for one more answer in this moment? Never before the first gesture or out of sight. */
-    function roomNow() {
-        if (!unlocked || document.hidden) return false;
+    /** Room for one more answer in this moment? Never before the first gesture or out of sight (`own`: the player's press in the fight's small window, the page behind it hidden). */
+    function roomNow(own) {
+        if (!unlocked || (document.hidden && !(own && inSight()))) return false;
         const now = performance.now();
         recent = recent.filter(t => now - t < WINDOW_MS);
         if (recent.length >= MAX_PER_WINDOW) return false;
@@ -177,10 +179,10 @@ export function createSound(isOn, volume = () => 1, canBuzz = () => false) {
 
     return {
         unlock,
-        /** Play a named sound and buzz, where there is a pattern for it, each by its own switch. Unknown names are ignored. */
-        play(name, arg) {
+        /** Play a named sound and buzz, where there is a pattern for it, each by its own switch. Unknown names are ignored. `own`: it answers the player's own press. */
+        play(name, arg, { own = false } = {}) {
             const fn = SOUNDS[name];
-            if (!fn || (!isOn() && !(canBuzz() && HAPTICS[name])) || !roomNow()) return;
+            if (!fn || (!isOn() && !(canBuzz() && HAPTICS[name])) || !roomNow(own)) return;
             if (audible()) {
                 master.gain.value = MASTER_VOLUME * Math.max(0, Math.min(1, volume()));   // the Settings slider
                 try { fn(arg); } catch { /* an odd browser state is not worth a crash */ }

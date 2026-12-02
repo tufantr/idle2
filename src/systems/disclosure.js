@@ -36,6 +36,7 @@ export const DISCLOSURES = [
     { id: 'essence',      when: s => s.resources.essence > 0 },
     { id: 'tokens',       when: s => s.prestige.tokens > 0 || s.prestige.count > 0 },
     { id: 'auto_prestige', when: autoEarned },   // the dock's Auto switch, earned
+    { id: 'small_window', when: s => s.prestige.count >= 1 },   // the fight in a small window of its own (ui/smallwindow.js): a run in, it can be left to go on
     { id: 'ascension',    when: s => s.combat.bestStage >= ASCEND_FROM || (s.ascension?.count || 0) > 0 },   // the prestige dialog's Ascend
     { id: 'stars',        when: s => (s.ascension?.stars || 0) > 0 },   // the purse's Stars
     { id: 'ascended',     when: s => (s.ascension?.count || 0) >= 1 },   // the first Ascension made: Hold the Line (data/trials.js), and What's new of it

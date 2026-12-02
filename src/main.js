@@ -17,6 +17,7 @@ import { renderWorldMapModal, renderZoneInfo, renderDungeonInfo } from './ui/wor
 import { TOOLS } from './data/workshop.js';
 import { BALANCE, describeAffix } from './core/formulas.js';
 import { createScene } from './ui/scene.js';
+import { createSmallWindow, canPopOut, inSight } from './ui/smallwindow.js';
 import { createRewards, levelCelebration, unlockCelebration, renderCrateModal } from './ui/rewards.js';
 import { createActionFx } from './ui/actionfx.js';
 import { createSound } from './ui/sound.js';
@@ -51,7 +52,7 @@ import { actById, storyWords } from './data/story.js';
 import { RESOURCES } from './data/resources.js';
 import { RARITIES, MYTHIC, PRIMAL } from './data/items.js';
 import { playtestExport } from './systems/playtest.js';
-import { renderDeleteAccount, clanAttackLines, renderWhatsNew } from './ui/render.js';
+import { renderDeleteAccount, clanAttackLines, renderWhatsNew, renderSceneAway } from './ui/render.js';
 import { changesToTell } from './systems/changes.js';
 import { festivalById } from './data/festivals.js';
 import { trialById, TRIAL_TIERS } from './data/trials.js';
@@ -103,6 +104,8 @@ const ui = {
     craftGem: null,
     open: {},            // drawers the player has opened (the battle log, the crop table)
     battleFull: prefs.get('fantasyIdle.battleFull') !== '0', // the fight fills the screen while it lasts; false once the player folds it away (until the next fight)
+    canPop: canPopOut(), // this browser can show the fight in a small window of its own (ui/smallwindow.js)
+    popped: false,       // and it is there now
     battleHoldUntil: 0,  // a fight that ended keeps the screen until then (its last banner shows), when the hero goes back to work
     dungeonHoldUntil: 0, // a fight on the Dungeons tab that ended keeps that tab on it until then (fightTab in ui/features.js)
     clanHoldUntil: 0,    // a clan boss fight that ended while watched keeps the Clan tab on it until then (fightTab in ui/features.js)
@@ -252,6 +255,7 @@ function ownsSave() {
 function becomePassive() {
     if (passive) return;
     passive = true;
+    small.close();
     ui.modalQueue = [];
     showModal(`<div class="modal-content"><div class="modal-header">Playing in another tab</div>
         <div class="modal-body"><p>The game was opened in another tab or window, and it plays there now. This one has stopped, so the two can't save over each other.</p></div>
@@ -274,10 +278,10 @@ const scene = createScene(document.getElementById('scene'), {
     holdStrike: () => ui.holdStrike,
     strikeGapMs: () => BALANCE.combat.strikeGapMs,
     stage: n => { game.setStage(n); render(); },
-    map: () => window.FI.openMap(),
+    map: () => { if (ui.popped) window.focus(); window.FI.openMap(); },   // (from the small window: the page comes forward with it)
     sound: name => sound.play(name),
     pat: () => game.patPet(),
-    chest: () => window.FI.openRunChoice(),
+    chest: () => { if (ui.popped) window.focus(); window.FI.openRunChoice(); },
     effect: id => effectOn(game.state.settings, id),
     say: html => speak(html)
 });
@@ -294,7 +298,7 @@ const TOAST_MATTERS = new Set(['death', 'boss', 'achievement', 'level', 'prestig
 // skill cards (src/ui/actionfx.js), and the phone hotbar.
 const layer = (tag, id) => document.body.appendChild(Object.assign(document.createElement(tag), { id }));
 // A boss fight in view: its clock and its health are what the player watches, so cards wait until it ends.
-const bossOnScreen = () => { const c = game.state.combat; return ui.tab === fightTab(game, ui) && c.active && !!c.enemy?.boss && !c.farmMode; };
+const bossOnScreen = () => { const c = game.state.combat; return !ui.popped && ui.tab === fightTab(game, ui) && c.active && !!c.enemy?.boss && !c.farmMode; };
 const rewards = createRewards(layer('div', 'celebrate'), { blocked: () => !!ui.modalOpen || bossOnScreen(), go: tab => window.FI.switchTab(tab), confetti: () => effectOn(game.state.settings, 'confetti'), say: speak }); // cards wait behind dialogs and boss fights
 const actionFx = createActionFx(layer('div', 'work-fx'), { numbers: () => effectOn(game.state.settings, 'numbers') });
 const hotbar = layer('nav', 'hotbar');
@@ -318,7 +322,7 @@ const guide = createGuide(document.body);
 // open every dungeon, the Titan and any event's bonuses to anyone, so there they are ignored, and a save
 // that picked them up before is cleaned (the server also flags an upload that has them on).
 function withDevFlags(g) {
-    g.setAttending(!document.hidden);   // every game made here starts knowing whether the page is in view
+    g.setAttending(inSight());   // every game made here starts knowing whether it is in view
     if (!DEV_HOST) {
         g.state.settings.devUnlockAll = false;
         g.state.settings.forceEvent = null;
@@ -429,7 +433,7 @@ function pump() {
         return;
     }
     catching = null;
-    game.setAttending(!document.hidden);   // (as it is now: left alone while the replay ran)
+    game.setAttending(inSight());   // (as it is now: left alone while the replay ran)
     let report = null;
     try { report = c.after(c.run.summary); } catch (err) { console.error('The report of the time away failed', err); }   // (the game goes on without it)
     closeCatchUp(report);
@@ -570,7 +574,7 @@ function setResting(on) {
     if (on === resting) return;
     resting = on;
     document.body.classList.toggle('at-rest', on);
-    if (on) stillLoops(); else wakeLoops();
+    for (const doc of [document, small.window?.document]) if (doc) { if (on) stillLoops(doc); else wakeLoops(doc); }
 }
 const wantsFrames = () => pointer.down || ['titan', 'clan'].includes(game.state.combat.mode) || Object.values(game.state.minigame).some(m => m?.challenge);
 /** A sign of the player that isn't a press (the mouse moving, the wheel, a finger scrolling). */
@@ -580,10 +584,13 @@ function stillHere() {
 }
 
 let tickErrorShown = false;
-setInterval(() => {
+let scenePaintedAt = 0;      // the fight in its small window, drawn while the page is out of sight: when, and at which revision
+let scenePaintedFor = -1;
+function beat() {
     if (passive || catching) return;   // the game plays in another tab now; its time away is being replayed (catchUp)
     const now = Date.now();
-    setResting(atRest({ on: ui.saver && !document.hidden, now, touchedAt: lastPresenceAt, busy: wantsFrames() }));
+    // (the small window beside another app, its page hidden, is there for hours: left alone it always draws less)
+    setResting(atRest({ on: inSight() && (ui.saver || document.hidden), now, touchedAt: lastPresenceAt, busy: wantsFrames() }));
     // The clock turned back: the save clocks start again from now (they waited for it to catch up).
     if (now < lastSave - 5000) lastSave = lastBackup = lastCloudSave = now;
     // A bug in one system must not stop saving or rendering (the prototype lost whole ticks this way).
@@ -613,8 +620,21 @@ setInterval(() => {
     // (out of sight nothing is drawn: the page is drawn again as it comes back, below)
     if (!document.hidden && !pressing && ((changed && now - ui.lastRender > (resting ? REST_RENDER_MS : MIN_RENDER_GAP_MS)) || now - ui.lastRender > MAX_RENDER_GAP_MS)) {
         try { render(); } catch (err) { console.error('Render failed', err); }
+    } else if (ui.popped && document.hidden && ((game.revision !== scenePaintedFor && now - scenePaintedAt > (resting ? REST_RENDER_MS : MIN_RENDER_GAP_MS)) || now - scenePaintedAt > MAX_RENDER_GAP_MS)) {
+        try { paintSmall(now); } catch (err) { console.error('Render failed', err); }
     }
-}, TICK_MS);
+}
+setInterval(beat, TICK_MS);
+
+/** The fight in its small window while the page is out of sight: what render() does for it. */
+function paintSmall(now = Date.now()) {
+    if (catching || pending) return;
+    scenePaintedAt = now;
+    scenePaintedFor = game.revision;
+    setNotation(game.state.settings.numberFormat);
+    scene.sync(game, ui, { frozen: endHeld() });
+    if (resting) stillLoops(small.window?.document);
+}
 
 function frame(now) {
     // (the next frame is asked for first: a frame that throws must not stop the scene for the session; at rest, it waits a while)
@@ -622,7 +642,7 @@ function frame(now) {
     if (holding()) return;   // (the game is drawn once its time away is replayed, which draws its own bar: catchUp)
     try {
         patchLive(game, ui);
-        scene.frame(game, { frozen: endHeld() });
+        if (!ui.popped) scene.frame(game, { frozen: endHeld() });   // (the small window draws it: below)
         stage.frame(game);
         guide.frame({ modal: !!ui.modalOpen, card: !!document.querySelector('#celebrate .celebration') });
         paintGold(now);
@@ -647,10 +667,53 @@ function paintGold(now = performance.now()) {
 }
 requestAnimationFrame(frame);
 
+// ---------- the fight in its small window (src/ui/smallwindow.js) ----------
+
+const small = createSmallWindow(document.getElementById('scene'), {
+    tick: beat,
+    tickMs: TICK_MS,
+    restMs: () => (resting ? REST_FRAME_MS : 0),
+    frame() {
+        if (holding()) return;
+        try { scene.frame(game, { frozen: endHeld() }); } catch (err) { console.error('Frame failed', err); }
+    },
+    opened(win) {
+        ui.popped = true;
+        // what the page hears of the player, heard there too: a touch, the mouse over it, a key
+        win.document.addEventListener('pointerdown', event => { sound.unlock(); noteInput(event); }, { capture: true, passive: true });
+        for (const type of ['pointermove', 'wheel']) win.document.addEventListener(type, stillHere, { capture: true, passive: true });
+        win.document.addEventListener('keydown', smallKey, { capture: true });
+        // (a click lets the focus go, as in the page: the next Space would draw the keyboard's frame round the monster)
+        win.document.addEventListener('click', event => { if (event.detail > 0) win.document.activeElement?.closest?.('button, [role="button"]')?.blur(); });
+        moveScene();
+    },
+    closed() {
+        ui.popped = false;
+        if (!holding()) game.setAttending(inSight());
+        moveScene();
+    }
+});
+function moveScene() {
+    scene.moved();
+    if (document.hidden) paintSmall(); else render();
+    if (resting && small.window) stillLoops(small.window.document);
+}
+/** The keys in the small window: Space strikes, as in the page (Settings' switch for both), and Enter presses what it stands on. */
+function smallKey(event) {
+    sound.unlock();
+    noteInput(event);
+    if (event.ctrlKey || event.metaKey || event.altKey || holding()) return;
+    const card = event.target?.closest?.('[role="button"]');
+    if (event.key === 'Enter' && card) { event.preventDefault(); if (!event.repeat) card.click(); return; }
+    if (event.key !== ' ' || event.target?.closest?.('button') || !(card || ui.shortcuts) || !game.state.combat.active) return;
+    event.preventDefault();
+    if (!event.repeat || ui.holdStrike) scene.element.querySelector('.foe')?.click();
+}
+
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
     if (passive) return;
-    if (!holding()) game.setAttending(!document.hidden);   // (time away being replayed: at its end, catchUp)
+    if (!holding()) game.setAttending(inSight());   // (time away being replayed: at its end, catchUp)
     if (document.hidden) { hiddenAt = Date.now(); save(Date.now()); cloudSaveOnLeave(); return; }
     stillHere();
     // what this tab replayed while hidden, and a gap the browser left while it paused the hidden tab (gapReport)
@@ -926,11 +989,15 @@ function render() {
     if (!isInteracting(focus, tab)) setHtml(tab, renderTab(game, ui, cloud)); // don't yank a field out of the player's hands
     if (findAgain && document.activeElement !== focus) findAgain()?.focus({ preventScroll: true });
     document.body.classList.toggle('reduced-motion', !!game.state.settings.reducedMotion);
+    if (ui.popped) {   // the fight is in its small window: a note in its place, on the fight's tab
+        small.away.hidden = ui.tab !== fightTab(game, ui);
+        if (!small.away.hidden) setHtml(small.away, renderSceneAway(game));
+    }
     scene.sync(game, ui, { frozen: endHeld() });
     stage.sync(game, ui);
     guide.sync(game, { battle: ui.tab === fightTab(game, ui), tab: ui.tab, modal: ui.modalOpen || null, now: game.now });
     rewards.resume();   // cards held back by a boss fight show once it is over
-    if (resting) stillLoops();   // (what was just drawn may have brought new ones)
+    if (resting) { stillLoops(); if (small.window) stillLoops(small.window.document); }   // (what was just drawn may have brought new ones)
     paintGold();
     barHold.sync({ drawn: barDrawn });   // (the gold is painted: the bar is as it will be seen)
     paintBrand();
@@ -1142,7 +1209,7 @@ function handleEvents(events) {
         ui.clanHoldUntil = ui.battleHoldUntil = game.now + TITAN_HOLD_MS;
         setTimeout(backToClan, TITAN_HOLD_MS);
     }
-    const onCombat = ui.tab === fightTab(game, ui); // the battle scene shows these itself
+    const onCombat = ui.popped || ui.tab === fightTab(game, ui); // the battle scene shows these itself
     // Places that open in the same moment share one card (and one sound), so nothing queues up.
     const unlocked = events.filter(ev => ev.type === 'unlock').map(ev => ev.id);
     if (unlocked.length) {
@@ -1156,7 +1223,7 @@ function handleEvents(events) {
         const again = wall && !wall.loud;             // a repeat at the wall: a soft cue, no banner, one counted toast
         if (!frozen) scene.event(ev, game, { quiet: again });
         const heard = ev.type === 'unlock' ? null : again ? ['again'] : soundFor(ev, onCombat);
-        if (heard && (onCombat || !['hit'].includes(ev.type))) sound.play(heard[0], heard[1]);
+        if (heard && (onCombat || !['hit'].includes(ev.type))) sound.play(heard[0], heard[1], { own: ev.type === 'hit' && !!ev.manual });   // (a strike in the small window is heard with its page hidden)
         switch (ev.type) {
             case 'reveal':
                 arrivals.add(ev.id);
@@ -2127,6 +2194,9 @@ window.FI = {
     stayAtCamp() { game.leaveCombat(); render(); },
     /** Fold the full-screen fight back into the page (it goes on), or let it fill the screen again. */
     battleFull(on) { setBattleFull(on); render(); },
+    /** The fight into its small window (ui/smallwindow.js): asked from the press itself, as the browser wants. */
+    async popOut() { if (!await small.open()) toast('The browser didn\'t open the small window.', 'error'); },
+    popBack() { small.close(); },
     /** Perks in a dialog over the fight: skill points are spent without leaving it (and talent points, on its War Tree). */
     openPerks(view = 'perks') {
         ui.perks.view = view;

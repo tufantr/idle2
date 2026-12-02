@@ -113,6 +113,7 @@ const ICON_SOUND_ON = svg('M2 6h3l4-3v10l-4-3H2zM11.3 5.6a3.4 3.4 0 0 1 0 4.8M13
 const ICON_SOUND_OFF = svg('M2 6h3l4-3v10l-4-3H2zM11.2 6.2l3.6 3.6M14.8 6.2l-3.6 3.6');
 const ICON_CLOUD_UP = svg(`${CLOUD}M8 11V7.6M6.6 9 8 7.6 9.4 9`);
 const ICON_CLOUD_OK = svg(`${CLOUD}M6.2 9.4l1.3 1.3 2.5-2.7`);
+const ICON_POP = svg('M14.5 7.5v-4h-13v9H7M9 9.5h5.5v4H9z');   // a small window over a larger one
 const ICON_MAP = svg('M1.5 3.6 5.5 2l5 1.6 4-1.6v10.4l-4 1.6-5-1.6-4 1.6zM5.5 2v10.4M10.5 3.6V14');
 const ICON_FLAG = svg('M3.5 14.5V2M3.5 2.6h8.4l-2 3 2 3H3.5');
 const ICON_MOON = svg('M12.6 10.4A5.6 5.6 0 0 1 5.6 3.4a5.6 5.6 0 1 0 7 7z');
@@ -127,9 +128,10 @@ const eventIcon = (e, scale = 0.5) => sprite(EVENT_ART[e.id], { scale, cls: scal
 
 /**
  * Is the fight filling the screen? On the fight's tab (Combat, Dungeons during a run, Clan against its boss: fightTab), while
- * fighting (or resting after a fall, before going on), unless the player folded it away.
+ * fighting (or resting after a fall, before going on), unless the player folded it away or it is in its small window.
  */
 export function battleMode(game, ui) {
+    if (ui.popped) return false;
     const c = game.state.combat;
     // a fight that just ended keeps the screen a moment (battleHoldUntil: the Titan's and the clan boss's, for their banners)
     return ui.tab === fightTab(game, ui) && (c.active || c.recovering || (ui.battleHoldUntil || 0) > game.now) && ui.battleFull !== false;
@@ -335,6 +337,7 @@ export function renderHeader(game, ui, cloud) {
     const full = battleMode(game, ui);
     const menu = full ? `<button class="mini-btn menu-btn" onclick="FI.battleFull(false)" title="Back to the menu (Esc). The fight goes on."><span aria-hidden="true">☰</span><span class="menu-word"> Menu</span>${[...(ui.fresh || [])].some(id => isUnlocked(state, id)) ? '<i class="menu-dot" aria-hidden="true"></i><span class="sr-only">, a new place is waiting</span>' : ''}</button>` : '';
     const screen = full ? `<button class="mini-btn icon-btn screen-btn" onclick="FI.battleFull(false)" aria-label="Leave full screen" title="Leave full screen (Esc). The fight goes on.">${ICON_SHRINK}</button>` : '';
+    const pop = full && canPop(state, ui) ? `<button class="mini-btn icon-btn screen-btn" onclick="FI.popOut()" aria-label="${POP_TITLE}" title="${POP_TITLE}">${ICON_POP}</button>` : '';
     // a newer version of the game is live (ui/update.js): one press saves and loads it, never by itself
     const update = ui.newVersion
         ? `<button class="update-pill${ui.reloading ? ' busy' : ''}" onclick="FI.reloadForUpdate()" ${ui.reloading ? 'disabled' : ''} aria-label="A new version of the game is out: save and load it" title="A new version of the game is out. Press to save your game and load it.">${ICON_RELOAD}<span class="update-word">${ui.reloading ? 'Saving…' : 'New version'}</span></button>`
@@ -346,7 +349,7 @@ export function renderHeader(game, ui, cloud) {
                 <div class="chips">${chips.join('')}</div>
                 <div class="pills">${status}${focusPill}${bonfirePill}${eventPill}${festivalPill}</div>
             </div>
-            <div class="header-right">${update}${daily}${screen}${mute}${user}</div>
+            <div class="header-right">${update}${daily}${pop}${screen}${mute}${user}</div>
         </div>`;
 }
 
@@ -593,12 +596,29 @@ function combatOrders(game, ui) {
         // fallen and resting: he goes back in by himself, unless told to stay
         !c.active && c.recovering ? `<button class="mini-btn retreat-btn" onclick="FI.stayAtCamp()" title="Rest without going back into the fight">${ICON_MOON} Stay at camp</button>` : '',
         // Folded away mid-fight: one button brings the full screen back.
-        c.active && !battleMode(game, ui) ? `<button class="mini-btn expand-btn" onclick="FI.battleFull(true)" title="Let the fight fill the screen">${ICON_EXPAND} Full screen</button>` : '',
+        c.active && !ui.popped && !battleMode(game, ui) ? `<button class="mini-btn expand-btn" onclick="FI.battleFull(true)" title="Let the fight fill the screen">${ICON_EXPAND} Full screen</button>` : '',
+        c.active && !battleMode(game, ui) && canPop(state, ui) ? `<button class="mini-btn expand-btn" onclick="FI.popOut()" title="${POP_TITLE}">${ICON_POP} Small window</button>` : '',
         c.mode !== 'titan' && c.mode !== 'clan' && seen(state, 'world_map') ? `<button class="mini-btn map-btn" onclick="FI.openMap()">${ICON_MAP} Map</button>` : '',
         c.mode === 'stages' && c.hunt ? `<button class="mini-btn hunt-stop" onclick="FI.stopHunt()" title="Stop the hunt, and go back to stage ${fmt(c.hunt.back)}">${sprite('tool/bow', { scale: 0.5 })} Stop the hunt</button>`
         : c.mode === 'stages' && seen(state, 'stage_nav') ? `<label class="toggle stay-toggle" title="Stay on this stage instead of moving on: for gathering its loot"><input type="checkbox" onchange="FI.toggleFarm(this.checked)" ${c.farmMode ? 'checked' : ''}> Stay on this stage</label>` : ''
     ].filter(Boolean);
     return orders.length ? `<div class="combat-side">${orders.join('')}</div>` : '';
+}
+
+// The fight's small window (ui/smallwindow.js): where the browser has one, once a run is behind the player (systems/disclosure.js).
+const POP_TITLE = 'The fight in a small window that stays on top';
+const canPop = (state, ui) => !!ui.canPop && !ui.popped && seen(state, 'small_window');
+
+/** What stands in the scene's place while the fight is in its small window: the place it goes on in, and the way back. */
+export function renderSceneAway(game) {
+    const c = game.state.combat;
+    const zone = zoneForStage(c.stage);
+    const place = c.mode === 'dungeon' ? placeArt(c.dungeon?.id) : c.mode === 'titan' ? 'titan' : c.mode === 'clan' ? 'stronghold' : zone.stratum || (zone.depth > 0 ? 'abyss' : zone.id);
+    return `<section class="glass-panel scene-away ${painted(place, 'center 60%')}">
+        <span class="scene-away-mark" aria-hidden="true">${ICON_POP}</span>
+        <p>The fight is in its small window.</p>
+        <button class="mini-btn" onclick="FI.popBack()">Bring it back</button>
+    </section>`;
 }
 
 export function renderCombat(game, ui) {
