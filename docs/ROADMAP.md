@@ -1736,7 +1736,7 @@ Keeping it running:
   - **Hold to strike** (R37, P-041): an accessibility choice, off by default, on each device
   - **Clan life** (R35, P-003, P-015, P-038): members' moments on the Clan tab, a newcomer's banner from the next week,
     and clanmates standing in the hall's painting; the rival of the week later (the owner)
-- [ ] **Landing 6a** (built 2 December 2026 on `build/p6`, not live yet; `docs/patch-2026-12.md`):
+- [x] **Landing 6a** (live 2 December 2026, 5f7ef61, tag landing-6a-5f7ef61; `docs/patch-2026-12.md`):
   - **Ascensions open something new** (R28, P-063, P-106): the first, Hold the Line, a ninth Trial where harder blows and a
     boss's ten-second stand ask for a hero who stays up; the second, a second War Tree build, switched free with a prestige
   - **Hunts on the bestiary** (R34, P-032): a kind, or a land's kinds in turn, hunted to its next star, away too
