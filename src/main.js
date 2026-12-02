@@ -20,6 +20,8 @@ import { TOOLS } from './data/workshop.js';
 import { BALANCE, describeAffix } from './core/formulas.js';
 import { createScene } from './ui/scene.js';
 import { createSmallWindow, canPopOut, inSight } from './ui/smallwindow.js';
+import { createMusic } from './ui/music.js';
+import { pieceFor, musicVolume } from './data/music.js';
 import { createRewards, levelCelebration, unlockCelebration, renderCrateModal } from './ui/rewards.js';
 import { createActionFx } from './ui/actionfx.js';
 import { createSound } from './ui/sound.js';
@@ -308,6 +310,9 @@ const barHold = createBarHold(document.getElementById('header'));
 hotbar.setAttribute('aria-label', 'Shortcuts');
 // Sound and haptics (src/ui/sound.js): a setting each, unlocked by the first click or key.
 const sound = createSound(() => game.state.settings.sound !== false, () => game.state.settings.volume ?? 1, () => vibrationOn(game.state.settings));
+// The music (src/ui/music.js): the piece of the place before the player, quiet out of sight and where the sound is off; a browser that
+// asks for little data gets none until its slider is moved.
+const music = createMusic({ volume: () => { const s = game.state.settings; return s.sound === false || (s.music === undefined && navigator.connection?.saveData) ? 0 : musicVolume(s); } });
 // The sprite atlas (its versioned URL and its size), for the CSS that cuts cells out of it.
 document.documentElement.style.setProperty('--atlas', `url(${ATLAS.url})`); // versioned, so a new layout never meets an old cached sheet
 document.documentElement.style.setProperty('--atlas-w', `${ATLAS.cell * ATLAS.cols}px`);
@@ -589,6 +594,7 @@ let tickErrorShown = false;
 let scenePaintedAt = 0;      // the fight in its small window, drawn while the page is out of sight: when, and at which revision
 let scenePaintedFor = -1;
 function beat() {
+    music.tick(Date.now(), pieceFor(game.state, { fight: ui.popped || ui.tab === fightTab(game, ui) }), !document.hidden && !passive);
     if (passive || catching) return;   // the game plays in another tab now; its time away is being replayed (catchUp)
     const now = Date.now();
     // (the small window beside another app, its page hidden, is there for hours: left alone it always draws less)
@@ -749,6 +755,7 @@ document.addEventListener('pointerdown', event => {
     pointer.down = true;
     pointer.downAt = Date.now();
     sound.unlock();
+    music.unlock();
     // Every button answers with a click; the monster has its own strike sound.
     const button = event.target?.closest?.('button, [role="button"]');
     if (button && !button.disabled && !button.closest('.foe')) sound.play('click');
@@ -884,6 +891,7 @@ document.addEventListener('pointerdown', noteInput, { capture: true, passive: tr
 document.addEventListener('keydown', event => {
     noteInput(event);
     sound.unlock();
+    music.unlock();
     pointer.keyAt = Date.now();
     if (event.key === 'Tab' && ui.modalOpen) { keepTabInDialog(event); return; }
     // Keyboard access for the clickable cards (role="button"). A key held down presses once: held, it
@@ -2589,6 +2597,11 @@ window.FI = {
     setVolume(value, done = false) {
         game.state.settings.volume = Math.max(0, Math.min(1, Number(value) || 0));
         if (done) { game.markDirty(); sound.play('coin'); }
+    },
+    /** The music's slider: heard at once, saved when let go. */
+    setMusic(value, done = false) {
+        game.state.settings.music = Math.max(0, Math.min(1, Number(value) || 0));
+        if (done) game.markDirty();
     },
     setHeroName(name) { game.setHeroName(name); render(); },
     toggleSound() {

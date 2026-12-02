@@ -58,6 +58,7 @@ import { HERO_NAME_MAX, withArticle } from '../core/text.js';
 import { BESTIARY, BESTIARY_SIZE, BESTIARY_MAX_STARS, KILL_STARS, starsFor, nextStarAt, bestiaryStars, landOf, landKnown, landsKnown } from '../data/bestiary.js';
 import { huntBlock, huntMs, landPrey } from '../systems/hunt.js';
 import { UNSUNG, UNSUNG_WORDS, doorName } from '../data/endboss.js';
+import { MUSIC_READY, musicVolume } from '../data/music.js';
 import { unsungFalls, unsungDoor, unsungOdds, doorInSight, doorOpen } from '../systems/endboss.js';
 import { FIGHT_NAMES, specialFight } from '../systems/resume.js';
 import { FEATURES, feature, artStyle, aboutButton, DUNGEON_ART, EVENT_ART, ASCENSION_OPENS, paintStyle, placeArt, fightTab } from './features.js';
@@ -113,6 +114,7 @@ const ICON_SHRINK = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><pa
 const svg = d => `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
 const CLOUD = 'M4.6 12.5h6.9a3 3 0 0 0 .4-6 4 4 0 0 0-7.6-.7 3.4 3.4 0 0 0 .3 6.7z';
 const ICON_SOUND_ON = svg('M2 6h3l4-3v10l-4-3H2zM11.3 5.6a3.4 3.4 0 0 1 0 4.8M13.4 3.6a6.2 6.2 0 0 1 0 8.8');
+const ICON_MUSIC = svg('M6 12.5V3.5l7-1.3v8.8M6 12.5a2 1.7 0 1 1-4 0 2 1.7 0 0 1 4 0zM13 11a2 1.7 0 1 1-4 0 2 1.7 0 0 1 4 0z');
 const ICON_SOUND_OFF = svg('M2 6h3l4-3v10l-4-3H2zM11.2 6.2l3.6 3.6M14.8 6.2l-3.6 3.6');
 const ICON_CLOUD_UP = svg(`${CLOUD}M8 11V7.6M6.6 9 8 7.6 9.4 9`);
 const ICON_CLOUD_OK = svg(`${CLOUD}M6.2 9.4l1.3 1.3 2.5-2.7`);
@@ -2831,7 +2833,8 @@ function optionGroups(game, ui) {
     return [
         optGroup('Sound', [
             optSwitch('Sound', "FI.setSetting('sound', this.checked)", soundOn),
-            soundOn ? `<label class="volume-row">${ICON_SOUND_ON}<input type="range" min="0" max="1" step="0.05" value="${Number(s.volume ?? 1).toFixed(2)}" aria-label="Volume" oninput="FI.setVolume(this.value)" onchange="FI.setVolume(this.value, true)"></label>` : '',
+            soundOn ? `<label class="volume-row">${ICON_SOUND_ON}<input type="range" min="0" max="1" step="0.05" value="${Number(s.volume ?? 1).toFixed(2)}" aria-label="Volume" title="The game's sounds" oninput="FI.setVolume(this.value)" onchange="FI.setVolume(this.value, true)"></label>` : '',
+            soundOn && MUSIC_READY ? `<label class="volume-row">${ICON_MUSIC}<input type="range" min="0" max="1" step="0.05" value="${musicVolume(s).toFixed(2)}" aria-label="Music volume" title="Music" oninput="FI.setMusic(this.value)" onchange="FI.setMusic(this.value, true)"></label>` : '',
             ui?.canVibrate ? optSwitch('Vibration', "FI.setOption('vibration', this.checked)", vibrationOn(s)) : '',
             seen(state, 'fx_coins') && (soundOn || (ui?.canVibrate && vibrationOn(s)))
                 ? optChoice('Blows heard', [['all', 'Every hit'], ['big', 'Crits and kills']], s.blows === 'big' ? 'big' : 'all', "FI.setOption('blows', ") : '',

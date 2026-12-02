@@ -1,0 +1,47 @@
+// The game's music (R36, the research loop's P-012; Landing 6b): ten instrumental pieces, each for a kind of place, made for the
+// game with Taksym, the owner's own music service (AI music: the credits and itch.io's disclosure say so). A piece is one file of
+// about two and a half minutes in assets/music; the player (ui/music.js) loops it by crossing its end over its own beginning, and
+// crosses slowly from one place's to the next's. Which piece a moment has is decided here, purely.
+
+import { zoneForStage } from './zones.js';
+
+/** Are the pieces in assets/music? Until they are the game has no music, and Settings no slider for it. */
+export const MUSIC_READY = false;
+/** Its volume until the player moves the slider: under the game's own sounds. */
+export const MUSIC_VOLUME = 0.3;
+
+export const PIECES = Object.freeze({
+    hearth: 'the menus, the camp and the work at a skill',
+    meadow: 'the Sunlit Meadow and the Whispering Forest',
+    wilds: 'the caves, the marsh and the drowned ruins',
+    heights: 'the highlands, the ice and the sky, and the strata like them',
+    fire: 'the volcano, and the strata that burn',
+    abyss: 'the Abyss, and the strata where it is quiet',
+    deep: 'the strata that were built: halls, a throne, a maze, Pandemonium',
+    dungeon: 'the dungeons',
+    titan: 'the Titan and the clan\'s boss',
+    cradle: 'the Unsung'
+});
+
+const LANDS = {
+    meadow: 'meadow', forest: 'meadow', caves: 'wilds', marsh: 'wilds', ruins: 'wilds', highland: 'heights', frost: 'heights', skyreach: 'heights', volcano: 'fire', abyss: 'abyss'
+};
+// (the rest of the strata, the Weeping Dark and the Bone Reaches, the Starless Sea and the Rotting Deep, have the Abyss's)
+const STRATA_PIECES = {
+    ember: 'fire', choir: 'fire', frozen: 'heights', storm: 'heights', glass: 'heights',
+    writhing: 'deep', shadow: 'deep', iron: 'deep', hollow: 'deep', rift: 'deep', pandemonium: 'deep'
+};
+
+/** The piece of a moment: the fight's, by what he fights and where, or the hearth's away from it. `fight`: the fight is what the player has before them. */
+export function pieceFor(state, { fight = true } = {}) {
+    if (!fight) return 'hearth';
+    const c = state.combat;
+    if (c.mode === 'unsung') return 'cradle';
+    if (c.mode === 'titan' || c.mode === 'clan') return 'titan';
+    if (c.mode === 'dungeon') return 'dungeon';
+    const zone = zoneForStage(c.stage);
+    return (zone.depth > 0 ? STRATA_PIECES[zone.stratum] : LANDS[zone.id]) || 'abyss';
+}
+
+/** The music's volume in a save's settings: the slider's, or the game's own until it is moved. (The sound's switch mutes it with the rest.) */
+export const musicVolume = settings => (typeof settings?.music === 'number' && settings.music >= 0 && settings.music <= 1 ? settings.music : MUSIC_VOLUME);

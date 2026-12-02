@@ -23,6 +23,7 @@ export function cleanOptions(settings) {
     if (settings.numberFormat !== undefined && !NOTATIONS.some(([id]) => id === settings.numberFormat)) settings.numberFormat = 'short';
     if (typeof settings.vibration !== 'boolean') delete settings.vibration;
     if (settings.blows !== 'big') delete settings.blows;
+    if (!(typeof settings.music === 'number' && settings.music >= 0 && settings.music <= 1)) delete settings.music;   // the music's volume, once its slider was moved (data/music.js)
     const fx = settings.effects;
     const off = fx && typeof fx === 'object' ? EFFECTS.filter(e => fx[e.id] === false) : [];
     if (off.length) settings.effects = Object.fromEntries(off.map(e => [e.id, false]));
