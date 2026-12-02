@@ -1736,6 +1736,14 @@ Keeping it running:
   - **Hold to strike** (R37, P-041): an accessibility choice, off by default, on each device
   - **Clan life** (R35, P-003, P-015, P-038): members' moments on the Clan tab, a newcomer's banner from the next week,
     and clanmates standing in the hall's painting; the rival of the week later (the owner)
+- [ ] **Landing 6a** (built 2 December 2026 on `build/p6`, not live yet; `docs/patch-2026-12.md`):
+  - **Ascensions open something new** (R28, P-063, P-106): the first, Hold the Line, a ninth Trial where harder blows and a
+    boss's ten-second stand ask for a hero who stays up; the second, a second War Tree build, switched free with a prestige
+  - **Hunts on the bestiary** (R34, P-032): a kind, or a land's kinds in turn, hunted to its next star, away too
+  - **A land known** (R34, P-044) stands behind his portrait; **companions** of the eight dungeon bosses (P-030), **gilded
+    pets** and **trimmed capes** (P-040), all for looks; medals for the same deed show their next rung only (P-118)
+  - **The fight in a small window** that stays on top (R37, P-105), in Chrome on a computer
+- [ ] **Landing 6b**: the end boss at stage 2,000 (R30) and the music (R36)
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
 A rule to settle (the owner's call):
@@ -1750,9 +1758,10 @@ The long game (the research's last items):
 - [x] **Something to reach past stage 500** (M): past it only the records and the calendar were left. Now a
       Lord every 100 stages, the strata coming round past Pandemonium, and a medal every 500 (the endless climb,
       third part, below)
-- [ ] **An end boss** (M)
-- [ ] **Early Ascensions that each open something new** (M)
-- [ ] **A cape for 100% completion** (S)
+- [ ] **An end boss** (M): Landing 6b
+- [ ] **Early Ascensions that each open something new** (M): the first two are built (Landing 6a); the third and fourth wait for
+      the owner's pick among options with numbers
+- [x] **A cape for 100% completion**: dropped (the owner, 2 December 2026: there is no 100%, the game is added to all the time)
 
 Parked ideas (the owner: logged, not now):
 

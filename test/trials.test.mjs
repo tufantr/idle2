@@ -12,7 +12,7 @@ import { migrateState, MAX_STAGE } from '../src/core/state.js';
 import { BASE, collectModifiers, deriveStats, recordsOf, potionEffects } from '../src/core/modifiers.js';
 import { BALANCE } from '../src/core/formulas.js';
 import { TRIALS, TRIALS_FROM, TRIAL_TIERS, TRIAL_STEP, TRIAL_LADDER, TRIAL_MAX_TIER, PACT_MAX, PACTS_FROM, WEEK_MS, trialById, trialBite, trialTarget, trialTiersCleared, trialOpen, trialEnemyAtk, weeklyTrialAt } from '../src/data/trials.js';
-import { trialsOpen, trialBoard, nextTrialTarget, weeklyGoal, syncWeekly, pactsOpen, pactSize, activeTrials } from '../src/systems/trials.js';
+import { trialsOpen, trialBoard, nextTrialTarget, weeklyGoal, syncWeekly, pactsOpen, pactSize, activeTrials, checkTrial } from '../src/systems/trials.js';
 import { spawnEnemy, onEnemyDeath, tryEat, tickCombat, enemyAttack } from '../src/systems/combat.js';
 import { spendFightPotion } from '../src/systems/potions.js';
 import { seen } from '../src/systems/disclosure.js';
@@ -723,4 +723,29 @@ test('nothing fells it early: Execute, a Riposte, Cleave\'s carry; in a Pact wit
     const then = fight(pact, 500, 250);
     assert.ok(then.some(e => e.type === 'yield') && !then.some(e => e.type === 'bossTimeout'));
     assert.equal(pact.state.combat.stage, 301);
+});
+
+test('the ninth Trial\'s tiers come back when a page running the older game dropped them', () => {
+    const game = new Game(null, T0);
+    const s = game.state;
+    Object.assign(s.combat, { bestStage: 600, maxStage: 300 });
+    s.ascension.count = 1;
+    s.trials.active = ['hold_the_line'];
+    s.trials.cleared.brutes = 5;
+    checkTrial(game, 300);
+    const won = s.trials.cleared.hold_the_line;
+    assert.ok(won >= 1);
+    const saved = JSON.parse(JSON.stringify(s));
+    // the older game knows eight Trials: it drops the ninth's tiers and best, and clears a rung of its own
+    delete saved.trials.cleared.hold_the_line; delete saved.trials.best.hold_the_line;
+    saved.trials.active = null;
+    saved.trials.cleared.brutes = 6;
+    const back = migrateState(saved, T0);
+    assert.equal(back.trials.cleared.hold_the_line, won, 'its tiers, and so their records');
+    assert.ok(back.trials.best.hold_the_line >= 275);
+    assert.equal(back.trials.cleared.brutes, 6, 'and what the older page cleared stays');
+    saved.meta.tiers = { hold_the_line: 'many', brutes: -3, nothing: 9 };
+    const odd = migrateState(saved, T0);
+    assert.equal(odd.trials.cleared.hold_the_line, undefined, 'only whole tiers of Trials there are');
+    assert.equal(odd.trials.cleared.brutes, 6);
 });

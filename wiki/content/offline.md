@@ -1,6 +1,6 @@
 ---
 path: /offline
-keywords: offline, offline progress, away, idle, afk, welcome back, cap, endurance, zipline, background, background tab, phone, save, saving, autosave, backup, backups, restore, cloud, cloud save, server, server save, account, sign in, log in, register, guest, play as guest, without an account, local storage, hard reset, wipe, saves
+keywords: small window, picture in picture, always on top, offline, offline progress, away, idle, afk, welcome back, cap, endurance, zipline, background, background tab, phone, save, saving, autosave, backup, backups, restore, cloud, cloud save, server, server save, account, sign in, log in, register, guest, play as guest, without an account, local storage, hard reset, wipe, saves
 aliases: Offline progress, Saves, Cloud save, Backups, Welcome back
 ---
 Fantasy Idle keeps playing while you are away. When you come back, the game works through the time you were gone with the same rules as play, behind a bar that shows it climbing, and a welcome-back report tells you what happened. This page also explains how your game is saved.
@@ -35,6 +35,16 @@ Below it is a row of what is ready, each a tap away: a prestige and what it pays
 After a day or more away, the report ends with what the world did meanwhile, a line each and only for what you have met: how far your [[/clans|clan]] has got with this week's boss and the banner that raises, the [[Weekend events|weekend event]] that is running or ran while you were gone (with the Festival Tokens you won), and this week's [[Trials|Trial]] with its laurel (and last week's, while its laurel still waits).
 
 A long absence takes a moment to play through, so a bar comes first, with the time gone by, the stage and the gold climbing as it fills. If you close or reload the page while it runs, nothing is lost: the time away is simply worked through again the next time. With an account the game first looks at the save on the server, so only the game you will play is worked through.
+
+## The fight in a small window
+
+On a computer, Chrome and the browsers built on it can show the fight in a small window of its own that stays on top of everything. After your first prestige its button is in the top bar while the fight fills the screen, and beside the fight when it is folded into the page.
+- The fight goes on in it while you use the game's other tabs, another tab or another app. Striking works there as in the page: click the monster, or press Space.
+- With the game's own tab out of sight it plays quietly: only your own strikes are heard. Left alone for {{REST_AFTER_MS / 1000}} seconds it draws less, to spare your computer.
+- Make it any size you like; a very small one shows only the two fighters and their health.
+- Close it, or press **Bring it back** on the fight's tab, and the fight is in the page again.
+
+Firefox, Safari and phones have no such window yet, so there is no button there.
 
 ## Background tabs and phones
 

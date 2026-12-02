@@ -772,6 +772,7 @@ expected wait is about `25,000,000 / level` seconds of training (~70 h at level 
 action's speed; combat rolls once per kill as a 4-second action and farming once per harvest as an
 action as long as the crop's growing time. Each pet gives +3% speed to its skill (Fang, the combat
 pet: +3% ATK and DEF; Sprout, the farming pet: +3% growth speed). The Achievements tab lists pets and uniques as a collection.
+The dungeons' companions and the pets' gilded forms, looks without power, are in §3.41; so are the hunts on the bestiary.
 A pet found also keeps the hero company: Fang (or, until he comes, the first pet found) stands at his
 feet in the fight, and each skill's pet beside him on that skill's stage, bobbing gently.
 
@@ -810,8 +811,9 @@ are shown, the next as silhouettes; a kind not met yet is a black shape and "???
   99, mastery to 99 on every action, the bestiary's stars, the codex, the medals, the pets, the uniques,
   the first 20 Titans, the Trials' tiers, the agility course's slots and the festival cloaks. The whole
   counts every part from the start, so it only rises (a unique the player unlocks and sells away is the
-  one thing that lowers it); Records names only the parts the player has met. A cape for 100% is still
-  to come. **100% is everything in the game on 12 November 2026, and new content never lowers it** (the
+  one thing that lowers it); Records names only the parts the player has met. Nothing is given for 100%, and
+  nothing in the game says it is done (the owner, 2 December 2026: there is no 100%, the game is added to all the time): the cape
+  for it, planned once, is dropped. **100% is everything in the game on 12 November 2026, and new content never lowers it** (the
   owner): each part's whole is fixed at that day's count (`COMPLETION_WHOLE`: 1,089 levels, 9,408 mastery
   levels, 549 stars, 70 pages, 51 medals, 12 pets, 8 uniques, 20 Titans, 40 Trial tiers, 6 slots, 6 cloaks),
   and new medals, pets, uniques, monsters, actions, Trials or festivals fill a part, capped at its whole, without
@@ -1688,6 +1690,20 @@ needs another screen: fight, spend, prestige and fight on.
   Clan tab). The tab is the fight while it lasts; when it ends its banner holds the screen 1.5 seconds, frozen on
   that moment (`ui.clanHoldUntil`, `endHeld`; Give up goes straight back), and then the tab shows the clan again, ready for the next
   attack, while the hero goes back to what he was doing, a stage fight under Combat included.
+- **A small window of its own** (R37, the research loop's P-105; December 2026; `src/ui/smallwindow.js`). Where the browser has Document
+  Picture-in-Picture (Chrome and its kin on a computer; not inside another page's frame), a button beside the full screen's takes the
+  scene out of the page into a little window that stays on top of everything. It is the scene's own element, moved, so its listeners
+  and what it remembers come along; the page's stylesheets are copied from the browser's own cache (the very files this page runs,
+  offline too), their addresses made whole, and the page's switches (the atlas and the text's size on its root, reduced motion, at
+  rest, hold to strike on its body) are mirrored as they change. Meanwhile the page keeps its menus (`battleMode` is off while
+  `ui.popped`), and a note stands in the scene's place on the fight's tab with the way back; closing the window, by whatever way,
+  brings it back too. The page may be out of sight, and a hidden page's timers slow to one a second, then one a minute: the small
+  window's own clock runs the game then (`beat`), its frames draw the fight, and the time counts as attended (`inSight`). With the page
+  hidden only the player's own strikes are heard, and half a minute untouched puts it at rest, battery saver or not, since it is
+  there for hours. The fighters are as big as its stand has room for (×1 to ×5, a boss one more), and what it shows goes by its own height
+  (container queries): the numbers go first, then the names, then the place, down to the two and their health at 240×60. Coins and
+  loot fly to the hero there, the purse being in another window. It opens with the first prestige (`small_window`): a run in, the fight
+  can be left to go on. `test/smallwindow.test.mjs`; `tools/smallwindow.mjs` plays it in a real browser.
 - **Clears and fragments are told apart** on the dungeon cards, the run's panel and the map: the clears
   beside the chest they open, the unique's fragments as "33/50 fragments" (or "221 fragments" once there
   are enough for one: Assemble spends 50, so they fall behind the clears; the owner read "221/50" beside
@@ -1917,6 +1933,10 @@ stand (killing sooner cuts the blows, so the Blade did as well as the Bulwark); 
 (the capstone then climbed 50–100 stages past his attack's wall); one dish a fight (the gentler for a third clause); a doubling
 every 100 stages (blows past anyone's health: only the capstone or killing first worked). It is never the week's Trial, as a player
 who hasn't ascended couldn't play it, and its tiers and rungs are records as any other's.
+
+What it does to the pace (`tools/batch.mjs --seeds=7 --hours=400 --auto`, the same seeds with it and without): nothing before the first
+Ascension (stage 400 at hour 50 either way), then about a thirtieth more. By hour 400 the hero is at best stage 2,130 (2,120–2,150)
+against 2,070 (2,050–2,070), with 207 records against 194.
 
 **Sharper rules** (27 October 2026, with the ladders below): deep, three rules had stopped biting. At stage
 1,250 a hero's defence keeps every blow at the armour's 10% floor, so a tenth of his health (Glass Hero) or
@@ -2584,6 +2604,38 @@ dungeon card's "You are ready"), its unique not yet his at this tier first; its 
 Map on its gate (`FI.openMap(id)`), where Enter takes him in; the run comes back to its stage after. It doesn't glow: a glow is
 for what waits. No What's new line: the dock shows it when it matters. `test/wall.test.mjs`; `tools/shots.mjs dungeonwall`.
 
+### 3.41 Collections without power
+
+R34 (the research loop's P-030, P-032, P-040, P-044 and P-118; Landing 6). What was left to collect deep in the climb was either out of
+reach or done: a run starts at a tenth of the best stage, so from best stage 1,000 no run met the ten lands again and their kinds stayed
+at five or eight defeats (014), and 90–97% of heroes at 99 held their skill's pet. All of this is for looks: no number of his, no
+record, no part of the completion figure (§3.14) counts any of it, and there is no reward for having it all (the owner, 2 December: there is
+no 100%).
+
+- **Hunts** (`src/systems/hunt.js`). A kind's portrait in the bestiary opens its card (its picture, its land, its defeats, what the next star
+  asks), and Hunt sends the hero to the stage it stands on until that star, then back to where he was climbing. A land's own Hunt takes
+  its kinds one after another, each to its third star. He stays on the stage meanwhile (as "Stay on this stage"), so the run's climb and
+  Auto prestige wait, and a monster pays what it pays there: a hunt brings stars, not power. It goes on while the player is away. A
+  fall, a boss that holds out, a prestige or a stage picked by hand ends it; Stop the hunt is among the fight's orders. The card says
+  about how long it takes at his damage, and why it can't start: met in its dungeon, every star earned, this run not there yet, too
+  strong for him now, or another fight under way. It opens past stage 100 (`hunts`), with the ten lands behind him. `combat.hunt` holds { name, to,
+  back, stay, land }; `soundHunt` checks it as a save loads.
+- **A land known** (`landKnown` in `src/data/bestiary.js`): every kind of a place at three stars, and his portrait can stand in it: Settings'
+  row of lands sets `hero.land`, whose painting is behind him in the sidebar's seal and on his panel in the Inventory. The row shows those known and
+  the nearest one to come.
+- **Companions** (`BOSS_PETS` in `src/data/pets.js`). A dungeon's clear may bring a small one of its boss: Kinglet, Shard, Overling, Junior, Nix,
+  Nibbles, Puddle, Doorstop. The chance is the run's own length over 100 hours (`BOSS_PET_HOURS`; a run counts for half an hour at most), so a faster
+  hero finds no more an hour, and what makes pets likelier makes these so. It walks at his side like any pet, once picked in the Collection; the clan's life tells of it.
+- **Gilded pets.** Once every pet of a skill is found, its work can turn up their gilded forms, ten times as rare (`GILDED_PET_ODDS`): about
+  700 hours at 99. Worn at once, over the sprite's own shading.
+- **Trimmed capes.** XP goes on past 99 to twice its 13.0M and stops there; a skill trained to that end has its cape edged in gold
+  (`TRIM_XP`, the layer `hero/capes/trim`), and a clanmate sees it too.
+- **Medals' next rung.** Medals for more of the same deed (monsters defeated 10, 500 and 5,000; stages from 11 to 10,000) show those won and
+  the next one only (`medalShown`), and the Hall's banner counts the medals won, not out of how many.
+
+The companions and the gilded forms are kept in `meta.finds` too: a page still running the older game drops the keys it doesn't know,
+and a hundred hours' find would go with them. `test/hunt.test.mjs`, `test/collections.test.mjs`; `tools/shots.mjs beasts,beastcard,hunting,landpicks,pets,companions,capes,medals,petfight`.
+
 ## 4. The modifier pipeline
 
 `collectModifiers(state)` in `src/core/modifiers.js` gathers every bonus — gear and affixes, combat
@@ -3107,6 +3159,8 @@ src/systems/          skilling · combat · dungeon (runs, chests, uniques found
                       · powerledger (each source's share of the hero's strength, for the panel and tools/ledger.mjs, §3.37)
                       · rates (XP an hour, the time to the next level, how long the materials last, §3.37)
                       · reentry (the welcome-back's strip of the world, how a gap in play is told, §3.16)
+                      · hunt (the bestiary's hunts: a kind, or a land's kinds in turn, §3.41) · wall (a run at its wall, §3.39)
+                      · talents (the War Tree and its two builds) · charms · chronicle (the Records' story)
 src/ui/               render.js (HTML per tab, the sidebar, the armory, the battle dock, the phone hotbar) · scene.js (the
                       battle scene above the Combat tab) · stage.js (the hero at work above each skill tab) ·
                       features.js (each place's painting, one line and rules: unlock cards, banners, About cards) ·
@@ -3114,7 +3168,8 @@ src/ui/               render.js (HTML per tab, the sidebar, the armory, the batt
                       sprites.js (atlas cells for monsters, items, perks, tools, glyphs and the hero's layers, in the look picked) · sound.js (synthesized
                       sounds and haptics) · rewards.js (celebrations, the daily crate) · actionfx.js (what each
                       finished action makes, popping off its target) · update.js (when an open page looks for a
-                      newer version) · saver.js (the battery saver: a page left alone draws less) · announce.js (the
+                      newer version) · saver.js (the battery saver: a page left alone draws less) · smallwindow.js (the
+                      fight in a small window on top of everything, §3.23) · announce.js (the
                       polite lines for screen readers, the fight in words) · reentry.js (the bar time away is replayed
                       behind, the report's strip) · format.js
 assets/               sprites.png (the atlas, CC0 tiles from Dungeon Crawl Stone Soup) · backdrops/ (painted
@@ -3145,7 +3200,8 @@ tools/                simulate.mjs (whole-game balance sim, play styles) · paci
                       bootbench.mjs (a hero's boot after a day away in Chromium, plain and at Chrome's 4× CPU throttle) ·
                       bootcheck.mjs (the ways back through the game in Chromium: the bar, a server fast, late or winning, a
                       reload mid-replay, a hidden tab, the strip; with --against, the games they end in compared with an
-                      older folder's) · bootlib.mjs (what those two share)
+                      older folder's) · bootlib.mjs (what those two share) ·
+                      smallwindow.mjs (the fight's small window opened and played in a real browser)
 docs/                 DESIGN.md (this) · ROADMAP.md · art/gemini.md (prompts for the paintings) · reports/ ·
                       research_notes/
 ```

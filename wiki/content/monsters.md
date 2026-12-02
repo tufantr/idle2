@@ -1,6 +1,6 @@
 ---
 path: /monsters
-keywords: monsters, monster, bestiary, enemies, enemy, stars, gilded, gilded monster, boss, bosses, elite, monster stats, health, attack
+keywords: monsters, monster, bestiary, hunt, hunts, hunting a monster, land known, portrait, enemies, enemy, stars, gilded, gilded monster, boss, bosses, elite, monster stats, health, attack
 ---
 Every kind of monster your hero can fight has a page of its own. Below they are listed by where you first meet them: the {{ZONES.length}} lands, the strata of [[The Abyss]], and the [[Dungeons|dungeons]]. Each land has {{ZONES[0].monsters.length}} kinds that take turns stage by stage, with its boss on every {{STAGES_PER_ZONE}}th stage; past stage {{AUTHORED_STAGES}}, the Abyss goes down in strata of {{STRATUM_STAGES}} stages, each with monsters and a boss of its own.
 
@@ -13,6 +13,19 @@ The Bestiary in the [[Medals|Hall]] counts every kind of monster you defeat: its
 - Once the Hall is open, each new star brings a short note with the monster's picture.
 
 Two [[Medals|medals]] ride on the stars: {{ACHIEVEMENTS.find(a => a.id === 'naturalist').name}} ({{ACHIEVEMENTS.find(a => a.id === 'naturalist').req.value}} stars: {{ACHIEVEMENTS.find(a => a.id === 'naturalist').reward.replace(/^./, c => c.toLowerCase())}}) and {{ACHIEVEMENTS.find(a => a.id === 'monster_lore').name}} ({{ACHIEVEMENTS.find(a => a.id === 'monster_lore').req.value}} stars: {{ACHIEVEMENTS.find(a => a.id === 'monster_lore').reward.replace(/^./, c => c.toLowerCase())}}), which also earns your hero the {{LOOKS.find(l => l.medal === 'monster_lore').name}} look.
+
+## Hunts
+
+Past stage {{AUTHORED_STAGES}} the {{ZONES.length}} lands are behind you, and in time your runs begin below them. A **hunt** takes you back. Tap a monster in the Bestiary for its card, and press Hunt: your hero goes to the stage it stands on, stays there until its next star, and goes back to where he was climbing. A land's own Hunt, on its heading, takes its kinds one after another, each to its last star.
+- The card says about how long the hunt will take, at your hero's damage now.
+- Your climb waits meanwhile, and so does Auto-prestige. The monsters pay what they always pay on their stage: a hunt is for the stars.
+- It goes on while you are away.
+- A fall, a boss that holds out, a prestige, or going to another stage yourself ends it. **Stop the hunt**, beside the fight, brings him back at once.
+- You can hunt what this run has come as far as, and a boss only once this run has beaten it. Monsters met only in a [[Dungeons|dungeon]] can't be hunted.
+
+## Knowing a land
+
+With every kind of a place at {{KILL_STARS.length}} stars, you know that land, and your hero's portrait can stand in it: behind him in the corner of the menu, and on his panel in the Inventory. Pick it in Settings, which also shows the land you are closest to knowing. It is only a look, as [[Hero looks|the others]] are. The dungeons count as lands too.
 
 ## Gilded monsters
 

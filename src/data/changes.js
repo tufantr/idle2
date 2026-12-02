@@ -6,6 +6,16 @@
 
 export const CHANGES = [
     {
+        id: '2026-12-23',
+        lines: [
+            { place: 'trials', need: 'seen:ascended', text: 'Hold the Line, a ninth Trial, opens with your first Ascension: it is for a hero who can take a blow.' },
+            { place: 'talents', need: 'seen:builds', text: 'Two War Tree builds from your second Ascension: pick the next run\'s as you prestige, free.' },
+            { place: 'achievements', need: 'seen:hunts', text: 'Hunts: tap a monster in the Bestiary, and your hero goes back for its next star, or for a whole land\'s.' },
+            { place: 'achievements', need: 'tab:achievements', text: 'To collect, for looks alone: each dungeon boss\'s small companion, gilded pets, and gold trim on a cape whose skill is done.' },
+            { place: 'combat', need: 'seen:small_window', text: 'In Chrome on a computer, the fight can go into a small window that stays on top: its button is in the top bar.' }
+        ]
+    },
+    {
         id: '2026-12-16',
         lines: [
             { place: 'achievements', need: 'seen:lords', text: 'The Lords speak: each says one line when it first falls, and your Chronicle in Records keeps them, those you felled before too.' },

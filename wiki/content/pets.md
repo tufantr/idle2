@@ -1,6 +1,6 @@
 ---
 path: /pets
-keywords: pets, pet, companion, pet chance, Lucky Paws, pat, collection, Pebble, Twig, Scout, Crumb, Bubbles, Ember, Glimmer, Fang, Finn, Cinder, Sprout, Hopper
+keywords: pets, pet, companion, companions, dungeon companion, boss pet, gilded pet, golden pet, Kinglet, Shard, Overling, Junior, Nix, Nibbles, Puddle, Doorstop, pet chance, Lucky Paws, pat, collection, Pebble, Twig, Scout, Crumb, Bubbles, Ember, Glimmer, Fang, Finn, Cinder, Sprout, Hopper
 ---
 Pets are rare finds while you train: one for each skill, combat included, {{PETS.length}} in all. A pet finds you at random as you work, brings a small bonus to its skill, and stays with you forever: no [[Prestige|prestige]] or [[Ascension]] takes it away.
 
@@ -21,8 +21,18 @@ During the {{EVENTS.find(e => e.id === 'lucky_paws').name}} [[Weekend events|wee
 
 A pet's bonus counts for good from the moment it finds you (the table below has each one). Most add +{{pct(PETS.find(p => p.skill === 'mining').mods.skillSpeed.mining, 0)}} speed to their own skill; {{PETS.find(p => p.skill === 'combat').name}}, the combat pet, adds attack and defence, and {{PETS.find(p => p.skill === 'farming').name}}, the farming pet, makes crops grow faster. Your first pet also earns the [[Medals|medal]] {{ACHIEVEMENTS.find(a => a.id === 'pet_friend').name}} ({{ACHIEVEMENTS.find(a => a.id === 'pet_friend').reward.replace(/^./, c => c.toLowerCase())}}).
 
+## Dungeon companions
+
+Clearing a [[Dungeons|dungeon]] may bring a small one of its boss along: there are {{BOSS_PETS.length}}, one for each dungeon, from {{BOSS_PETS[0].name}} to {{BOSS_PETS.at(-1).name}}. They are for looks only and give no bonus.
+
+The chance goes by how long the run took: about {{BOSS_PET_HOURS}} hours of a dungeon bring its companion on average, whether your runs are long or short. A run that ends without a clear brings none. The {{EVENTS.find(e => e.id === 'lucky_paws').name}} event makes these likelier as well.
+
+## Gilded pets
+
+Once you have found every pet of a skill, the same work can turn up their **gilded** forms, {{GILDED_PET_ODDS}} times as rare as the pets themselves: about {{fmt(Math.round(PET_BASE / MAX_LEVEL / 3600) * GILDED_PET_ODDS)}} hours of training at level {{MAX_LEVEL}}. A gilded pet is gold from then on, wherever it stands. Its bonus stays the same.
+
 ## Your companion
 
 A pet keeps your hero company too. In the fight, one pet stands at your hero's feet: the one you pick in the Hall's Collection (tap a found pet there to take it along), or else {{PETS.find(p => p.skill === 'combat').name}}, or else another pet you have found. On a skill's tab, that skill's own pet stands beside your hero while you work, once you have found it (until then, your companion does). You can pat your pet by tapping it.
 
-The Collection shows every pet: the ones you have found by name, and the rest as silhouettes, with how long one might take at your level.
+The Collection shows every pet: the ones you have found by name, and the rest as silhouettes, with how long one might take at your level. The companions of the dungeons you have cleared have a place of their own there.

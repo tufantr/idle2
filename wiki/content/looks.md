@@ -1,6 +1,6 @@
 ---
 path: /looks
-keywords: looks, look, appearance, hero look, skin, hair, character, customise, customize, name, hero name
+keywords: looks, look, portrait, background, land, appearance, hero look, skin, hair, character, customise, customize, name, hero name
 ---
 Your hero can look the way you like. A look is a body and a hairstyle; your gear goes on top of whichever you choose, and a helmet hides the hair. Looks are only for show: they change nothing else in the game.
 
@@ -14,6 +14,10 @@ Your hero can look the way you like. A look is a body and a hairstyle; your gear
 ## Looks earned with medals
 
 {{LOOKS.filter(l => l.medal).length}} more looks are earned, each with a [[Medals|medal]], as shown below. When you win the medal, its card shows your hero in the new look, and the look joins the others in Settings. Settings also shows the next look you could earn as a silhouette, naming the medal that brings it, except when that medal is a secret one: then the look stays a surprise.
+
+## Where he stands
+
+Your hero's portrait, in the corner of the menu and on his panel in the Inventory, can stand in any land you know: one whose monsters all have three stars in your [[Monsters|bestiary]]. Pick it in Settings.
 
 ## Name and cloak
 

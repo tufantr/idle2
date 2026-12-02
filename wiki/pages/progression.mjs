@@ -12,7 +12,8 @@ import { xpForCombatLevel } from '../../src/core/xp.js';
 import { ASCEND_FROM, STAR_BASE, STARS_PER_DECADE, STAR_TOKEN_GAIN, ASCEND_REST_MS, starsFor, starGain } from '../../src/data/ascension.js';
 import { MASTERY_PER_LEVEL, MASTERY_CHECKPOINTS, MASTERY_XP_DIVISOR, MASTERY_MAX_LEVEL, MASTERY_SKILLS, masteryActions } from '../../src/data/mastery.js';
 import { ACHIEVEMENTS, ACHIEVEMENT_GLOBAL_BONUS } from '../../src/data/achievements.js';
-import { PETS, PET_BASE, COMBAT_PET_SECONDS } from '../../src/data/pets.js';
+import { PETS, PET_BASE, COMBAT_PET_SECONDS, BOSS_PETS, BOSS_PET_HOURS } from '../../src/data/pets.js';
+import { DUNGEONS } from '../../src/data/dungeons.js';
 import { CAPES, FESTIVAL_CLOAKS } from '../../src/data/capes.js';
 import { FESTIVALS } from '../../src/data/festivals.js';
 import { EVENTS, FESTIVAL_CLOAK_COST } from '../../src/data/events.js';
@@ -142,7 +143,8 @@ function petsPage(help) {
     });
     return {
         infobox: infobox({ title: 'Pets', image: icon('pet/fang', 3), rows: [['Pets', PETS.length], ['Kept', 'for good'], ['Chance', 'seconds × level ÷ 25,000,000']] }),
-        body: `${help.prose('/pets')}\n${section('Every pet', `<p>The last column is the average wait at skill level 50 and at 99.</p>${table(['Pet', 'Skill', 'Bonus', 'Average wait'], rows, { cls: 'tall' })}`)}`,
+        body: `${help.prose('/pets')}\n${section('Every pet', `<p>The last column is the average wait at skill level 50 and at 99.</p>${table(['Pet', 'Skill', 'Bonus', 'Average wait'], rows, { cls: 'tall' })}`)}\n${section('Every companion', `<p>For looks only. Each takes about ${BOSS_PET_HOURS} hours of its dungeon.</p>${table(['Companion', 'Dungeon', 'A small'], BOSS_PETS.map(p =>
+            [`<span id="${p.id}" class="act">${icon(`mon/${p.boss}`, 1)} <strong>${esc(p.name)}</strong></span>`, link(path.dungeon(p.dungeon), esc(DUNGEONS.find(d => d.id === p.dungeon).name)), link(path.monster(p.boss), esc(p.boss))]), { cls: 'tall' })}`)}`,
         navbox: navAll()
     };
 }
@@ -183,7 +185,7 @@ export default {
         { path: '/ascension', title: 'Ascension', ...sec, icon: 'token', art: 'skyreach', summary: 'Ascension: give up every token for Stars that make every prestige pay more.', aliases: ['Stars', 'Ascend'], build: ascensionPage },
         { path: '/mastery', title: 'Mastery', ...sec, icon: 'res/diamond', summary: 'Mastery: every action gets better the more you do it.', aliases: ['Mastery checkpoints'], build: masteryPage },
         { path: '/medals', title: 'Medals', ...sec, icon: 'crown', art: 'hall', summary: 'Every medal in Fantasy Idle and the bonus it brings.', aliases: ['Achievements', 'Hall'], keywords: ACHIEVEMENTS.filter(a => !a.secret).map(a => a.name), build: medalsPage },
-        { path: '/pets', title: 'Pets', ...sec, icon: 'pet/fang', summary: 'Every pet, its bonus, and how long it takes to find.', aliases: PETS.map(p => p.name), build: petsPage },
+        { path: '/pets', title: 'Pets', ...sec, icon: 'pet/fang', summary: 'Every pet, its bonus, and how long it takes to find; the dungeons\' companions and the gilded pets.', aliases: [...PETS, ...BOSS_PETS].map(p => p.name), build: petsPage },
         { path: '/capes', title: 'Skill capes', ...sec, icon: 'hero/capes/combat', summary: 'The cape each skill earns at level 99, and the festival cloaks.', aliases: ['Capes', 'Festival cloaks', 'Skillcapes'], build: capesPage },
         { path: '/looks', title: 'Hero looks', ...sec, icon: 'hero/look/gold/base', summary: 'How your hero can look, and the looks earned with medals.', aliases: ['Looks', 'Appearance'], build: looksPage }
     ]

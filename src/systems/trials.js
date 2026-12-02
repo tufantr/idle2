@@ -187,7 +187,8 @@ export function checkTrial(game) {
             target = nextTrialTarget(state, trial);
         }
     }
-    if (records) game.recompute();   // the records count at once
+    // (kept in `meta` too: a page still running an older game drops a Trial it doesn't know, its tiers and their records with it)
+    if (records) { state.meta.tiers = { ...state.trials.cleared }; game.recompute(); }   // the records count at once
     game.markDirty();
 }
 

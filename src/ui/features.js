@@ -7,6 +7,7 @@ import { CLAN_QUESTS, QUEST_MIN_MEMBERS, QUEST_SHARE_CAP, QUEST_STEP_WORK } from
 import { FEED_DAYS } from '../data/clanfeed.js';
 import { FESTIVALS } from '../data/festivals.js';
 import { SKILLS } from '../data/skills.js';
+import { AUTHORED_STAGES } from '../data/zones.js';
 import { BALANCE } from '../core/formulas.js';
 import { BASE } from '../core/modifiers.js';
 import { ACHIEVEMENT_GLOBAL_BONUS } from '../data/achievements.js';
@@ -135,7 +136,8 @@ export const FEATURES = {
             `From the ${HALL_STAGES[CLOAK_STAGE].name}, a member who has given ${HALL.cloakHours} hours of work wears the clan's cloak, in its colour, if they like.`,
             'Nothing decays, and gifts stay with the clan: a member who leaves leaves theirs behind.'] },
     achievements: { name: 'Achievements', art: 'hall', icon: 'uniq/goblin_crown', blurb: 'A trophy for every deed, with a reward that lasts forever.',
-        points: [`Every medal has its own reward, and each one also adds +${pc(ACHIEVEMENT_GLOBAL_BONUS)} attack, defence and skill speed.`, 'The bestiary counts every kind of monster you defeat, with a star at 10, 100 and 1,000.', 'Pets, unique items and every kind of gear you find are kept here too. Some medals stay secret until earned.'] },
+        points: [`Every medal has its own reward, and each one also adds +${pc(ACHIEVEMENT_GLOBAL_BONUS)} attack, defence and skill speed.`, 'The bestiary counts every kind of monster you defeat, with a star at 10, 100 and 1,000. Tap one for its card: past stage ' + AUTHORED_STAGES + ' your hero can hunt it there, up to its next star, or a whole land.',
+            'With every kind of a land at three stars, your portrait can stand in it (Settings).', 'Pets, unique items and every kind of gear you find are kept here too. Some medals stay secret until earned.'] },
     dungeons: { name: 'Dungeons', art: 'dungeon', icon: 'mon/Skeleton', blurb: 'Elite monsters, a chest at the end and pieces of unique gear.',
         points: [`A row of elites, then a boss with a ${secs(DUNGEON_BOSS_TIME_MS)} second timer, fought with the gear you walk in with.`, 'Dying, leaving or running out of time loses the run.', `Every clear opens a chest with a fragment: ${FRAGMENTS_PER_UNIQUE} fragments make the dungeon's unique item. Each unique is a record the moment it is found: it makes your tokens stronger for good, kept or not.`, `After the first clear you choose: keep going (it runs again and again until you leave) or end the dungeon. With no answer in ${secs(DUNGEON_CHOICE_MS)} seconds, it keeps going.`, 'Clear counts unlock permanent bonuses.',
             `With ${DUNGEON_TIER_CLEARS} clears in every dungeon and their eight uniques in hand, hand the uniques in for a Seal, worth ${SEAL_RECORDS} records: the dungeons go ${DUNGEON_TIER_STAGES} stages deeper, with a rule for their monsters, new uniques, and their clears, fragments and bonuses to earn again.`] },
