@@ -2049,7 +2049,8 @@ once (What's new says so: `seen:ascended`, `seen:builds`, `seen:shield_arm`, `se
 itself begins, and a Trial's too. Measured from the first prestige on, so the most it can be worth (`tools/batch.mjs`, four seeds, 300 hours, always on): best 2,060 against 1,990, a run
 31 minutes against 33. On eight heroes of best 450 to 2,000 it saves a run its first one to three minutes and ends it at the same stage; none fell at the start, not even with no tokens
 (an Ascension's own run, Faithless) or in a Pact of Faithless, No Camp and Thick Hides, which still reach a third of the best. A third of the best (0.35) gave 2,100 and 28 minutes,
-and was left: nothing would remain for a later one.
+and was left: nothing would remain for a later one. The third and the fourth together, over 400 hours (four seeds, with them and without): the same until the third Ascension, then best
+stage 2,250 (2,170–2,280) against 2,190 (2,120–2,190), and 232 records against 208.
 
 ### 3.28 Supplies: food and potions that carry the fight
 
