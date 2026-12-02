@@ -207,6 +207,24 @@ test('a dungeon potion works in runs only, stronger there, with a second fragmen
     assert.ok(withIt - without > POTION_KINDS.dungeon.fragment[3] * 0.6, `${without.toFixed(2)} -> ${withIt.toFixed(2)} fragments a clear`);
 });
 
+test('a dungeon run and the Titan\'s fight begin at the full health he fights with, the potion picked for them drunk first', () => {
+    for (const [begin, potion, slot] of [[g => g.enterDungeon('goblin_warren'), 'dungeon_potion_6', 'dungeonPotion'], [g => { g.state.titan.readyAt = 0; return g.challengeTitan(); }, 'combat_potion_6', 'potion']]) {
+        const game = hero({ bestStage: 300, tokens: 1e6 });
+        const s = game.state;
+        s.resources[potion] = 3;
+        s.combat[slot] = potion;
+        game.recompute();
+        const dry = game.derived.maxHp;
+        assert.equal(begin(game), true);
+        assert.ok(game.derived.maxHp > dry * 2, 'the dose counts from the start');
+        assert.equal(s.combat.hp, game.derived.maxHp, `${slot}: full`);
+        assert.equal(s.resources[potion], 2, 'one bottle, not two');
+        game.tick(T0 + 100);
+        assert.equal(s.resources[potion], 2);
+        assert.equal(s.combat.hp, game.derived.maxHp);
+    }
+});
+
 test('a skill potion runs while the hero works, online and while away: faster, and more skill XP', () => {
     const g = hero({ alchemy: 99 });
     g.state.resources.skill_potion_4 = 2;

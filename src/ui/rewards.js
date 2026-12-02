@@ -112,6 +112,11 @@ export function renderCrateModal(result, banked, toward = 0) {
  * The celebration layer in `root`: one card at a time, a short queue, confetti. While `blocked()`
  * (a dialog is open) cards wait in the queue; `resume()` shows them once it closes.
  */
+/** What comes once in a life: the story's cards, a pet, and what says so itself (`once`: a unique, a new rank; a card that stays until it is tapped). */
+const onceOnly = card => !!(card.sticky || card.once) || /\b(pet|act-card|lord-words)\b/.test(card.kind || '');
+/** Does it wait for the player's return while the page is out of sight? What comes once, and a new place. */
+const waitsFor = card => onceOnly(card) || /^unlock\b/.test(card.kind || '');
+
 export function createRewards(root, { blocked = () => false, go = () => {}, confetti: wantConfetti = () => true, say = () => {} } = {}) {
     const queue = [];
     let showing = null;
@@ -147,7 +152,7 @@ export function createRewards(root, { blocked = () => false, go = () => {}, conf
         clearTimeout(timer);
         root.querySelector('.celebration')?.remove();
         const node = document.createElement('div');
-        const tappable = !!(card.go || card.tiles || card.act);
+        const tappable = !!(card.go || card.tiles || card.act || card.sticky);   // (what stays until it is tapped can be)
         node.className = `celebration ${card.kind || ''}${card.art ? ' pictured' : ''}${tappable ? ' clickable' : ''}`;
         say([card.kicker, card.title, ...(card.lines || []), card.note].filter(Boolean).join('. '));   // (a screen reader hears it: main.js's announcer)
         // The words in one box: under the picture on a wide screen, beside it on a phone (a banner).
@@ -209,14 +214,15 @@ export function createRewards(root, { blocked = () => false, go = () => {}, conf
     }
 
     return {
-        /** Queue a card: { key?, kind, icon, kicker, title, lines?: [html pills], note?: text, act?: { label, run }, ms?, sticky? }. A card with the same key replaces the queued one; a sticky one (with something to tap) stays until it is tapped. */
+        /** Queue a card: { key?, kind, icon, kicker, title, lines?: [html pills], note?: text, act?: { label, run }, ms?, sticky?, once? }. A card with the same key replaces the queued one; a sticky one stays until it is tapped; `once` comes once in a life and waits for a page out of sight. */
         celebrate(card) {
-            // nobody is watching: the toast and the log keep the record, but a new place's card waits for the return
-            if (document.hidden && card.kind !== 'unlock') return;
+            // nobody is watching: the toast and the log keep the record, but a new place's card and what comes once wait for the return
+            // (the Lords' and the acts' were lost to a hidden tab until December 2026: their kind says more than 'unlock')
+            if (document.hidden && !waitsFor(card)) return;
             if (showing && card.key && showing.key === card.key) { show(card); return; }
             const same = card.key ? queue.findIndex(q => q.key === card.key) : -1;
             if (same >= 0) queue[same] = card; else queue.push(card);
-            while (queue.length > MAX_QUEUE) queue.shift();
+            while (queue.length > MAX_QUEUE) { const i = queue.findIndex(q => !onceOnly(q)); queue.splice(Math.max(0, i), 1); }   // (too many: the oldest goes, what comes once last)
             if (!showing && !blocked()) next();
         },
         /** The dialog that held the cards back has closed. */

@@ -1243,7 +1243,7 @@ function handleEvents(events) {
                 if (REVEAL_TOASTS[ev.id]) toast(REVEAL_TOASTS[ev.id], 'level', pic(FEATURES[ev.id]?.icon || 'res/diamond'));
                 if (ev.id === 'talents') {   // Combat past 99: the War Tree (data/talents.js), with a point for each level past it
                     const points = talentPoints(game.state);
-                    rewards.celebrate({ key: 'talents', kind: 'legend', icon: sprite(FEATURES.talents.icon, { scale: 2 }), kicker: 'Combat past 99', title: 'The War Tree',
+                    rewards.celebrate({ key: 'talents', kind: 'legend', once: true, icon: sprite(FEATURES.talents.icon, { scale: 2 }), kicker: 'Combat past 99', title: 'The War Tree',
                         lines: [`${points} talent point${points === 1 ? '' : 's'}: one for each combat level past 99`, 'Blade, Bulwark and Hunt: three trees of talents', ...(buildsOpen(game.state) ? ['Two builds to keep, from your second Ascension'] : [])] });
                 }
                 break;
@@ -1310,7 +1310,7 @@ function handleEvents(events) {
                 break;
             }
             case 'hallCloak':   // the clan's cloak, put on (systems/clanhall.js)
-                rewards.celebrate({ key: 'hallcloak', kind: 'legend', icon: `<span class="cel-hero">${heroSprite(game.state, { scale: 2 })}</span>`,
+                rewards.celebrate({ key: 'hallcloak', kind: 'legend', once: true, icon: `<span class="cel-hero">${heroSprite(game.state, { scale: 2 })}</span>`,
                     kicker: 'The clan hall', title: 'The clan\'s cloak', lines: [`For ${HALL.cloakHours} hours of work given to the hall, in the banner's colour`], ms: 5200 });
                 break;
             case 'equip':   // the first piece to take a slot's levels: how the forge (and the bench) work, said once (systems/inventory.js)
@@ -1344,7 +1344,7 @@ function handleEvents(events) {
                 if (ev.auto && rank === rankFor(count - 1)) {   // the switch's own: a note, and the fight goes on
                     toast(`Auto-prestige: ${paid}`, 'prestige', pic(FEATURES.prestige.icon));
                 } else if (rank !== rankFor(count - 1)) {   // a new rank: the hero shows off his new cloak
-                    rewards.celebrate({ kind: 'legend', icon: heroSprite({ ...game.state, hero: { ...game.state.hero, cape: '' } }, { scale: 3 }), kicker: 'A new rank', title: rank.name,   // the new cloak, even over a cape
+                    rewards.celebrate({ kind: 'legend', once: true, icon: heroSprite({ ...game.state, hero: { ...game.state.hero, cape: '' } }, { scale: 3 }), kicker: 'A new rank', title: rank.name,   // the new cloak, even over a cape
                         lines: [`A ${rank.cloak} cloak, for ${count} prestige${count === 1 ? '' : 's'}`, paid] });
                     if (trial) toast(`${trials.length > 1 ? 'A Pact' : 'Trial'}: ${trials.map(t => t.name).join(', ')}.`, 'prestige', pic(trial.icon));
                 } else if (trial) {
@@ -1430,7 +1430,7 @@ function handleEvents(events) {
             case 'dungeonSeal': { // the eight uniques handed in: the Seal, and the dungeons a tier deeper (systems/dungeon.js)
                 const next = dungeonTierInfo(ev.next);
                 const first = dungeonAt('goblin_warren', ev.next);
-                rewards.celebrate({ key: `seal:${ev.tier}`, kind: 'legend', art: paintStyle('dungeon') + `;filter:hue-rotate(${next.hue}deg)`, icon: sprite('crown', { scale: 2, fallback: '🔱' }),
+                rewards.celebrate({ key: `seal:${ev.tier}`, kind: 'legend', once: true, art: paintStyle('dungeon') + `;filter:hue-rotate(${next.hue}deg)`, icon: sprite('crown', { scale: 2, fallback: '🔱' }),
                     kicker: `The Seal of tier ${dungeonTierInfo(ev.tier).numeral || 'I'}`, title: `The dungeons, tier ${next.numeral}`,
                     lines: [`${DUNGEON_TIER_STAGES} stages deeper: from stage ${fmt(first.stage)}`, next.rule ? `${next.rule.name}: ${next.rule.desc.toLowerCase()}` : '', `A Seal: your tokens are ×${fixed(BASE_RECORD_MULT ** SEAL_RECORDS)} stronger`].filter(Boolean), ms: 6000 });
                 break;
@@ -1469,7 +1469,7 @@ function handleEvents(events) {
                 sendClanResult(true);
                 break;
             case 'capeTrimmed':   // a skill trained to twice level 99's XP: its cape edged in gold (data/capes.js)
-                rewards.celebrate({ key: `trim:${ev.skill}`, kind: 'legend', icon: heroSprite({ ...game.state, hero: { ...game.state.hero, cape: ev.skill } }, { scale: 3 }), kicker: `${SKILLS[ev.skill].name}, to the very end`, title: 'A cape trimmed in gold', lines: ['Wear it from Settings'] });
+                rewards.celebrate({ key: `trim:${ev.skill}`, kind: 'legend', once: true, icon: heroSprite({ ...game.state, hero: { ...game.state.hero, cape: ev.skill } }, { scale: 3 }), kicker: `${SKILLS[ev.skill].name}, to the very end`, title: 'A cape trimmed in gold', lines: ['Wear it from Settings'] });
                 break;
             case 'petGilded': rewards.celebrate({ key: `gilded:${ev.pet.id}`, kind: 'pet', icon: petFigure(game.state, ev.pet.id, { scale: 2 }), kicker: 'Turned to gold', title: `Gilded ${ev.pet.name}`, lines: ['A look only, and very rare'] }); break;
             case 'pet': rewards.celebrate({ key: `pet:${ev.pet.id}`, kind: 'pet', icon: sprite(petSprite(ev.pet.id), { scale: 2, fallback: ev.pet.icon }), kicker: 'A companion joins you', title: ev.pet.name, lines: [escapeHtml(ev.pet.desc)] }); break;
@@ -1522,7 +1522,7 @@ function handleEvents(events) {
                     lines: [`Your tokens are ×${BASE_RECORD_MULT} stronger`, `×${fixed(ev.records.mult)} from ${ev.records.count} records`] });
                 break;
             case 'unique':
-                if (ev.item.locked) rewards.celebrate({ kind: 'legend', icon: sprite(itemSpriteKey(ev.item), { scale: 2, fallback: '🌟' }), kicker: 'Unique item', title: ev.item.name, lines: ['In your bag: equip it from the Inventory', ...(ev.record && seen(game.state, 'tokens') ? [`A record: your tokens are ×${BASE_RECORD_MULT} stronger`] : [])] });
+                if (ev.item.locked) rewards.celebrate({ kind: 'legend', once: true, icon: sprite(itemSpriteKey(ev.item), { scale: 2, fallback: '🌟' }), kicker: 'Unique item', title: ev.item.name, lines: ['In your bag: equip it from the Inventory', ...(ev.record && seen(game.state, 'tokens') ? [`A record: your tokens are ×${BASE_RECORD_MULT} stronger`] : [])] });
                 else toast(ev.kept ? `A spare ${ev.item.name}: salvage it for essence` : `A spare ${ev.item.name}, salvaged as it came`, 'achievement', pic(itemSpriteKey(ev.item)));
                 break;
             case 'obstacleBuilt': toast(`${ev.obstacle.name} built — ${ev.obstacle.desc}`, 'achievement', tabIcon('agility', 0.625)); break;

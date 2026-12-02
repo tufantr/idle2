@@ -13,6 +13,7 @@ import { RARITIES, TYPE_SLOTS } from '../data/items.js';
 import { RESOURCES } from '../data/resources.js';
 import { rng } from '../core/rng.js';
 import { potionFragmentChance } from '../data/potions.js';
+import { spendFightPotion } from './potions.js';
 import { addItem, dropTypesFor } from './inventory.js';
 import { spawnEnemy, enterCombat } from './combat.js';
 import { doingNow, resumeDoing, FIGHT_NAMES, specialFight } from './resume.js';
@@ -119,7 +120,7 @@ export function enterDungeon(game, id) {
     c.regroupLeft = 0;
     spawnEnemy(game);
     enterCombat(game);
-    c.hp = game.derived.maxHp; // a run starts rested
+    beginRested(game);
     log(game, `${d.icon} Entered ${d.name}.`, 'combat');
     game.markDirty();
     return true;
@@ -140,13 +141,23 @@ export function choosingAfterClear(state) {
     return c.mode === 'dungeon' && !!c.dungeon && (c.dungeon.choiceLeft || 0) > 0;
 }
 
+/**
+ * A fight begun rested: the potion picked for it is drunk first, so his full health is the health he fights with. (Until December
+ * 2026 it was set before the dose began, which multiplies it: a run or a Titan's fight begun with a fresh one started at a fifth.)
+ */
+export function beginRested(game) {
+    spendFightPotion(game, 0);
+    game.recompute();
+    game.state.combat.hp = game.derived.maxHp;
+}
+
 /** A run from its first room, rested. */
 function startRun(game) {
     const c = game.state.combat;
     c.dungeon.index = 0;
     c.dungeon.choiceLeft = 0;
     c.dungeon.at = game.now;   // when this run began: how long a clear took (rollBossPet)
-    c.hp = game.derived.maxHp;
+    beginRested(game);
     spawnEnemy(game);
     game.markDirty();
 }
@@ -434,7 +445,7 @@ export function challengeTitan(game) {
     c.regroupLeft = 0;
     spawnEnemy(game);
     enterCombat(game);
-    c.hp = game.derived.maxHp; // start the race at full health
+    beginRested(game);
     log(game, `🗿 ${c.enemy.name} awakens — you have ${TITAN_TIME_MS / 1000} seconds.`, 'combat');
     game.markDirty();
     return true;
