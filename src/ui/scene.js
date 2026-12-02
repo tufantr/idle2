@@ -560,7 +560,7 @@ export function createScene(root, actions) {
         } else if (c.mode === 'titan') {
             nodes = [{ label: 'T', state: 'now', boss: true, title: 'The Titan', portrait: sprite(monsterSpriteKey(c.enemy) || 'titan/0', { scale: 0.75, cls: 'soft' }) }];
         } else if (c.mode === 'unsung') {
-            nodes = [{ label: 'U', state: 'now', boss: true, title: c.enemy?.name || UNSUNG.name, portrait: sprite('hero/crown', { scale: 0.75, cls: 'soft' }) }];
+            nodes = [{ label: 'U', state: 'now', boss: true, title: c.enemy?.name || UNSUNG.name, portrait: sprite(`mon/${UNSUNG.name}`, { scale: 0.5, cls: 'soft' }) }];
         } else if (c.mode === 'clan') {
             nodes = [{ label: 'C', state: 'now', boss: true, title: 'The clan boss', portrait: sprite(`mon/${c.enemy?.baseName || ''}`, { scale: 0.75, cls: 'soft', fallback: '' }) }];
         } else {

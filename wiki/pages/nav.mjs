@@ -14,7 +14,7 @@ export function NAV(site) {
     const guides = [...site.pages.values()].filter(p => p.guide && !p.hidden).sort((a, b) => (a.order - b.order) || a.title.localeCompare(b.title));
     return [
         { title: 'Start here', links: [page('/'), ...guides.map(g => ({ path: g.path, title: g.navTitle || g.title, icon: g.icon }))] },
-        { title: 'Combat', links: ['/combat', '/zones', '/monsters', '/dungeons', '/titan', '/camp'].map(page) },
+        { title: 'Combat', links: ['/combat', '/zones', '/monsters', '/dungeons', '/titan', '/the-cradle', '/camp'].map(page) },
         { title: 'Skills', links: [page('/skills'), ...SKILL_ORDER.map(id => page(`/skills/${id}`))] },
         { title: 'Items', links: ['/items', '/equipment', '/equipment/jewellery', '/uniques', '/tools', '/food', '/potions'].map(page) },
         { title: 'Progression', links: ['/prestige', '/perks', '/talents', '/ranks', '/trials', '/ascension', '/mastery', '/medals', '/pets', '/capes', '/looks'].map(page) },

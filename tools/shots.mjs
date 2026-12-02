@@ -114,14 +114,15 @@ const STEPS = {
     unsung: async () => {
         const g = FI.game(); const s = g.state;
         Object.assign(s.combat, { bestStage: 2250, maxStage: 2200 }); s.trials.active = null; s.prestige.tokens = 3e43; s.resources.cooked_shark = 60; g.recompute();
-        FI.challengeUnsung(); await new Promise(r => setTimeout(r, 3200));
+        FI.challengeUnsung(); const e = s.combat.enemy; e.maxHp *= 1e5; e.hp = e.maxHp * 0.83; await new Promise(r => setTimeout(r, 4200));   // (a hero who holds his ground, whatever the save's strength)
     },
     unsungrisen: async () => {
         const g = FI.game(); const s = g.state;
         Object.assign(s.combat, { bestStage: 2250, maxStage: 2200 }); s.trials.active = null; s.prestige.tokens = 3e43; g.recompute();
         FI.challengeUnsung(); await new Promise(r => setTimeout(r, 1200));
-        const e = s.combat.enemy; e.hp = Math.floor(e.maxHp * 0.500001);
-        await new Promise(r => setTimeout(r, 3400));
+        const e = s.combat.enemy; e.maxHp *= 1e5; e.hp = Math.floor(e.maxHp * 0.5) * (1 + 1e-9);
+        for (let i = 0; i < 60 && !e.risen; i++) await new Promise(r => setTimeout(r, 100));
+        await new Promise(r => setTimeout(r, 500));
     },
     unsungfalls: async () => {
         document.head.insertAdjacentHTML('beforeend', '<style>#celebrate { display: block !important; }</style>');

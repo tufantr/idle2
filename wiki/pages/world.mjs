@@ -12,6 +12,9 @@ import { GEAR_TIERS, GEAR_DROP_CHANCE, TIER_WEAR_LEVEL } from '../../src/data/it
 import { VOIDSTONE_DEPTH, VOIDSTONE_CHANCE } from '../../src/data/workshop.js';
 import { CAMP_UPGRADES, CAMP_GOLD, campCost, campMultiplier } from '../../src/data/camp.js';
 import { PETS } from '../../src/data/pets.js';
+import { UNSUNG, doorAfter } from '../../src/data/endboss.js';
+import { unsungEnemy } from '../../src/systems/endboss.js';
+import { MAX_STAGE } from '../../src/core/state.js';
 import { CAPES } from '../../src/data/capes.js';
 import { dungeonEnemy, titanEnemy } from '../../src/systems/dungeon.js';
 import { killPayout } from '../../src/systems/combat.js';
@@ -296,6 +299,20 @@ function titanPage(help) {
     };
 }
 
+function cradlePage(help) {
+    const rows = [];
+    for (let n = 0; n < 5; n++) {
+        const door = doorAfter(n, MAX_STAGE);
+        if (!door) break;
+        const e = unsungEnemy({ unsung: { falls: n }, combat: {} }, door);
+        rows.push([esc(e.name), door.stage, door.strength, fmt(e.maxHp), fmt(e.atk), fmt(e.atk * UNSUNG.risenBlow)]);
+    }
+    return {
+        infobox: infobox({ title: UNSUNG.place, image: icon(`mon/${UNSUNG.name}`, 2), rows: [['Opens at', `best stage ${fmt(UNSUNG.from)}`], ['Tries', 'no limit'], ['Time', `${UNSUNG.timeMs / 1000} seconds`], ['Health', `${UNSUNG.hp} × a boss of its strength`], ['Attack', `${UNSUNG.blow} × a boss's, then ${fmt(UNSUNG.blow * UNSUNG.risenBlow)} ×`]] }),
+        body: `${help.prose('/the-cradle')}\n${section('The doors', `<p>Each door opens once the one before it has been won and your best stage has come to it.</p>${table(['Behind it', 'Door at stage #', 'As strong as stage #', 'Health #', 'Attack #', 'Risen #'], rows, { sort: false, wide: true })}`)}`
+    };
+}
+
 function campPage(help) {
     const top = CAMP_GOLD.from;
     const levels = [1, 2, 3, 5, 10, 15, 20, top, top + 1, top + 5, top + 10, top + 25, top + 50, top + 75];
@@ -343,6 +360,7 @@ export default {
         { path: '/dungeons', title: 'Dungeons', section: 'Combat', sectionPath: '/combat', icon: 'mon/Goblin King', art: 'dungeon', summary: 'Dungeons: elite runs with a chest, fragments and a unique item.', aliases: ['Fragments', 'Dungeon chest'], build: dungeonsIndex },
         ...DUNGEONS.map(d => ({ path: path.dungeon(d.id), title: d.name, section: 'Dungeons', sectionPath: '/dungeons', icon: `mon/${d.boss.name}`, art: DUNGEON_ART[d.id] || 'dungeon', summary: `${d.name}: its monsters, boss, chest and unique.`, keywords: ['dungeon'], build: help => dungeonPage(d, help) })),
         { path: '/titan', title: 'The Titan', section: 'Combat', sectionPath: '/combat', icon: 'titan/0', art: 'titan', summary: 'The hourly Titan challenge and its permanent bonuses.', aliases: ['Titan', 'Titans'], build: titanPage },
+        { path: '/the-cradle', title: 'The Cradle', section: 'Combat', sectionPath: '/combat', icon: 'crown', art: UNSUNG.art, summary: 'The Unsung, behind a door beside stage 2,000, and its Echoes deeper.', aliases: ['The Unsung', 'Unsung', 'End boss'], build: cradlePage },
         { path: '/camp', title: 'Camp', section: 'Combat', sectionPath: '/combat', icon: 'campfire', art: 'camp', summary: 'Camp upgrades: attack, defence and health for a run, bought with gold.', aliases: ['Whetstone', 'Armour Rack', 'Hearth', 'Camp upgrades'], build: campPage }
     ]
 };

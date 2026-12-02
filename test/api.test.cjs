@@ -688,6 +688,39 @@ test('leaderboards: opt-in only, server-computed, flagged accounts left out, a w
     assert.equal(after.me, null, 'opting out removes you at once');
 });
 
+test('the Cradle\'s board: who felled the Unsung and its Echoes, the first to it above, for good', async () => {
+    const felled = (best, falls) => ({ ...heroSave({ bestStage: best, playtimeMs: 900 * 3600 * 1000 }), unsung: { falls, best: 0, tries: 3, firstAt: clock, before: null } });
+    const early = await register('cradle_early');
+    const late = await register('cradle_late');
+    const deep = await register('cradle_deep');
+    const none = await register('cradle_none');
+    const shy = await register('cradle_shy');
+    for (const t of [early, late, none, shy]) await post('/save', { state: felled(2300, 0) }, t);
+    await post('/save', { state: felled(3900, 1) }, deep);
+    for (const t of [early, late, deep, none]) await post('/leaderboard/consent', { optIn: true }, t);
+    clock += 3600 * 1000;
+    await post('/save', { state: felled(2300, 1) }, shy);
+    await post('/save', { state: felled(2300, 1) }, early);
+    const day = clock;
+    clock += 3600 * 1000;
+    await post('/save', { state: felled(2300, 1) }, late);
+    await post('/save', { state: felled(2310, 1) }, early);   // (a later upload doesn't move his day)
+    clock += 3600 * 1000;
+    await post('/save', { state: felled(3900, 2) }, deep);
+    clock += 61 * 1000;
+    const board = await (await get('/leaderboard?metric=unsung&period=week', late)).json();
+    assert.equal(board.period, 'all', 'no week of it: a fall is for good');
+    const mine = board.entries.filter(e => /^cradle_/.test(e.username));
+    assert.deepEqual(mine.map(e => [e.username, e.value]), [['cradle_deep', 2], ['cradle_early', 1], ['cradle_late', 1]], 'an Echo above, then whoever was first; none without a fall, none not opted in');
+    assert.equal(mine[1].at, day);
+    assert.ok(mine[2].at > day);
+    // no more falls than the doors a best stage has come to
+    await post('/save', { state: felled(2300, 9) }, none);
+    clock += 61 * 1000;
+    const again = await (await get('/leaderboard?metric=unsung', none)).json();
+    assert.equal(again.me.value, 1);
+});
+
 test('parallel attacks fell a level once: the banner counts it once', async () => {
     const a = await register('race_a');
     const b = await register('race_b');

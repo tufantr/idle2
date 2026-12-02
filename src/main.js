@@ -1439,14 +1439,14 @@ function handleEvents(events) {
             }
             case 'doorOpens':   // the best stage has come to the Unsung's door, or to its Echo's (data/endboss.js)
                 markFresh('dungeons', true);
-                rewards.celebrate({ key: `door:${ev.n}`, kind: 'unlock act-card', art: cradleCard, icon: sprite('hero/crown', { scale: 2, cls: ev.n ? '' : 'silhouette' }), kicker: `Beside stage ${fmt(ev.stage)}`, title: ev.n ? 'A deeper door' : 'A door opens',
+                rewards.celebrate({ key: `door:${ev.n}`, kind: 'unlock act-card', art: cradleCard, icon: sprite('crown', { scale: 2, cls: ev.n ? '' : 'silhouette' }), kicker: `Beside stage ${fmt(ev.stage)}`, title: ev.n ? 'A deeper door' : 'A door opens',
                     note: ev.n ? '' : UNSUNG_WORDS.opens, ms: 9000, act: { label: 'Go to it', run: () => window.FI.switchTab('dungeons') } });
                 break;
             case 'unsung': {   // the try is over: held on screen a moment as the Titan's is, then the tab again; its fall is a chapter's card
-                if (!ev.won) toast(`${ev.name} stands: ${Math.floor((ev.dealt || 0) * 100)}% of its health taken`, 'death', pic('hero/crown'));
+                if (!ev.won) toast(`${ev.name} stands: ${Math.floor((ev.dealt || 0) * 100)}% of its health taken`, 'death', pic('crown'));
                 else setTimeout(() => {
                     const first = !ev.n;
-                    rewards.celebrate({ key: `unsung:${ev.n}`, kind: 'legend act-card', art: cradleCard, icon: first ? heroSprite(game.state, { scale: 3 }) : sprite('hero/crown', { scale: 2 }),
+                    rewards.celebrate({ key: `unsung:${ev.n}`, kind: 'legend act-card', art: cradleCard, icon: first ? heroSprite(game.state, { scale: 3 }) : sprite('crown', { scale: 2 }),
                         kicker: `${UNSUNG.place}${ev.tries > 1 ? ` · on the ${ordinal(ev.tries)} try` : ''}`, title: `${ev.name} falls`, note: first ? UNSUNG_WORDS.falls : UNSUNG_WORDS.echo, sticky: true,
                         lines: [first ? 'The crown the Hollow King could not wear' : '', `A record: your tokens are ×${BASE_RECORD_MULT} stronger`, ev.next ? `An Echo of it stands at stage ${fmt(ev.next)}` : ''].filter(Boolean) });
                 }, TITAN_HOLD_MS);

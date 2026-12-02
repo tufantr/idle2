@@ -567,6 +567,8 @@ app.post('/api/save', authenticateToken, route('save', async (req, res) => {
     // shown in his figures from it), so it doesn't depend on how far into a run he is, nor on a weak save just before
     // Monday (an Ascension's dip lasts a week). A save flagged for impossible numbers adds nothing to them.
     if (metrics && metrics !== previous) metrics.attackDays = attackDays(previous, newFlags.length ? 0 : metrics.attackDamage, savedAt);
+    // when the Unsung, or its latest Echo, fell to him (src/data/endboss.js): the upload it first came in; the Cradle's board ranks by it
+    if (metrics && metrics !== previous && num(metrics.unsung) > 0) metrics.felledAt = num(metrics.unsung) > num(previous?.unsung) ? savedAt : num(previous?.felledAt) || savedAt;
     let flags = [];
     try { flags = JSON.parse((current && current.flags) || '[]'); } catch { flags = []; }
     if (!Array.isArray(flags)) flags = [];
@@ -1380,7 +1382,9 @@ app.post('/api/rewards/claim', authenticateToken, route('claim rewards', async (
 // Only players who opted in are listed, only by username, only with numbers the server computed
 // from their stored save; accounts flagged in the last 30 days are left out.
 
-const METRICS = { bestStage: 'Best stage', totalLevel: 'Total level', titanKills: 'Titans defeated', dungeonClears: 'Dungeon clears', weeklyTrial: "This week's Trial" };
+const METRICS = { bestStage: 'Best stage', totalLevel: 'Total level', titanKills: 'Titans defeated', dungeonClears: 'Dungeon clears', weeklyTrial: "This week's Trial", unsung: 'The Cradle' };
+// The Cradle's board (src/data/endboss.js): who felled the Unsung and how many of its Echoes, whoever did it first above (P-029: first to fell).
+const ALL_TIME_ONLY = new Set(['weeklyTrial', 'unsung']);
 // The week's Trial (src/data/trials.js) is a weekly number already: only this week's saves count on its board.
 const BOARD_CACHE_MS = 60 * 1000;
 const boardCache = new Map();
@@ -1394,7 +1398,7 @@ app.post('/api/leaderboard/consent', authenticateToken, route('consent', async (
 
 app.get('/api/leaderboard', authenticateToken, route('leaderboard', async (req, res) => {
     const metric = Object.hasOwn(METRICS, req.query.metric) ? req.query.metric : 'bestStage';
-    const period = req.query.period === 'week' && metric !== 'weeklyTrial' ? 'week' : 'all';
+    const period = req.query.period === 'week' && !ALL_TIME_ONLY.has(metric) ? 'week' : 'all';
     const now = Date.now();
     const week = isoWeek(now);
     const trialWeek = metric === 'weeklyTrial' ? (await engine()).trialWeekStart(now) : 0;
@@ -1407,6 +1411,7 @@ app.get('/api/leaderboard', authenticateToken, route('leaderboard', async (req, 
             const metrics = parseMetrics(r.metrics);
             let value = num(metrics?.[metric]);
             if (metric === 'weeklyTrial' && (num(metrics?.weeklyTrialWeek) !== trialWeek || value <= 0)) continue;   // last week's, or none
+            if (metric === 'unsung' && value <= 0) continue;
             if (period === 'week') {
                 const snap = parseMetrics(r.weekMetrics);
                 if (!snap) continue;
@@ -1415,18 +1420,18 @@ app.get('/api/leaderboard', authenticateToken, route('leaderboard', async (req, 
             // the week's Trial ranks a run by its share of the player's own best stage (the owner's go, 27 October 2026):
             // a good Trial run, not the deepest hero, tops it
             const share = metric === 'weeklyTrial' ? Math.min(1, value / Math.max(1, num(metrics?.bestStage))) : null;
-            entries.push({ userId: r.userId, username: r.username, value, ...(share !== null ? { share } : {}) });
+            entries.push({ userId: r.userId, username: r.username, value, ...(share !== null ? { share } : {}), ...(metric === 'unsung' ? { at: num(metrics?.felledAt) } : {}) });
         }
         const rank = e => (e.share ?? e.value);
-        entries.sort((a, b) => rank(b) - rank(a) || b.value - a.value || a.username.localeCompare(b.username));
+        entries.sort((a, b) => rank(b) - rank(a) || b.value - a.value || (a.at || 0) - (b.at || 0) || a.username.localeCompare(b.username));   // (the Cradle's: the first to it above)
         rows = { at: now, entries };
         boardCache.set(key, rows);
     }
     const mine = rows.entries.findIndex(e => e.userId === req.user.id);
     res.json({
         metric, label: METRICS[metric], period, week, optIn: !!(await store.getSave(req.user.id))?.optIn,
-        entries: rows.entries.slice(0, 50).map((e, i) => ({ rank: i + 1, username: e.username, value: e.value, ...(e.share !== undefined ? { share: e.share } : {}), you: e.userId === req.user.id })),
-        me: mine >= 0 ? { rank: mine + 1, value: rows.entries[mine].value, ...(rows.entries[mine].share !== undefined ? { share: rows.entries[mine].share } : {}) } : null
+        entries: rows.entries.slice(0, 50).map((e, i) => ({ rank: i + 1, username: e.username, value: e.value, ...(e.share !== undefined ? { share: e.share } : {}), ...(e.at ? { at: e.at } : {}), you: e.userId === req.user.id })),
+        me: mine >= 0 ? { rank: mine + 1, value: rows.entries[mine].value, ...(rows.entries[mine].share !== undefined ? { share: rows.entries[mine].share } : {}), ...(rows.entries[mine].at ? { at: rows.entries[mine].at } : {}) } : null
     });
 }));
 

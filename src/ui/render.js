@@ -293,7 +293,7 @@ export function renderHeader(game, ui, cloud) {
     const chips = [
         `<div class="chip gold" title="Gold: earned in combat, spent at the camp and the shop (a prestige starts it over)"><span>Gold</span><b id="hdr-gold"></b></div>`, // painted every frame by main.js (it rolls up)
         seen(state, 'essence') ? `<div class="chip essence" title="Monster essence: upgrades and reforges equipment"><span>Essence</span><b>${fmt(state.resources.essence)}</b></div>` : '',
-        seen(state, 'tokens') ? `<div class="chip tokens" title="Prestige tokens: permanent +${BASE.tokenAtk * 100}% ATK/DEF each${d.records.count ? `, ×${fixed(d.records.mult)} from ${d.records.count} record${d.records.count === 1 ? '' : 's'} (every ${BASE.recordStages} stages of your best, every ${BASE.recordSkillLevels} skill levels, each dungeon unique found${d.records.seals ? ', each dungeon Seal' : ''}${d.records.trials ? ' and each Trial tier' : ''})` : ''}"><span>Tokens</span><b>${fmt(state.prestige.tokens)}</b><i>+${fmt(d.tokenPowerPct)}%</i></div>` : '',
+        seen(state, 'tokens') ? `<div class="chip tokens" title="Prestige tokens: permanent +${BASE.tokenAtk * 100}% ATK/DEF each${d.records.count ? `, ×${fixed(d.records.mult)} from ${d.records.count} record${d.records.count === 1 ? '' : 's'} (every ${BASE.recordStages} stages of your best, every ${BASE.recordSkillLevels} skill levels, each dungeon unique found${d.records.seals ? ', each dungeon Seal' : ''}${d.records.unsung ? ', each fall in the Cradle' : ''}${d.records.trials ? ' and each Trial tier' : ''})` : ''}"><span>Tokens</span><b>${fmt(state.prestige.tokens)}</b><i>+${fmt(d.tokenPowerPct)}%</i></div>` : '',
         seen(state, 'stars') ? `<div class="chip stars" title="${starsTip}"><span>Stars</span><b>${fmt(d.stars)}</b><i>×${fixed(starMult, 1)}</i></div>` : '',
         seen(state, 'skill_points') ? `<button class="chip sp" onclick="FI.openPerks()" title="Skill points: tap to spend them on perks" aria-label="${state.prestige.skillPoints} skill point${state.prestige.skillPoints === 1 ? '' : 's'}: open the perks"><span>SP</span><b>${state.prestige.skillPoints}</b></button>` : '',
         // the War Tree's points (data/talents.js): one for each combat level past 99
@@ -1903,7 +1903,7 @@ export function renderShop(game, ui) {
 // What each achievement's medal shows: a sprite key (or an emoji) for its kind of deed.
 const MEDAL_ART = {
     kills: 'item/Weapon/3', goldEarned: 'gold', itemsCrafted: 'item/Body/4', petsFound: 'pet/fang', uniquesFound: 'uniq/goblin_crown',
-    titanKills: 'titan/0', unsungFalls: 'hero/crown', dungeonClears: 'mon/Goblin King', legendariesEquipped: 'item/Neck/7',
+    titanKills: 'titan/0', unsungFalls: 'crown', dungeonClears: 'mon/Goblin King', legendariesEquipped: 'item/Neck/7',
     prestiges: 'res/essence', ascensions: 'token', trialTiers: 'mon/Mountain Troll', obstaclesBuilt: 'obstacle/hurdles', minigameWins: 'res/topaz', masteryLevels: 'res/diamond', bestiaryStars: 'mon/Griffin', gildedKills: 'gold',
     masteries99: 'uniq/crystal_heart', skills99: 'crown', petPats: 'pet/fang', greatCrates: 'crate', recoveries: 'campfire', codexFound: 'item/Head/5'
 };
@@ -2088,7 +2088,7 @@ function renderRecords(game) {
         ['res/gold_bar', fmt(s.goldEarned || 0), 'gold earned'],
         ['res/essence', fmt(state.prestige.count || 0), seen(state, 'legacy') ? `prestiges: Legacy ×${fmt(game.derived.legacy)}` : 'prestiges'],
         ['titan/0', fmt(state.titan?.kills || 0), 'Titans felled'],
-        ...(unsungFalls(state) ? [['hero/crown', fmt(unsungFalls(state)), unsungFalls(state) > 1 ? 'The Unsung and its Echoes felled' : 'The Unsung felled']] : []),
+        ...(unsungFalls(state) ? [['crown', fmt(unsungFalls(state)), unsungFalls(state) > 1 ? 'The Unsung and its Echoes felled' : 'The Unsung felled']] : []),
         ['crate', fmt(clears), 'dungeons cleared'],
         ...(sealsOf(state) ? [['crown', fmt(sealsOf(state)), `dungeon Seals: ${fmt(sealsOf(state) * SEAL_RECORDS)} records`]] : []),
         ['item/Body/4', fmt(s.itemsCrafted || 0), 'pieces of gear made'],
@@ -2170,7 +2170,7 @@ function chronicleLine(e) {
         case 'lord': { const w = SPEAKING_LORDS.find(x => x.lord === e.id); return w ? [`mon/${w.lord}`, `${w.lord} fell at stage ${fmt(w.stage)}: ${storyWords(w.line)}`] : null; }
         case 'act': { const a = actById(e.id); return a ? [`mon/${zoneForStage(a.after).boss}`, `Past stage ${fmt(a.after)}: ${a.line}`] : null; }
         case 'medal': { const m = achievementById(e.id); return m ? [`mon/${zoneForStage(Math.max(1, m.req.value - 1)).boss}`, `Won the medal ${m.name}, at stage ${fmt(m.req.value)}`] : null; }
-        case 'unsung': { const n = Math.floor(Number(e.id)) || 0; return n >= 1 ? ['hero/crown', n === 1 ? `${UNSUNG.name} fell. ${UNSUNG_WORDS.falls}` : `An ${doorName(n - 1)} fell`] : null; }
+        case 'unsung': { const n = Math.floor(Number(e.id)) || 0; return n >= 1 ? ['crown', n === 1 ? `${UNSUNG.name} fell. ${UNSUNG_WORDS.falls}` : `An ${doorName(n - 1)} fell`] : null; }
         case 'ascension': { const n = Math.floor(Number(e.id)) || 0; return n >= 1 ? [FEATURES.ascension?.icon || 'token', n === 1 ? 'The first Ascension' : `Ascension ${roman(n)}`] : null; }
         default: return null;
     }
@@ -2554,8 +2554,9 @@ export function cradleView(game) {
     if (!open) return { falls, door, open, line: `Its door opens at stage ${fmt(door.stage)}.`, cls: 'muted' };
     const odds = unsungOdds(state, game.derived, door);
     const clock = UNSUNG.timeMs / 1000;
-    const lasts = odds.seconds < clock ? `, and last about ${Math.round(odds.seconds)} s without food` : '';
-    const line = odds.short > 0 ? `About ${fmt(odds.short)} stage${odds.short === 1 ? '' : 's'} short of felling it in its ${clock / 60} minutes${lasts ? `; you would last about ${Math.round(odds.seconds)} s without food` : ''}.`
+    const span = odds.seconds < 1 ? 'under a second' : `about ${Math.round(odds.seconds)} s`;
+    const lasts = odds.seconds < clock ? `, and last ${span} without food` : '';
+    const line = odds.short > 0 ? `About ${fmt(odds.short)} stage${odds.short === 1 ? '' : 's'} short of felling it in its ${clock / 60} minutes${lasts ? `; you would last ${span} without food` : ''}.`
         : `You would fell it in time${lasts}.`;
     return { falls, door, open, line, cls: odds.short > 60 ? 'ready-bad' : odds.short > 0 || odds.seconds < clock * 0.6 ? 'ready-close' : 'ready-good' };
 }
@@ -2729,7 +2730,7 @@ function capePicks(state) {
     // skill capes, festival cloaks bought, and the clan's cloak (data/clanhall.js)
     const earned = [...capesEarned(state), ...festivalCloaksOwned(state), ...(capeEarned(state, CLAN_CLOAK.skill) ? [CLAN_CLOAK] : [])];
     // the Unsung's crown (data/endboss.js), in the helm's place: on or off, whatever cape he wears
-    const crown = unsungFalls(state) ? `<button class="cape-pick crown-pick${state.hero.crown ? ' on' : ''}" onclick="FI.setCrown(${!state.hero.crown})" aria-label="The crown of the Cradle" aria-pressed="${!!state.hero.crown}" title="The crown of the Cradle, worn in your helm's place">${sprite('hero/crown', { scale: 2 })}</button>` : '';
+    const crown = unsungFalls(state) ? `<button class="cape-pick crown-pick${state.hero.crown ? ' on' : ''}" onclick="FI.setCrown(${!state.hero.crown})" aria-label="The crown of the Cradle" aria-pressed="${!!state.hero.crown}" title="The crown of the Cradle, worn in your helm's place">${sprite('crown', { scale: 2 })}</button>` : '';
     if (!earned.length) return crown ? `<div class="cape-picks" role="group" aria-label="Your hero's crown">${crown}</div>` : '';
     const worn = capeWorn(state)?.skill || '';
     const rank = rankFor(state.prestige?.count || 0);
@@ -2959,7 +2960,7 @@ export function renderClan(game, ui, cloud) {
     return `${banner('clan', { extra: `<button class="mini-btn" onclick="FI.refreshSocial()">↻ Refresh</button>` })}
         ${status || rewards ? `<section class="glass-panel ${painted('clanhall', 'center 70%')}">${status}${rewards}</section>` : ''}
         ${body}
-        ${renderLeaderboard(social)}`;
+        ${renderLeaderboard(social, game.state)}`;
 }
 
 /**
@@ -2996,7 +2997,7 @@ function lifeLine(e) {
         case 'pet': { const p = petById(e.value); return p ? [petSprite(p.id), `found ${p.name}`] : null; }
         case 'unique': { const k = parseUniqueKey(e.value); const u = k && uniqueAt(k.id, k.tier); return u ? [`uniq/${k.id}`, `won the ${u.name}`] : null; }
         case 'trial': return n >= 1 ? [FEATURES.trials?.icon || 'crown', `has cleared ${fmt(n)} Trial tier${n === 1 ? '' : 's'}`] : null;
-        case 'unsung': return n >= 1 ? ['hero/crown', n === 1 ? 'felled the Unsung' : `felled an ${doorName(n - 1)}`] : null;
+        case 'unsung': return n >= 1 ? ['crown', n === 1 ? 'felled the Unsung' : `felled an ${doorName(n - 1)}`] : null;
         case 'ascension': return n >= 1 ? [FEATURES.ascension?.icon || 'token', n === 1 ? 'Ascended for the first time' : `Ascended: Ascension ${roman(n)}`] : null;
         default: return null;
     }
@@ -3288,21 +3289,24 @@ function clanStandings(social) {
         ${last ? `<div class="small muted last-week">Last week: ${last}</div>` : ''}`;
 }
 
-const BOARD_METRICS = { bestStage: 'Best stage', totalLevel: 'Total level', titanKills: 'Titans', dungeonClears: 'Dungeon clears', weeklyTrial: "Week's Trial" };
+const BOARD_METRICS = { bestStage: 'Best stage', totalLevel: 'Total level', titanKills: 'Titans', dungeonClears: 'Dungeon clears', weeklyTrial: "Week's Trial", unsung: UNSUNG.place };
+const NO_WEEK = new Set(['weeklyTrial', 'unsung']);   // (one is the week's already, the other is for good)
 
-function renderLeaderboard(social) {
+function renderLeaderboard(social, state) {
+    // (the Cradle's, once its door is in sight)
+    const metrics = Object.entries(BOARD_METRICS).filter(([id]) => id !== 'unsung' || doorInSight(state));
     const board = social.leaderboard;
     const consent = social.optIn
         ? `<p class="small">You are listed by your username with numbers the server works out from your cloud save. <button class="mini-btn" onclick="FI.setLeaderboardConsent(false)">Leave the leaderboards</button></p>`
-        : `<p class="small">Leaderboards are opt-in. Joining lists your <b>username</b> with your best stage, total level, Titans and dungeon clears — worked out on the server from your cloud save, never from numbers the game sends. You can leave at any time. <button class="prestige-btn" onclick="FI.setLeaderboardConsent(true)">Join the leaderboards</button></p>`;
+        : `<p class="small">Leaderboards are opt-in. Joining lists your <b>username</b> with your best stage, total level, Titans and dungeon clears${doorInSight(state) ? ', and the day you felled the Unsung' : ''} — worked out on the server from your cloud save, never from numbers the game sends. You can leave at any time. <button class="prestige-btn" onclick="FI.setLeaderboardConsent(true)">Join the leaderboards</button></p>`;
     // the week's Trial ranks a run by its share of the player's own best stage (api/index.js): the share, then the stage
-    const value = e => (Number.isFinite(e.share) ? `${Math.round(e.share * 100)}% <small class="muted">stage ${fmt(e.value)}</small>` : fmt(e.value));
+    const value = e => (board.metric === 'unsung' ? `${esc(doorName(e.value - 1))}${e.at ? ` <small class="muted">${esc(DAY_MONTH.format(new Date(e.at)))}</small>` : ''}` : Number.isFinite(e.share) ? `${Math.round(e.share * 100)}% <small class="muted">stage ${fmt(e.value)}</small>` : fmt(e.value));
     const shared = board?.entries?.some(e => Number.isFinite(e.share));
     const rows = board ? board.entries.map(e => `<tr class="${e.you ? 'you-row' : ''}"><td>${e.rank}</td><td>${esc(e.username)}</td><td>${value(e)}</td></tr>`).join('') : '';
     return `<section class="glass-panel ${painted('hall', 'center 60%')}">
         <div class="panel-header"><h2>Leaderboards</h2>
-            <div class="btn-row">${Object.entries(BOARD_METRICS).map(([id, label]) => `<button class="mini-btn ${social.metric === id ? 'active' : ''}" onclick="FI.boardMetric('${id}')">${esc(label)}</button>`).join('')}
-            ${social.metric === 'weeklyTrial' ? '' : `<button class="mini-btn ${social.period === 'week' ? 'active' : ''}" onclick="FI.boardPeriod('${social.period === 'week' ? 'all' : 'week'}')">${social.period === 'week' ? 'This week' : 'All time'}</button>`}</div></div>
+            <div class="btn-row">${metrics.map(([id, label]) => `<button class="mini-btn ${social.metric === id ? 'active' : ''}" onclick="FI.boardMetric('${id}')">${esc(label)}</button>`).join('')}
+            ${NO_WEEK.has(social.metric) ? '' : `<button class="mini-btn ${social.period === 'week' ? 'active' : ''}" onclick="FI.boardPeriod('${social.period === 'week' ? 'all' : 'week'}')">${social.period === 'week' ? 'This week' : 'All time'}</button>`}</div></div>
         ${consent}
         ${board ? (rows ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>#</th><th>Player</th><th>${shared ? 'Share of best stage' : `${esc(board.label)}${board.period === 'week' ? ' (this week)' : ''}`}</th></tr></thead><tbody>${rows}</tbody></table></div>${board.me && board.me.rank > 50 ? `<p class="small">You: #${board.me.rank} (${value(board.me)})</p>` : ''}` : '<p class="muted small">Nobody on this board yet.</p>') : ''}
     </section>`;

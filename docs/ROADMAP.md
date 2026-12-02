@@ -1743,7 +1743,10 @@ Keeping it running:
   - **A land known** (R34, P-044) stands behind his portrait; **companions** of the eight dungeon bosses (P-030), **gilded
     pets** and **trimmed capes** (P-040), all for looks; medals for the same deed show their next rung only (P-118)
   - **The fight in a small window** that stays on top (R37, P-105), in Chrome on a computer
-- [ ] **Landing 6b**: the end boss at stage 2,000 (R30) and the music (R36)
+- [ ] **Landing 6b** (under way on `build/p7`):
+  - **The Unsung** (R30, P-021, P-029; DESIGN §3.42): a door beside stage 2,000, one boss of two minutes in two forms, a crown, the medal
+    Lullaby, Echoes every 1,500 stages deeper and a board of who felled it first
+  - the music (R36)
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
 A rule to settle (the owner's call):
@@ -1758,7 +1761,7 @@ The long game (the research's last items):
 - [x] **Something to reach past stage 500** (M): past it only the records and the calendar were left. Now a
       Lord every 100 stages, the strata coming round past Pandemonium, and a medal every 500 (the endless climb,
       third part, below)
-- [ ] **An end boss** (M): Landing 6b
+- [ ] **An end boss** (M): built, in Landing 6b
 - [ ] **Early Ascensions that each open something new** (M): the first two are built (Landing 6a); the third and fourth wait for
       the owner's pick among options with numbers
 - [x] **A cape for 100% completion**: dropped (the owner, 2 December 2026: there is no 100%, the game is added to all the time)

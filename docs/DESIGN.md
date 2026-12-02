@@ -544,7 +544,7 @@ the Abyss goes on with a depth counter and steeper growth, in named strata.
 - **Records** (`recordsOf` in `src/core/modifiers.js`; the owner's choice 2, from
   `incremental-math.md` A1.3): every 25 stages of all-time best and each of the eight dungeon uniques found
   (once, whatever its tier; held until 22 October 2026) is a record, a dungeon Seal two (§3.11), and so is each Trial
-  tier cleared (§3.26); each multiplies what the tokens give by 1.05 (stage 300 with five uniques: ×2.29). Held
+  tier cleared (§3.26) and each fall of the Unsung (§3.42); each multiplies what the tokens give by 1.05 (stage 300 with five uniques: ×2.29). Held
   tokens alone make each late run add less (+0.8% a run after the hundredth); a record lifts the whole
   stock. A new 25-stage record is a card ("Your tokens are ×1.05 stronger"), and a unique's card says
   so too, once the player has tokens; the token chip's tip counts them. **Every 50 levels of the skills
@@ -2636,6 +2636,40 @@ no 100%).
 The companions and the gilded forms are kept in `meta.finds` too: a page still running the older game drops the keys it doesn't know,
 and a hundred hours' find would go with them. `test/hunt.test.mjs`, `test/collections.test.mjs`; `tools/shots.mjs beasts,beastcard,hunting,landpicks,pets,companions,capes,medals,petfight`.
 
+### 3.42 The Unsung: the boss the Lords' lines lead to
+
+R30 (the research loop's P-021 and P-029, notes 009; Landing 6b; `src/data/endboss.js`, `src/systems/endboss.js`). The owner left its name, look and
+place to me (2 December) and set its limits: no credits, plain phases, and nothing that reads as the end. The Lords' lines (§3.38) had already said
+who it is: the Choir was singing something to sleep, Pandemonium was its lid, the Orb saw it open one eye, the Weaver's seams let it look
+through, and a crown waited that the Hollow King could not wear. So: the **Unsung**, in the **Cradle**, behind a door beside the stair.
+
+- **The door** shows from best stage 1,500 (`sight`, the Hollow King's fall; the disclosure `cradle`) and opens at 2,000 (`from`): a panel on the
+  Dungeons tab and a pin on the map's margin, where the map has ended and the stair has not. Off the ladder: a hero already past walks in, and the climb
+  goes on before and after. As his best stage comes to a door a card says so (`doorOpens`).
+- **The fight** (`combat.mode` 'unsung'; `systems/resume.js` `specialFight` names the fights that interrupt him, one at a time). One boss, 120 s, begun by hand
+  at full health, no limit on the tries and nothing spent; he goes back to what he was doing; never begun while away, and a reload ends a try. Its
+  first form is a great eye; at half its health it rises (`unsungRises`: however hard the blow it stops there, so both forms are fought) and hits 1.6 times as hard.
+- **Its strength** is a stage boss's a tenth past its door (2,200 at 2,000), its health ×3.6 for four times the clock, its blow ×150: past stage 2,000 a stage boss's blow is
+  0.03–0.16% of the health of a hero at his wall (live heroes and simulated ones), so nothing but attack had mattered since stage ~700. Measured with `tools/unsung.mjs` on
+  the simulated heroes at their walls, as the strength of the door each fells in half his tries, against his best stage:
+
+| Hero | No food | Plenty of food | Dishes | Blade, 31 points, fed | Bulwark, 31 points, fed (dishes) |
+|---|---|---|---|---|---|
+| Best 1,700 (three seeds) | −70, −70, −60 | −10, −20, −20 | 42–94 | | |
+| Best 2,000 (three seeds) | −30, −50, −40 | 0, −10, 0 | 18–26 | +10, 0, +10 | −10, −20, 0 (5–18) |
+
+  So the door at 2,000 falls to a fed hero at about 2,200, to an unfed one 30–50 stages later, in 90–115 s, without a strike; each build has its place (the Blade a little
+  deeper, the Bulwark on a few dishes).
+- **How he stands** is told in stages and seconds (`unsungOdds`): a hundred stages are a factor of 31, so a share of its health would read 0% for weeks.
+- **Its fall** pays as a boss's first fall; it is a record (`recordsOf`); the first time the medal Lullaby (×1.1 attack, defence and health, as the deep medals) and the crown, a look worn in the
+  helm's place (`hero.crown`, beside the capes in Settings; a clanmate sees it). A chapter's card, kept until it is closed, names what it left and the next door; the Chronicle and the clan's life keep the
+  day.
+- **Echoes**: the next door stands 1,500 stages deeper (3,500, 5,000, ... to the stages' end, and further when they go deeper), a round of the strata, where Pandemonium ends on a Lord's stage again. The deepest live
+  hero stood at about 3,450 on 2 December.
+- **First to fell** (P-029) is a leaderboard, "The Cradle": falls, then whoever came first (`felledAt` in the server's numbers, the upload it came in). Opt-in as the boards are; it shows once the door is in sight.
+- **Saves:** `unsung` { falls, best, tries, firstAt, before }, kept in `meta.unsung` too for a page running the older game; falls are never more than the doors his best stage has come to. Its place is the Maw's
+  painting cast violet until it has one of its own. `test/endboss.test.mjs`, the API test "the Cradle's board"; `tools/shots.mjs cradleshut,cradle,cradlemap,unsung,unsungrisen,unsungfalls,crown`.
+
 ## 4. The modifier pipeline
 
 `collectModifiers(state)` in `src/core/modifiers.js` gathers every bonus — gear and affixes, combat
@@ -3161,6 +3195,7 @@ src/systems/          skilling · combat · dungeon (runs, chests, uniques found
                       · reentry (the welcome-back's strip of the world, how a gap in play is told, §3.16)
                       · hunt (the bestiary's hunts: a kind, or a land's kinds in turn, §3.41) · wall (a run at its wall, §3.39)
                       · talents (the War Tree and its two builds) · charms · chronicle (the Records' story)
+                      · endboss (the Unsung's door, fight and Echoes, §3.42) · resume (what a special fight gives back)
 src/ui/               render.js (HTML per tab, the sidebar, the armory, the battle dock, the phone hotbar) · scene.js (the
                       battle scene above the Combat tab) · stage.js (the hero at work above each skill tab) ·
                       features.js (each place's painting, one line and rules: unlock cards, banners, About cards) ·
@@ -3201,7 +3236,8 @@ tools/                simulate.mjs (whole-game balance sim, play styles) · paci
                       bootcheck.mjs (the ways back through the game in Chromium: the bar, a server fast, late or winning, a
                       reload mid-replay, a hidden tab, the strip; with --against, the games they end in compared with an
                       older folder's) · bootlib.mjs (what those two share) ·
-                      smallwindow.mjs (the fight's small window opened and played in a real browser)
+                      smallwindow.mjs (the fight's small window opened and played in a real browser) ·
+                      unsung.mjs (how deep a door's Unsung a saved hero fells)
 docs/                 DESIGN.md (this) · ROADMAP.md · art/gemini.md (prompts for the paintings) · reports/ ·
                       research_notes/
 ```

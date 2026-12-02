@@ -12,7 +12,7 @@
 //   TRIALS, TALENTS, TREES, EVENTS, EVENT_MILESTONES, EVENT_SHOP, CROPS, FARMING_PLOTS, AGILITY_SLOTS, CAMP_UPGRADES, LOOKS,
 //   METALS, SMELTING_RECIPES, TOOLS, GEM_TIERS, JEWEL_BARS, GEAR_TIERS, RARITIES, AFFIXES, TIER_WEAR_LEVEL,
 //   PLACE_GAPS_MS, UNLOCKS, GEM_FIND_CHANCE, BAIT_EXTRA_CHANCE, HALL, HALL_ROOMS, HALL_STAGES, giftWorth(id), CLAN_QUESTS,
-//   QUEST_STEPS, QUEST_STEP_WORK, QUEST_MIN_MEMBERS, QUEST_SHARE_CAP, FESTIVALS, and every
+//   QUEST_STEPS, QUEST_STEP_WORK, QUEST_MIN_MEMBERS, QUEST_SHARE_CAP, FESTIVALS, UNSUNG, and every
 //   other constant those files export
 //   UPDATE_CHECK_MS, UPDATE_BACK_MS (how often an open game looks for a new version)    ui/update.js
 //   THREAT_SHARE (a blow under this share of the hero's health doesn't count for gear)  systems/worth.js
@@ -57,6 +57,7 @@ import * as clanhall from '../../src/data/clanhall.js';
 import * as clanquests from '../../src/data/clanquests.js';
 import * as clanfeed from '../../src/data/clanfeed.js';
 import * as festivals from '../../src/data/festivals.js';
+import * as endboss from '../../src/data/endboss.js';
 import * as update from '../../src/ui/update.js';
 import * as worth from '../../src/systems/worth.js';
 import * as saver from '../../src/ui/saver.js';
@@ -66,7 +67,7 @@ import * as ui from './ui.mjs';
 export const scope = Object.freeze({
     ...ui, ...xp, ...formulas, ...modifiers, ...pace, ...resources, ...skills, ...workshop, ...items, ...zones, ...strata,
     ...dungeons, ...perks, ...pets, ...achievements, ...capes, ...ranks, ...trials, ...talents, ...charms, ...ascension, ...events,
-    ...farming, ...agility, ...camp, ...looks, ...mastery, ...bestiary, ...unlocks, ...daily, ...minigame, ...skilling, ...social, ...potions, ...clanhall, ...clanquests, ...clanfeed, ...festivals, ...update, ...worth, ...saver,
+    ...farming, ...agility, ...camp, ...looks, ...mastery, ...bestiary, ...unlocks, ...daily, ...minigame, ...skilling, ...social, ...potions, ...clanhall, ...clanquests, ...clanfeed, ...endboss, ...festivals, ...update, ...worth, ...saver,
     // two names clash (bestiary's and ascension's starsFor): both kept, by what they count
     bestiaryStarsFor: bestiary.starsFor, ascensionStarsFor: ascension.starsFor, starsFor: undefined
 });

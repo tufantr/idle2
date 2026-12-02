@@ -6,6 +6,13 @@
 
 export const CHANGES = [
     {
+        id: '2026-12-30',
+        lines: [
+            { place: 'unsung', need: 'seen:cradle', text: 'A door beside the stair, open from stage 2,000: the Cradle, on the Dungeons tab and off the map\'s edge.' },
+            { place: 'unsung', need: 'seen:cradle', text: 'The leaderboards have the Cradle too: who has been through its door, and who was first.' }
+        ]
+    },
+    {
         id: '2026-12-23',
         lines: [
             { place: 'trials', need: 'seen:ascended', text: 'A ninth Trial, Hold the Line, opens with your first Ascension: for a hero who can take a blow.' },

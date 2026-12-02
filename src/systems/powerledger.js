@@ -33,7 +33,7 @@ const SOURCES = [
     { id: 'tokens', label: 'tokens (with records)', name: 'Prestige tokens', without: s => ({ ...s, prestige: { ...s.prestige, tokens: 0 } }),
         note: (s, r) => `${Math.round(s.prestige.tokens || 0)} tokens x records ${r.mult.toFixed(2)}` },
     { id: 'records', of: 'tokens', label: '  of which records', name: 'Records',
-        note: (s, r) => `${r.count} records: ${r.stages} stage, ${r.skills} skill, ${r.uniques} unique, ${r.seals} seal, ${r.trials} trial, ${r.laurels} laurel` },
+        note: (s, r) => `${r.count} records: ${r.stages} stage, ${r.skills} skill, ${r.uniques} unique, ${r.seals} seal, ${r.trials} trial, ${r.laurels} laurel, ${r.unsung} cradle` },
     { id: 'camp', label: 'camp', name: 'The camp', without: s => ({ ...s, camp: {} }), note: s => `${s.camp?.whetstone || 0} levels each` },
     { id: 'legacy', label: 'Legacy', name: 'Legacy', without: s => ({ ...s, prestige: { ...s.prestige, count: 0 } }), note: s => `${s.prestige.count} prestiges` },
     { id: 'banner', label: 'clan banner', name: 'The clan banner', without: s => ({ ...s, clanBanner: null }), note: s => `${s.clanBanner?.kills || 0} levels felled` },

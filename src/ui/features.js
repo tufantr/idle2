@@ -146,7 +146,7 @@ export const FEATURES = {
         points: ['Deal as much damage as you can before the time runs out. Clicking helps.', `Each Titan you bring down is gone for good and leaves +${pc(TITAN_BONUS.atkMult)} attack and health. From the ${TITAN_LATE_FROM + 1}st, they stand closer together and leave half as much.`,
             `One attempt an hour; unused ones wait for you, up to ${TITAN_BANK}.`, 'When the fight is over, your hero goes back to what he was doing.'] },
     // the Unsung (data/endboss.js), on the Dungeons tab and the map
-    unsung: { name: UNSUNG.place, art: UNSUNG.art, icon: 'hero/crown', blurb: 'A door beside the stair, and what the Choir was singing to sleep.',
+    unsung: { name: UNSUNG.place, art: UNSUNG.art, icon: 'crown', blurb: 'A door beside the stair, and what the Choir was singing to sleep.',
         points: [`One boss, in one fight of ${UNSUNG.timeMs / 60000} minutes, begun by you. At half its health it rises, and hits ${UNSUNG.risenBlow} times as hard.`,
             `It is as strong as the bosses a tenth past its door: at stage ${UNSUNG.from.toLocaleString('en-US')}, a hero of about ${Math.round(UNSUNG.from * UNSUNG.reach).toLocaleString('en-US')} fells it.`,
             'Its blows count again, so bring food, or a War Tree build that stays up. Your camp counts too: go in at the end of a run, at your wall.',
@@ -171,7 +171,7 @@ export const FEATURES = {
             `Each level felled raises the clan banner for every member, fought or not, until the week ends: ×${CLAN_BANNER[1]} attack, defence and health at the first, ×${CLAN_BANNER[CLAN_BANNER.length - 1]} at the last. The more members fight, the further it goes. Joined mid-week, it is yours from Monday (a clan's first week, at once).`,
             ...clanRankingPoints(),
             `A clan's owner who hasn't played for ${LEADER_AWAY_DAYS} days hands it to the longest-serving member who plays.`,
-            `Clan life lists members' moments as their games upload: a new best stage at each hundred, a skill at 99, a pet, a unique, Trial tiers, an Ascension. Each stays ${FEED_DAYS} days.`]; } },
+            `Clan life lists members' moments as their games upload: a new best stage at each hundred, a skill at 99, a pet, a unique, Trial tiers, an Ascension, the Unsung's fall. Each stays ${FEED_DAYS} days.`]; } },
     // behind the "?" of the hero's power panel (ui/render.js renderPowerModal; systems/powerledger.js)
     power: { name: 'Sources of power', art: 'armory', focus: 'center 62%', icon: 'item/Weapon/6', blurb: "What each source adds to your hero's attack, defence and health, right now.",
         points: ["Each share is that source's part of how far your hero can climb: its attack counted in the stages it is worth against a boss's clock, its defence and health in the stages they are worth against a boss's blow.",
