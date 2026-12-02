@@ -19,7 +19,7 @@ Everything here is in **Settings**, under Options; the **?** beside Options says
 
 ## Sound and vibration
 
-- **Sound** switches every sound off, and the slider sets how loud they are.
+- **Sound** switches every sound off, and the slider sets how loud they are. The **music** has a slider of its own beside it: all the way down is none. It plays only while the game is in view.
 - **Vibration**, on a phone with a motor, has a switch of its own.
 - **Blows heard** plays every hit, or only crits and kills.
 - **Chime** is the bell for a mini-game chance. No sound is needed to play: everything heard is also shown.

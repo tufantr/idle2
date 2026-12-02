@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 import { playLink, startsAsGuest } from '../src/core/door.js';
 import { renderSettings, renderAuthModal, PAINTINGS } from '../src/ui/render.js';
+import { MUSIC_READY } from '../src/data/music.js';
 import { Game } from '../src/game.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,7 +35,7 @@ test('Settings says how the game was made, and its count of paintings is the fil
     const html = renderSettings(new Game(null, 1_760_000_000_000), {}, null);
     const foot = html.slice(html.lastIndexOf('<section'));
     assert.match(foot, /How it was made/, 'at the foot of Settings');
-    for (const words of [`The ${PAINTINGS} paintings were made with Google Gemini, an AI`, 'Dungeon Crawl Stone Soup', 'CC0', 'drawn by the game\'s code', 'made by the game\'s code as you play', 'written with an AI, Claude', 'SIL Open Font License']) {
+    for (const words of [...(MUSIC_READY ? ['made for the game with Taksym', 'by an AI (Google\'s Lyria)'] : ['There are no recordings']), `The ${PAINTINGS} paintings were made with Google Gemini, an AI`, 'Dungeon Crawl Stone Soup', 'CC0', 'drawn by the game\'s code', 'made by the game\'s code as you play', 'written with an AI, Claude', 'SIL Open Font License']) {
         assert.ok(foot.replace(/&#39;/g, "'").includes(words), words);
     }
 });

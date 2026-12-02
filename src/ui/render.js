@@ -2869,7 +2869,8 @@ function madeWith() {
         <ul class="made-list small">
             <li>The ${PAINTINGS} paintings were made with Google Gemini, an AI, then cut, cropped and scaled by script; one was retouched by hand.</li>
             <li>The pixel sprites are tiles from Dungeon Crawl Stone Soup, drawn by its artists and free for anyone to use (CC0). The ores, bars, logs, fish, crops and a few other pictures are drawn by the game's code in the same style.</li>
-            <li>The sounds are made by the game's code as you play. There are no recordings.</li>
+            ${MUSIC_READY ? `<li>The music is an album made for the game with Taksym, its owner's own music project, by an AI (Google's Lyria).</li>
+            <li>The other sounds are made by the game's code as you play.</li>` : `<li>The sounds are made by the game's code as you play. There are no recordings.</li>`}
             <li>The game's code and its words were written with an AI, Claude.</li>
             <li>The type is Cinzel and Outfit, under the SIL Open Font License.</li>
         </ul>

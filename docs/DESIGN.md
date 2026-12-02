@@ -2690,6 +2690,20 @@ through, and a crown waited that the Hollow King could not wear. So: the **Unsun
 - **Saves:** `unsung` { falls, best, tries, firstAt, before }, kept in `meta.unsung` too for a page running the older game; falls are never more than the doors his best stage has come to. Its place has its own
   painting (`cradle`, Gemini, 2 December 2026: a crib's ribs of stone, a mobile of small bells, a round door shut like an eye with gold light along its seam). `test/endboss.test.mjs`, the API test "the Cradle's board"; `tools/shots.mjs cradleshut,cradle,cradlemap,unsung,unsungrisen,unsungfalls,crown`.
 
+### 3.43 Music
+
+R36 (the research loop's P-012; Landing 6b, December 2026): an album of ten quiet instrumental pieces, one for each kind of place (`src/data/music.js` `placePiece`: the menus and the work, the first lands, caves and marshes, the
+heights, fire, the Abyss, its built halls, the dungeons, the Titan and the clan's boss, the Unsung). Made with Taksym, the owner's music service, by an AI, and said so in the credits; the plan, the sound and how a take is
+chosen are in `docs/art/music.md`. The menus' piece plays where a place's own isn't made yet.
+
+- **Under an idle game:** it starts at 30% (`MUSIC_VOLUME`, squared and a half, so halfway sounds like half), below the game's own sounds. A slider in Settings beside the sound's, which mutes it with the rest; a browser that
+  asks for little data gets none until the slider is moved. Nothing is downloaded before the first touch, nor by a player who keeps it off; a piece is about 2 MB, and the browser keeps it.
+- **It holds still:** a place's piece comes in once the place has held for five seconds, crossing over three and a half, so a look at another tab changes nothing (`src/ui/music.js`). Out of sight it stops and the player rests.
+- **It goes round to the sample:** a take is cut on its bars, its last five seconds crossed over its first five by `tools/music.py`, and the browser repeats exactly that loop. (Two players crossed live were 80 to 200 ms off the
+  beat in Safari's engine, which doesn't say to the moment where a file is. A metronome through the real player: every beat 500 ms apart across the seam in Chromium, WebKit and Firefox.) Files and player run at 32 kHz, as
+  converting the rate took two to three times as long as unpacking; two pieces stay unpacked (40 MB each), one on a small phone.
+- Tests: `test/music.test.mjs` (which piece, a made-up browser).
+
 ## 4. The modifier pipeline
 
 `collectModifiers(state)` in `src/core/modifiers.js` gathers every bonus — gear and affixes, combat
@@ -3223,7 +3237,7 @@ src/ui/               render.js (HTML per tab, the sidebar, the armory, the batt
                       sprites.js (atlas cells for monsters, items, perks, tools, glyphs and the hero's layers, in the look picked) · sound.js (synthesized
                       sounds and haptics) · rewards.js (celebrations, the daily crate) · actionfx.js (what each
                       finished action makes, popping off its target) · update.js (when an open page looks for a
-                      newer version) · saver.js (the battery saver: a page left alone draws less) · smallwindow.js (the
+                      newer version) · saver.js (the battery saver: a page left alone draws less) · music.js (the pieces' player, §3.43) · smallwindow.js (the
                       fight in a small window on top of everything, §3.23) · announce.js (the
                       polite lines for screen readers, the fight in words) · reentry.js (the bar time away is replayed
                       behind, the report's strip) · format.js

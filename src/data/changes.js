@@ -8,6 +8,7 @@ export const CHANGES = [
     {
         id: '2026-12-30',
         lines: [
+            { place: 'camp', text: 'The game has music: a quiet piece for each kind of place. Its slider is in Settings; the sound button turns it off with the rest.' },
             { place: 'unsung', need: 'seen:cradle', text: 'A door beside the stair, open from stage 2,000: the Cradle, on the Dungeons tab and off the map\'s edge.' },
             { place: 'unsung', need: 'seen:cradle', text: 'The leaderboards have the Cradle too: who has been through its door, and who was first.' },
             { place: 'trials', need: 'seen:shield_arm', text: 'Your third Ascension opens a tenth Trial, Shield Arm: your hero strikes with his defence, and his attack counts for nothing.' },

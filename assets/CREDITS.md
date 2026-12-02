@@ -62,6 +62,12 @@ are DCSS plant tiles (the scrub nettle and a starflower, CC0); their cards were 
 `og-image.jpg`, the picture beside a link to the game, is the game's own fight (the Ember Volcano's Gemini
 painting and the DCSS sprites above) with its title, rendered by `tools/preview.mjs`.
 
+## Music
+
+`music/*.mp3` is an album made for the game in December 2026 with **Taksym** (https://taksym.com), the game's owner's own music project, whose engine is Google's Lyria 3.5, an AI: ten instrumental pieces for
+the same few players in a small room, the plan in `docs/art/music.md`. Taksym made and mastered several versions of each, the owner picked one by ear, and `tools/music.py` made it a loop at the game's loudness.
+The game's own sounds are made by its code (`src/ui/sound.js`).
+
 ## Type
 
 `fonts/` holds the game's two typefaces, served by the game and the wiki from their own server since November 2026 (until
