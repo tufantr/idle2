@@ -1041,6 +1041,10 @@ button.plot-card:hover { transform: translateY(-2px); border-color: rgba(240, 19
 @media (max-width: 600px) { .clan-boss-face { width: 56px; height: 56px; } .clan-boss-face .spr { transform: scale(0.8); } }
 
 .event-panel { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+/* a festival's painting is bright (Midwinter's snow and sky): the time beside its name in the page's own ink, on a shadow */
+.festival-panel .panel-header .muted { color: var(--text-main); text-shadow: 0 1px 3px rgba(5, 8, 16, 0.95), 0 0 12px rgba(5, 8, 16, 0.8); }
+.festival-panel p { text-shadow: 0 1px 3px rgba(5, 8, 16, 0.9); }
+.festival-go { margin-top: 12px; }
 .chip.festival::before { display: none; }  /* the token sprite is its coin */
 .chip.festival b { color: #fde68a; }
 .chip.festival .spr { margin: -4px 0 -4px -2px; }

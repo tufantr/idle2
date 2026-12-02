@@ -45,6 +45,7 @@
 //   node tools/shots.mjs --fresh                  # a brand-new player's first minutes: the title card, the first
 //                                                 # fight, the first skill at work, the first place to open
 //   node tools/shots.mjs <tabs> --reduced         # with reduced motion asked for (<name>-still-<width>.png)
+//   node tools/shots.mjs <tabs> --on=2026-12-20   # as it looks that day, by the browser's clock (a festival, a week's end)
 //
 // Writes shots/<name>-<width>.png (git-ignored) and exits 1 on overflow or errors.
 // Needs Playwright, once:  npm i --no-save playwright && npx playwright install chromium
@@ -488,6 +489,8 @@ try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch {
 const args = process.argv.slice(2);
 const fresh = args.includes('--fresh');
 const reduced = args.includes('--reduced');   // as a player who asks for less motion sees it (pictures named <name>-still-<width>.png)
+const on = args.find(a => a.startsWith('--on='))?.slice(5);   // the day it is for the page (noon UTC)
+if (on && !Number.isFinite(Date.parse(`${on}T12:00:00Z`))) { console.error(`--on wants a day, as 2026-12-20: ${on}`); process.exit(2); }
 const tabs = (args.find(a => !a.startsWith('--')) || DEFAULT_TABS.join(',')).split(',').filter(Boolean);
 
 // The game is ES modules, which need HTTP and the right content types: a small static server.
@@ -511,6 +514,7 @@ const problems = [];
 /** A page that records errors; requests the static server can't answer (the API) don't count. (The fonts are the game's own.) */
 async function open(viewport, url, { clan = false } = {}) {
     const ctx = await browser.newContext({ viewport, ...(reduced ? { reducedMotion: 'reduce' } : {}) });
+    if (on) await ctx.clock.install({ time: new Date(`${on}T12:00:00Z`) });
     if (clan) {   // signed in, the API answered here (CLAN_SHOTS)
         await ctx.addInitScript(token => localStorage.setItem('fantasyIdle.jwt', token), FAKE_TOKEN);
         await ctx.route('**/api/**', clanApi());
