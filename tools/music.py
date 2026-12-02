@@ -174,7 +174,10 @@ def loop_of(path, m):
     power = lambda y: float(np.mean(y ** 2))
     around = (power(x[k: 2 * k]) + power(x[n - k: n])) / 2
     best = None
-    for p in np.linspace(0.5, 1, 11):   # (0.5 for music that differs, 1 for the same notes twice: whichever leaves no dip and no swell)
+    a, b = x[:k], x[n:]
+    same = float(np.sum(a * b) / np.sqrt(np.sum(a ** 2) * np.sum(b ** 2) + 1e-12))
+    # (the end is the beginning again, as Taksym cuts them: the straight line gives it back as it was. Else from 0.5, for music that differs, to 1: whichever leaves no dip and no swell)
+    for p in [1.0] if same > 0.9 else np.linspace(0.5, 1, 11):
         mixed = x[:k] * t ** p + x[n:] * (1 - t) ** p
         off = abs(10 * np.log10(power(mixed) / around + 1e-12))
         if best is None or off < best[0]:
