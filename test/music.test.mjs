@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PIECES, PIECE_SECONDS, MUSIC_READY, MUSIC_VOLUME, pieceFor, placePiece, musicVolume } from '../src/data/music.js';
-import { createMusic, FADE_MS, EDGE, STEADY_MS } from '../src/ui/music.js';
+import { createMusic, FADE_MS, EDGE, RATE, STEADY_MS } from '../src/ui/music.js';
 import { STRATA, STRATA_FROM, STRATUM_STAGES } from '../src/data/strata.js';
 import { ZONES, STAGES_PER_ZONE } from '../src/data/zones.js';
 import { cleanOptions } from '../src/data/settings.js';
@@ -49,6 +49,7 @@ test('the tool that asks for the pieces and makes them into files knows each of 
     const list = tool.slice(tool.indexOf('PIECES = {'), tool.indexOf('def prompt_of'));
     assert.deepEqual([...list.matchAll(/^ {4}'(\w+)': \(/gm)].map(m => m[1]), Object.keys(PIECES));
     assert.ok(tool.includes(`EDGE = ${EDGE} `), 'and how much of a loop is repeated at the file\'s ends');
+    assert.ok(tool.includes(`RATE = ${RATE} `), 'and the rate the player runs at, so nothing is converted');
 });
 
 test('a piece with a length has its file, about as long as a piece is, and the other way round', () => {
@@ -59,7 +60,7 @@ test('a piece with a length has its file, about as long as a piece is, and the o
 });
 
 /** A browser's audio as far as the player asks of it: ramps end at once, a piece comes `late` ticks of the loop after it is asked for, or not at all (`refuse`). */
-function fakeParts({ seconds = 145, refuse = false } = {}) {
+function fakeParts({ seconds = 145, refuse = false, kept = 2 } = {}) {
     const sources = [];   // every piece begun: { file, startedAt, from, loop, loopStart, loopEnd, stopped }
     const asked = [];     // every file asked for
     let t = 0;
@@ -72,6 +73,7 @@ function fakeParts({ seconds = 145, refuse = false } = {}) {
         /** Where in its file a source is: going round between its loop's ends. */
         at: s => { let x = s.from + (t - s.startedAt); while (x >= s.loopEnd) x -= s.loopEnd - s.loopStart; return x; },
         make: {
+            kept,
             context() {
                 parts.contexts++;
                 parts.context = { state: 'suspended', destination: {}, get currentTime() { return t; }, createGain: () => node({ gain: param() }),
@@ -160,6 +162,13 @@ test('two pieces are kept unpacked, the menus\' and a place\'s; a third lets the
     await stay('hearth');
     assert.deepEqual(parts.asked.slice(2), [file('wilds'), file('hearth')], 'the one before that is fetched again');
     assert.equal(music.playing, 'hearth');
+    // a small phone keeps the one that plays
+    const small = fakeParts({ kept: 1 });
+    const phone = player(small, () => 0.5);
+    phone.unlock();
+    for (const id of ['hearth', 'meadow', 'hearth']) await run(phone, small, clock, STEADY_MS + FADE_MS + 1500, id);
+    assert.deepEqual(small.asked, [file('hearth'), file('meadow'), file('hearth')]);
+    assert.equal(phone.playing, 'hearth');
 });
 
 test('out of sight, or turned down to nothing, it stops and everything rests; back, it goes on from where it was', async () => {

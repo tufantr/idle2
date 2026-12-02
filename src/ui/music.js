@@ -16,12 +16,11 @@ export const EDGE = 0.25;           // s of the loop repeated at each end of the
 const HUSH_MS = 500;                // out of sight, or turned down to nothing: gone this quickly
 const BACK_MS = 1500;               // and back
 const RETRY_MS = 30000;             // a piece that would not come is asked for again after this
-const KEPT = 2;                     // pieces kept unpacked: the menus' and a place's, so a look at another tab unpacks nothing again (some 35 MB each)
-const RATE = 32000;                 // Hz they are unpacked at: all an MP3 of this size holds, in a quarter less room than the usual 44,100
+export const RATE = 32000;          // Hz of the files (tools/music.py), and so of the whole player: nothing is converted as a piece is unpacked
 
 /**
  * `volume()`: 0 to 1, the player's slider (0 when the game is muted). `ready`: the pieces are there. `make`: the browser's parts, the tests pass their own:
- * { context() -> AudioContext, piece(url, ctx) -> a promise of its AudioBuffer }.
+ * { context() -> AudioContext, piece(url, ctx) -> a promise of its AudioBuffer, kept: how many pieces stay unpacked }.
  */
 export function createMusic({ volume, ready = MUSIC_READY, make = browserParts, seconds = PIECE_SECONDS } = {}) {
     let ctx = null;
@@ -29,7 +28,7 @@ export function createMusic({ volume, ready = MUSIC_READY, make = browserParts, 
     let unlocked = false;
     let deck = null;                // what plays, or is coming in: { id, source, gain }
     const leaving = new Set();      // what fades: the same, with `endAt`
-    const unpacked = new Map();     // id -> AudioBuffer, the last KEPT
+    const unpacked = new Map();     // id -> AudioBuffer, the last `make.kept`
     let fetching = null;            // the piece on its way: its id
     let wanted = null;
     let wantedAt = 0;
@@ -56,13 +55,19 @@ export function createMusic({ volume, ready = MUSIC_READY, make = browserParts, 
     function stop(old) {
         leaving.delete(old);
         try { old.source.stop(); old.source.disconnect(); old.gain.disconnect(); } catch { /* already gone */ }
+        tidy();
+    }
+    /** Let the pieces unpacked longest ago go, past the number kept: never one that sounds or is wanted. */
+    function tidy() {
+        const used = new Set([wanted, deck?.id, ...[...leaving].map(d => d.id)]);
+        for (const id of [...unpacked.keys()]) if (unpacked.size > make.kept && !used.has(id)) unpacked.delete(id);
     }
     function fetchPiece(id, now) {
         if (fetching) return;
         fetching = id;
         make.piece(`${BASE}${id}.mp3`, ctx).then(buffer => {
             unpacked.set(id, buffer);
-            for (const old of [...unpacked.keys()]) if (unpacked.size > KEPT && old !== id && old !== deck?.id) unpacked.delete(old);
+            tidy();
         }, () => { blocked = now + RETRY_MS; }).finally(() => { fetching = null; });
     }
     /** A piece from its beginning, over what plays. */
@@ -124,18 +129,17 @@ export function createMusic({ volume, ready = MUSIC_READY, make = browserParts, 
 }
 
 const browserParts = {
+    // (the menus' piece and a place's, so a look at another tab unpacks nothing again: some 40 MB each; on a small phone the one that plays)
+    kept: typeof navigator !== 'undefined' && navigator.deviceMemory <= 4 ? 1 : 2,
     context() {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
         try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* only Safari has it */ }
-        return new AC({ latencyHint: 'playback' });
+        try { return new AC({ latencyHint: 'playback', sampleRate: RATE }); } catch { return new AC(); }   // (a browser that only knows its own rate converts them)
     },
     async piece(url, ctx) {
         const res = await fetch(url);
         if (!res.ok) throw new Error(`${url}: ${res.status}`);
-        const file = await res.arrayBuffer();
-        let at = ctx;
-        try { at = new OfflineAudioContext(2, 1, RATE); } catch { /* a browser that only unpacks at its own rate */ }
-        return at.decodeAudioData(file);
+        return ctx.decodeAudioData(await res.arrayBuffer());
     }
 };
