@@ -11,7 +11,7 @@ import { deriveStats } from '../core/modifiers.js';
 import { clanBossFor, CLAN_FIGHT_MS, CLAN_BANNER, ENDLESS } from '../data/social.js';
 import { spawnEnemy, enterCombat } from './combat.js';
 import { failDungeon, returnToStages } from './dungeon.js';
-import { doingNow, resumeDoing } from './resume.js';
+import { doingNow, resumeDoing, FIGHT_NAMES, specialFight } from './resume.js';
 import { log } from './progress.js';
 
 const MAX_STRIKES = Math.ceil(CLAN_FIGHT_MS / 250) + 1;   // one a strikeGapMs at most (BALANCE.combat)
@@ -73,7 +73,7 @@ export function startClanFight(game, boss) {
     const state = game.state;
     const c = state.combat;
     if (c.mode === 'clan') return false;
-    if (c.mode === 'titan') { game.emit({ type: 'error', text: 'Finish the Titan fight first.' }); return false; }
+    if (specialFight(c.mode)) { game.emit({ type: 'error', text: `Finish the ${FIGHT_NAMES[c.mode]} fight first.` }); return false; }
     if (state.clanResult) { game.emit({ type: 'error', text: 'Your last attack is still on its way to the clan.' }); return false; }
     const endless = !!boss?.endless;
     if (!boss || (!endless && !(Number(boss.hp) > 0))) { game.emit({ type: 'error', text: "This week's boss is already defeated." }); return false; }

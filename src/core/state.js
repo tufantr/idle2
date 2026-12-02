@@ -33,6 +33,8 @@ import { emptyHall } from '../systems/clanhall.js';
 import { LORDS } from '../data/zones.js';
 import { cleanOptions } from '../data/settings.js';
 import { soundHunt } from '../systems/hunt.js';
+import { specialFight } from '../systems/resume.js';
+import { doorsDownTo } from '../data/endboss.js';
 
 // The perk reset (the owner, 15 October 2026, after the perks deepened and their prices rose): every save from
 // before it gets each perk level back as skill points, once, to spend at today's prices. What a level cost was
@@ -112,6 +114,7 @@ export function createDefaultState(now = Date.now()) {
         dungeonTier: 1,        // the dungeons' open tier: each Seal opens the next (data/dungeons.js; kept in `meta` too)
         uniques: {},           // "<unique>" or "<unique>@<tier>" -> true: every unique found, kept or not (a record; in `meta` too)
         titan: { kills: 0, readyAt: 0, attempts: 0, bestPct: 0, before: null },   // before: what the hero was doing when a fight with it began (systems/dungeon.js)
+        unsung: { falls: 0, best: 0, tries: 0, firstAt: 0, before: null },   // the end boss (systems/endboss.js): its falls and its Echoes', the best try at the door he is at
         clanFight: null,       // the clan boss fight under way (systems/clanfight.js): { week, hp, maxHp, strikes, before, hero, scale }, and { endless, dealt } at the Endless Hydra
         clanResult: null,      // a clan attack fought and not yet sent to the server: { week, strikes, ms, at, endless? }
         clanBanner: { week: '', kills: 0 },   // the clan's banner, as the server last said it: levels felled in that ISO week (data/social.js CLAN_BANNER)
@@ -136,12 +139,12 @@ export function createDefaultState(now = Date.now()) {
         chronicle: [{ t: now, kind: 'start', id: '' }],   // the hero's firsts, with their dates (systems/chronicle.js)
         unlocks: {},
         seen: {},              // pieces of the interface that have opened (systems/disclosure.js)
-        hero: { name: '', look: DEFAULT_LOOK, pet: '', cape: '' },    // the name the player gave the hero ('' is "You"), the look (data/looks.js), the pet at their side ('' for the default), the skill cape worn ('' for the rank's cloak)
+        hero: { name: '', look: DEFAULT_LOOK, pet: '', cape: '', crown: false },    // the name the player gave the hero ('' is "You"), the look (data/looks.js), the pet at their side ('' for the default), the skill cape worn ('' for the rank's cloak)
         stats: {
             kills: 0, bossKills: 0, bossEscapes: 0, deaths: 0, maxStage: 1, goldEarned: 0, itemsCrafted: 0, barsSmelted: 0,
             minigameWins: 0, minigamePerfects: 0, minigameFinds: 0, gemsFound: 0, legendariesEquipped: 0, skills99: 0, prestiges: 0, essenceFound: 0,
             itemsDropped: 0, itemsSalvaged: 0, itemsAutoSalvaged: 0, reforges: 0, reinforced: 0, barsWorked: 0, jewelsUpgraded: 0, gemsWorked: 0, pityDrops: 0, mythicsFound: 0,
-            dungeonClears: 0, titanKills: 0, petsFound: 0, uniquesFound: 0, uniquesAssembled: 0, potionFragments: 0,
+            dungeonClears: 0, titanKills: 0, unsungFalls: 0, petsFound: 0, uniquesFound: 0, uniquesAssembled: 0, potionFragments: 0,
             fishCaught: 0, baitUsed: 0, logsBurnt: 0, cropsHarvested: 0, obstaclesBuilt: 0, obstacleUpgrades: 0, courseRuns: 0, goldSpent: 0,
             clanRewards: 0, clanLastHits: 0,
             masteryLevels: 0, masteryBest: 1, masteries99: 0, ingredientsSaved: 0, campLevels: 0,
@@ -699,7 +702,8 @@ function normalise(data, now) {
     state.meta.finds = { bossPets: { ...state.bossPets }, gildedPets: { ...state.gildedPets } };
     state.hero = { name: heroName(hero.name || ''), look: lookOpen(state, look) ? look.id : DEFAULT_LOOK, pet: typeof hero.pet === 'string' && petHeld(state, hero.pet) ? hero.pet : '',
         cape: typeof hero.cape === 'string' && capeEarned(state, hero.cape) ? hero.cape : '',    // a skill's cape worn (data/capes.js), '' for the rank's cloak
-        land: typeof hero.land === 'string' && landKnown(state.stats.killsByMonster, hero.land) ? hero.land : '' };   // where his portrait stands (data/bestiary.js), '' for the meadow
+        land: typeof hero.land === 'string' && landKnown(state.stats.killsByMonster, hero.land) ? hero.land : '',   // where his portrait stands (data/bestiary.js), '' for the meadow
+        crown: data?.hero?.crown !== false };   // the Unsung's crown, worn once won unless he put it by (below; a page running the older game drops the word, not the crown)
     if (!Array.isArray(state.log)) state.log = [];
     state.gold = Math.max(0, Number(state.gold) || 0);
     state.combat.enemy = null; // always respawned on load
@@ -847,15 +851,22 @@ function normalise(data, now) {
     // hero is back at what he was doing when it began (a save from before titan.before fights on at the
     // stages). A dungeon run does survive, if it still makes sense.
     const mode = state.combat.mode;
-    const kept = mode === 'titan' ? state.titan?.before : mode === 'clan' ? state.clanFight?.before : null;
+    const kept = mode === 'titan' ? state.titan?.before : mode === 'clan' ? state.clanFight?.before : mode === 'unsung' ? state.unsung?.before : null;
     const before = isPlainObject(kept) ? kept : null;
-    if ((mode === 'titan' || mode === 'clan') && before && before.doing !== 'fight') {
+    if (specialFight(mode) && before && before.doing !== 'fight') {
         const work = before.doing === 'work' ? cleanAction(before.action) : null;
         state.combat.active = false;
         state.combat.recovering = before.doing === 'recover';
         if (work) state.action = { ...work, stalled: false };
     }
     if (isPlainObject(state.titan)) state.titan.before = null;
+    // the end boss: whole counts in range (from `meta.unsung` too, when a page running the older game dropped them), the crown only his who won it
+    const un = isPlainObject(data?.unsung) ? data.unsung : {};
+    const keptUn = isPlainObject(data?.meta?.unsung) ? data.meta.unsung : {};
+    const falls = Math.min(doorsDownTo(state.combat.bestStage), Math.max(intIn(un.falls, 0, 99, 0), intIn(keptUn.falls, 0, 99, 0)));   // (a door opens at its stage)
+    state.unsung = { falls, best: Math.max(0, Math.min(1, finite(un.best))), tries: Math.max(0, Math.floor(finite(un.tries))), firstAt: falls ? Math.max(0, finite(un.firstAt) || finite(keptUn.firstAt)) : 0, before: null };
+    if (falls) state.meta.unsung = { falls, firstAt: state.unsung.firstAt }; else delete state.meta.unsung;
+    state.hero.crown = falls > 0 && state.hero.crown;
     state.clanFight = null;
     // a clan attack fought and not yet sent waits to be sent (the server cleans its strikes again)
     const sent = state.clanResult;

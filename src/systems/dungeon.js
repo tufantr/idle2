@@ -15,7 +15,7 @@ import { rng } from '../core/rng.js';
 import { potionFragmentChance } from '../data/potions.js';
 import { addItem, dropTypesFor } from './inventory.js';
 import { spawnEnemy, enterCombat } from './combat.js';
-import { doingNow, resumeDoing } from './resume.js';
+import { doingNow, resumeDoing, FIGHT_NAMES, specialFight } from './resume.js';
 import { log, bumpStat, rollBossPet } from './progress.js';
 
 // ---------- tiers ----------
@@ -109,7 +109,7 @@ export function enterDungeon(game, id) {
     if (!d) return false;
     if (!dungeonUnlocked(state, d)) { game.emit({ type: 'error', text: `Reach stage ${d.unlockStage} to open ${d.name}.` }); return false; }
     const c = state.combat;
-    if (c.mode === 'titan' || c.mode === 'clan') { game.emit({ type: 'error', text: `Finish the ${c.mode === 'clan' ? 'clan' : 'Titan'} fight first.` }); return false; }
+    if (specialFight(c.mode)) { game.emit({ type: 'error', text: `Finish the ${FIGHT_NAMES[c.mode]} fight first.` }); return false; }
     if (c.mode === 'dungeon') {
         if (c.dungeon?.id === id) return true;
         failDungeon(game, `you left for ${d.name}`);
@@ -423,7 +423,7 @@ export function challengeTitan(game) {
     }
     const c = state.combat;
     if (c.mode === 'titan') return false;
-    if (c.mode === 'clan') { game.emit({ type: 'error', text: 'Finish the clan fight first.' }); return false; }
+    if (specialFight(c.mode)) { game.emit({ type: 'error', text: `Finish the ${FIGHT_NAMES[c.mode]} fight first.` }); return false; }
     state.titan.before = doingNow(state);   // what he was doing: when the fight is over he goes back to it
     if (c.mode === 'dungeon') failDungeon(game, 'you left to face the Titan');
     // one attempt used: the bank keeps the others (readyAt never lags more than the bank's hours behind)

@@ -330,9 +330,10 @@ export function recordsOf(state) {
     const seals = SEAL_RECORDS * Math.max(0, (Math.floor(Number(state.dungeonTier)) || 1) - 1);
     const trials = trialTiersCleared(state);   // each Trial tier cleared (data/trials.js)
     const laurels = laurelsOf(state);          // and each week's Trial beaten
-    const count = stages + found.size + seals + trials + laurels + skills;
+    const unsung = Math.max(0, Math.floor(Number(state.unsung?.falls)) || 0);   // the Unsung's fall, and each of its Echoes' (systems/endboss.js)
+    const count = stages + found.size + seals + trials + laurels + skills + unsung;
     // (counted up to RECORDS_CAP for the power: far past any hero's, and short of where 1.05^count stops being a number)
-    return { stages, uniques: found.size, seals, trials, laurels, skills, count, mult: Math.pow(BASE.recordMult, Math.min(count, RECORDS_CAP)) };
+    return { stages, uniques: found.size, seals, trials, laurels, skills, unsung, count, mult: Math.pow(BASE.recordMult, Math.min(count, RECORDS_CAP)) };
 }
 
 /** What the clan's banner multiplies attack, defence and health by this week (data/social.js CLAN_BANNER): 1 outside a clan or past its week. */

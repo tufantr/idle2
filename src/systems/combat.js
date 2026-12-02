@@ -17,10 +17,13 @@ import { eventProgress } from './events.js';
 import { BESTIARY_NAMES, KILL_STARS, starsFor, landOf, landKnown } from '../data/bestiary.js';
 import { trialBite, trialEnemyAtk } from '../data/trials.js';
 import { SECOND_WIND_MS, RELENTLESS } from '../data/talents.js';
+import { UNSUNG } from '../data/endboss.js';
 import { stratumStartingAt } from '../data/strata.js';
 import { ACTS, lordWords } from '../data/story.js';
 import { checkTrial } from './trials.js';
 import { huntKill, callOffHunt } from './hunt.js';
+import { unsungEnemy, unsungRises, endUnsung } from './endboss.js';
+import { FIGHT_NAMES, specialFight } from './resume.js';
 import { clanBossEnemy, endClanFight, noteClanStrike, clanGuardOpen, clanFightFells, clanFightTimeUp } from './clanfight.js';
 import { CLAN_GUARD } from '../data/social.js';
 
@@ -47,6 +50,7 @@ export function spawnEnemy(game) {
     if (c.mode === 'dungeon' && c.dungeon) c.enemy = dungeonEnemy(c.dungeon);
     else if (c.mode === 'titan') c.enemy = titanEnemy(state);
     else if (c.mode === 'clan') c.enemy = clanBossEnemy(state);
+    else if (c.mode === 'unsung') c.enemy = unsungEnemy(state);
     else {
         c.mode = 'stages';
         c.enemy = enemyForStage(c.stage);
@@ -125,6 +129,7 @@ export function leaveCombat(game) {
     if (c.mode === 'dungeon') failDungeon(game, 'you left');
     else if (c.mode === 'titan') endTitan(game, false, 'left');
     else if (c.mode === 'clan') endClanFight(game, 'left');
+    else if (c.mode === 'unsung') endUnsung(game, false, 'left');
     else catchBreath(game);
     c.active = false;
     c.recovering = false;   // the Titan's end may have sent him back to a rest that ends in the fight
@@ -166,7 +171,7 @@ export function setStage(game, stage) {
  */
 export function travelTo(game, stage) {
     const c = game.state.combat;
-    if (c.mode === 'titan' || c.mode === 'clan') { game.emit({ type: 'error', text: `Finish the ${c.mode === 'clan' ? 'clan' : 'Titan'} fight first.` }); return false; }
+    if (specialFight(c.mode)) { game.emit({ type: 'error', text: `Finish the ${FIGHT_NAMES[c.mode]} fight first.` }); return false; }
     if (c.mode === 'dungeon') failDungeon(game, 'you left for the stages');
     setStage(game, stage);
     return true;
@@ -303,6 +308,7 @@ export function playerAttack(game, { manual = false } = {}) {
     // sliver and the fight goes on, so a strike in the last seconds still counts, and can finish it
     if (clan && !endless && enemy.hp <= 0 && !clanFightFells(game)) enemy.hp = 1;
     if (stands && enemy.hp < 1) enemy.hp = 1;   // Hold the Line: it stands on its last sliver until he has held out (bossYields)
+    if (enemy.unsung && !enemy.risen && enemy.hp <= enemy.maxHp * UNSUNG.riseAt) unsungRises(game);   // the end boss's second form, however hard the blow
 
     // lifesteal: a share of the damage dealt, out of the ceiling's room (BASE.lifestealPerSecond, refilled by
     // the second in tickCombat); none in Fasting
@@ -382,7 +388,7 @@ export function enemyAttack(game) {
  */
 export function killPayout(state, enemy) {
     const c = state.combat;
-    const full = !!enemy.boss && (!!enemy.titan || (c.mode === 'stages' && !c.farmMode && enemy.stage === c.maxStage));
+    const full = !!enemy.boss && (!!enemy.titan || !!enemy.unsung || (c.mode === 'stages' && !c.farmMode && enemy.stage === c.maxStage));
     const rolls = enemy.boss && !full ? Math.max(1, Math.round((enemy.worth || enemy.maxHp) / Math.max(1, enemyBaseStats(enemy.stage).hp))) : 1;
     return { full, rolls };
 }
@@ -590,7 +596,7 @@ export function onEnemyDeath(game) {
     bumpStat(game, 'kills');
     if (enemy.boss) bumpStat(game, 'bossKills');
     // a boss's fall that moves the hero on (its full payout): the first one ever leaves his first armour
-    if (payout.full && !enemy.titan && c.mode === 'stages') bumpStat(game, 'bossFalls');
+    if (payout.full && c.mode === 'stages') bumpStat(game, 'bossFalls');
     if (enemy.gilded) bumpStat(game, 'gildedKills');
     countKind(game, enemy);
     grantXp(game, 'combat', xp);
@@ -606,6 +612,7 @@ export function onEnemyDeath(game) {
 
     if (c.mode === 'dungeon') { onDungeonKill(game); game.markDirty(); return; }
     if (c.mode === 'titan') { endTitan(game, true); game.markDirty(); return; }
+    if (c.mode === 'unsung') { endUnsung(game, true); game.markDirty(); return; }
     // Beating the boss ends a regroup: you move on (otherwise it could be farmed at its first-fall payout). Relentless's
     // extra time was for this boss.
     if (enemy.boss) { c.regroupLeft = 0; if (c.relentless?.stage === enemy.stage) c.relentless = null; }
@@ -654,6 +661,7 @@ export function onPlayerDeath(game) {
         let fightsOn = true;
         if (mode === 'dungeon') failDungeon(game, 'you were defeated', { lost: true });
         else if (mode === 'clan') fightsOn = endClanFight(game, 'left');   // the clan boss doesn't hit back; this is for safety
+        else if (mode === 'unsung') fightsOn = endUnsung(game, false, 'fell');
         else fightsOn = endTitan(game, false, 'fell');
         game.emit({ type: 'death', stage: c.stage, mode });
         c.hp = Math.max(1, Math.floor(game.derived.maxHp * BALANCE.combat.deathHpFraction));
@@ -722,6 +730,7 @@ export function onBossTimeout(game) {
     if (c.mode === 'dungeon') { failDungeon(game, `${c.enemy.name} outlasted the ${Math.round((c.enemy.timeLimit || 0) / 1000)} s timer`, { lost: true }); return; }
     if (c.mode === 'titan') { endTitan(game, false, 'time'); return; }
     if (c.mode === 'clan') { clanFightTimeUp(game); return; }
+    if (c.mode === 'unsung') { endUnsung(game, false, 'time'); game.markDirty(); return; }
     if (bossYields(game)) return;   // (Hold the Line on a clock shorter than the stand: both end together)
     if (callOffHunt(game)) { bumpStat(game, 'bossEscapes'); spawnEnemy(game); game.markDirty(); return; }   // a hunted boss held out: back to the climb
     bumpStat(game, 'bossEscapes');

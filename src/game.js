@@ -33,6 +33,7 @@ import { playtestEvent, notePlaytest } from './systems/playtest.js';
 import { startTrial, syncWeekly } from './systems/trials.js';
 import { learnTalent, unlearnTalents, chooseBuild } from './systems/talents.js';
 import { startHunt, startLandHunt, stopHunt, dropHunt } from './systems/hunt.js';
+import { challengeUnsung, giveUpUnsung, unsungFalls } from './systems/endboss.js';
 import { landKnown } from './data/bestiary.js';
 import { petHeld, companionPet } from './data/pets.js';
 import { buyCharm } from './systems/charms.js';
@@ -323,12 +324,12 @@ export class Game {
 
     enterCombat() { return this._act(() => enterCombat(this)); }
     leaveCombat() { return this._act(() => leaveCombat(this)); }
-    /** Into the fight, or out of it; out of the Titan's or the clan boss's is its Give up (back to what he was doing). */
+    /** Into the fight, or out of it; out of a special fight (the Titan's, the clan boss's, the Unsung's) is its Give up (back to what he was doing). */
     toggleCombat() {
         return this._act(() => {
             const c = this.state.combat;
             if (!c.active) return enterCombat(this);
-            return c.mode === 'titan' ? giveUpTitan(this) : c.mode === 'clan' ? giveUpClanFight(this) : leaveCombat(this);
+            return c.mode === 'titan' ? giveUpTitan(this) : c.mode === 'clan' ? giveUpClanFight(this) : c.mode === 'unsung' ? giveUpUnsung(this) : leaveCombat(this);
         });
     }
     clickAttack() { return this._act(() => clickAttack(this)); }
@@ -403,6 +404,10 @@ export class Game {
     sealDungeons() { return this._act(() => sealDungeons(this)); }
     titanReady() { return titanReady(this.state, this.now); }
     challengeTitan() { return this._act(() => challengeTitan(this)); }
+    /** Through the door of the Cradle, to the Unsung or its next Echo (systems/endboss.js). */
+    challengeUnsung() { return this._act(() => challengeUnsung(this)); }
+    /** Wear the crown it left, or put it by (a look: data/endboss.js). */
+    setCrown(on) { return this._act(() => { if (!unsungFalls(this.state)) return false; this.state.hero.crown = !!on; this.markDirty(); return true; }); }
     /** A clan attack: a short fight against the week's clan boss ({ week, hp, maxHp }, the server's; systems/clanfight.js). */
     startClanFight(boss) { return this._act(() => startClanFight(this, boss)); }
     /** The server has the last clan attack: forget it. */

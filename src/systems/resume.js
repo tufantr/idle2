@@ -1,8 +1,12 @@
-// A fight that interrupts the hero (the Titan's, the clan boss's) remembers what he was doing and gives
+// A fight that interrupts the hero (the Titan's, the clan boss's, the Unsung's) remembers what he was doing and gives
 // it back when it ends: a fight goes on at the stages, work picks up where it stopped, a rest stays a
 // rest (after a fall at the stages, the rest that ends in the fight).
 
 import { resolveAction } from './skilling.js';
+
+/** The fights that interrupt him, by `combat.mode`, as a refusal names them ("Finish the Titan fight first."). One at a time. */
+export const FIGHT_NAMES = Object.freeze({ titan: 'Titan', clan: 'clan', unsung: 'Cradle' });
+export const specialFight = mode => Object.hasOwn(FIGHT_NAMES, mode);
 
 /** What the hero is doing now: { doing: 'fight' | 'work' | 'recover' | 'rest', action? }. */
 export function doingNow(state) {

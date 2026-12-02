@@ -6,6 +6,7 @@ import { spawnEnemy, leaveCombat, enterCombat } from './combat.js';
 import { resetCamp } from './camp.js';
 import { turnBuild } from './talents.js';
 import { dropHunt } from './hunt.js';
+import { specialFight } from './resume.js';
 import { log, bumpStat } from './progress.js';
 import { letters } from '../ui/format.js';   // (pure: the log's numbers as the game writes them, 1.23M rather than long digits; the log is saved)
 import { RUN_LOG_MAX } from '../core/state.js';
@@ -17,8 +18,8 @@ export function prestigeWaitMs(state, now) {
     return Math.max(0, (state.prestige.runStartedAt || 0) + BALANCE.prestige.minRunMs - now);
 }
 
-/** What a prestige would end, so it waits: the Titan fight (the hour's attempt would be lost) or a dungeon run. */
-export const prestigeBlockedBy = state => (['titan', 'dungeon', 'clan'].includes(state.combat.mode) ? state.combat.mode : null);
+/** What a prestige would end, so it waits: a special fight (the Titan's hourly attempt would be lost) or a dungeon run. */
+export const prestigeBlockedBy = state => (specialFight(state.combat.mode) || state.combat.mode === 'dungeon' ? state.combat.mode : null);
 
 // A run must reach stage 10 and, after the first prestige, last ten minutes. Without the time rule a
 // run that starts past stage 10 (anyone whose best is 100+) could be prestiged again at once, for
