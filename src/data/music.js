@@ -1,5 +1,5 @@
 // The game's music (R36, the research loop's P-012; Landing 6b): ten instrumental pieces, each for a kind of place, made for the
-// game with Taksym, the owner's own music service (AI music: the credits and itch.io's disclosure say so). A piece is one file of
+// game with Taksym, the owner's own music service (AI music: the credits say so). A piece is one file of
 // about two and a half minutes in assets/music, made into a loop by tools/music.py; the player (ui/music.js) lets it go round and
 // crosses slowly from one place's to the next's. Which piece a moment has is decided here, purely.
 
@@ -23,7 +23,7 @@ export const PIECES = Object.freeze({
 
 /** How long each piece's loop is, in seconds: what the browser repeats of its file. Written by tools/music.py. */
 /* lengths:begin */
-export const PIECE_SECONDS = Object.freeze({ hearth: 152.4663, meadow: 128.009, wilds: 172.079, heights: 171.081, fire: 122.453, abyss: 161.8229, deep: 150.677, dungeon: 129.231, titan: 145.005 });
+export const PIECE_SECONDS = Object.freeze({ hearth: 152.4663, meadow: 128.009, wilds: 172.079, heights: 171.081, fire: 122.453, abyss: 161.8229, deep: 150.677, dungeon: 129.231, titan: 145.005, cradle: 161.245 });
 /* lengths:end */
 /** Is there music? Once the menus' piece is there: a place whose own isn't yet has that one (pieceFor). Until then Settings has no slider for it. */
 export const MUSIC_READY = !!PIECE_SECONDS.hearth;

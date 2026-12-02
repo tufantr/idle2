@@ -1746,7 +1746,10 @@ Keeping it running:
 - [ ] **Landing 6b** (under way on `build/p7`):
   - **The Unsung** (R30, P-021, P-029; DESIGN §3.42): a door beside stage 2,000, one boss of two minutes in two forms, a crown, the medal
     Lullaby, Echoes every 1,500 stages deeper and a board of who felled it first
-  - the music (R36)
+  - **Ascensions III and IV** (R28; DESIGN §3.26, §3.27): Shield Arm, a tenth Trial where the hero strikes with his defence; runs that
+    start at a fifth of the best stage
+  - **The music** (R36, P-012; DESIGN §3.43, `docs/art/music.md`): an album of ten quiet pieces made for the game with Taksym, one for each
+    kind of place, each going round without a seam, with its own slider
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
 A rule to settle (the owner's call):

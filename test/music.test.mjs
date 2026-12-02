@@ -52,6 +52,11 @@ test('the tool that asks for the pieces and makes them into files knows each of 
     assert.ok(tool.includes(`RATE = ${RATE} `), 'and the rate the player runs at, so nothing is converted');
 });
 
+test('all ten pieces are there: no place falls back on the menus\' one', () => {
+    assert.deepEqual(Object.keys(PIECE_SECONDS).sort(), Object.keys(PIECES).sort());
+    for (const mode of ['stages', 'dungeon', 'titan', 'clan', 'unsung']) assert.equal(pieceFor(at(5, mode)), placePiece(at(5, mode)));
+});
+
 test('a piece with a length has its file, about as long as a piece is, and the other way round', () => {
     const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'music');
     const files = existsSync(dir) ? readdirSync(dir) : [];
