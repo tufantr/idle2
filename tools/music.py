@@ -7,9 +7,10 @@
     python3 tools/music.py art/music            # import <piece>.wav/.mp3/.flac/.m4a as assets/music/<piece>.mp3
 
 A take is a file named by its piece, with or without more after a dash: hearth.mp3, hearth-a.wav. An import wants one file for a
-piece (--pick=hearth-a,meadow-b names them when there are more), cuts the silence off both ends, brings it to one loudness
+piece (--pick=hearth-a,meadow-b names them when there are more), cuts it to where the music is (a near-silent beginning and an ending
+that dies away go: the player crosses the two, so a piece is wanted in the middle of itself at both ends), brings it to one loudness
 (-16 LUFS, one gain for the whole file: nothing is squeezed) and writes an MP3 at 112 kbps. Then it says what would be heard as a
-fault where it loops or under the game: too short, a level that jumps, an ending that fades away. Needs ffmpeg and numpy.
+fault under the game: too short, a level that jumps, a climax. Needs ffmpeg and numpy.
 """
 
 import argparse
@@ -26,7 +27,8 @@ RATE = 44100
 LUFS, PEAK = -16.0, -1.5    # under the game's sounds, and no clipping once it is an MP3
 KBPS = 112
 OVERLAP = 5                 # seconds the player crosses a piece's end over its beginning (OVERLAP_MS in src/ui/music.js)
-SILENCE = -50               # dB: quieter than this at either end is nothing
+SILENCE = -50               # dB: quieter than this is nothing
+FAINT = 14                  # dB under the piece's own middle level: fainter than this at either end isn't the piece yet, or any more
 
 # What every piece keeps to: one small band in one room, under a game that is heard for hours, and a beginning and an end that are the same quiet bed.
 ROOM = 'One small folk ensemble recorded live in a wooden room; warm, close and natural, light tape saturation, soft highs, gentle stereo width'
@@ -130,6 +132,12 @@ def measure(path):
     fine = levels(x, 0.05)
     heard = np.flatnonzero(fine > SILENCE)
     start, end = (heard[0] * 0.05, min(len(x) / RATE, (heard[-1] + 1) * 0.05)) if len(heard) else (0, 0)
+    if end - start > 4 * OVERLAP:   # and where it is the piece: the first and the last two seconds that stay near its middle level
+        by1 = levels(x[int(start * RATE): int(end * RATE)], 1)
+        there = by1 > np.median(by1) - FAINT
+        both = np.flatnonzero(there[:-1] & there[1:])
+        if len(both):
+            start, end = start + max(0.0, both[0] - 0.4), min(end, start + both[-1] + 2.4)
     if end - start < 2 * OVERLAP:
         return {'start': start, 'end': end, 'seconds': 0, 'faults': ['nothing to hear in it' if not len(heard) else f'only {end - start:.0f} s of it can be heard']}
     m = {'start': start, 'end': end, 'seconds': end - start, **loudness(path, start, end)}
@@ -138,10 +146,13 @@ def measure(path):
     middle = float(np.median(by3))
     m['head'], m['tail'] = float(levels(body[: OVERLAP * RATE], OVERLAP)[0]) - middle, float(levels(body[-OVERLAP * RATE:], OVERLAP)[0]) - middle
     m['jump'] = float(np.max(np.abs(np.diff(by3)))) if len(by3) > 1 else 0.0
+    by15 = np.array([float(np.median(by3[i:i + 5])) for i in range(max(1, len(by3) - 4))])
+    m['climax'], m['climax_at'] = float(by15.max()) - middle, int(by15.argmax()) * 3
+    m['cut'] = (start, len(x) / RATE - end)
     m['faults'] = [said for said, bad in [
         (f'short ({m["seconds"]:.0f} s)', m['seconds'] < 100), (f'long ({m["seconds"]:.0f} s)', m['seconds'] > 200),
         (f'swings between quiet and loud ({m["range"]:.0f} LU)', m['range'] > 10), (f'jumps by {m["jump"]:.0f} dB', m['jump'] > 9),
-        (f'its end dies away ({m["tail"]:.0f} dB)', m['tail'] < -12), (f'starts from nearly nothing ({m["head"]:.0f} dB)', m['head'] < -15)] if bad]
+        (f'rises to a climax ({m["climax"]:+.1f} dB at {m["climax_at"] // 60}:{m["climax_at"] % 60:02d})', m['climax'] > 2.5)] if bad]
     return m
 
 
@@ -184,7 +195,7 @@ def main():
     for piece, paths in sorted(takes.items(), key=lambda t: list(PIECES).index(t[0])):
         for path in paths:
             m = measure(path)
-            line = f'{path.stem:<12} {m["seconds"]:6.1f} s' + (f'  {m["lufs"]:6.1f} LUFS  range {m["range"]:4.1f}  peak {m["peak"]:5.1f}  head {m["head"]:+5.1f}  tail {m["tail"]:+5.1f}  jump {m["jump"]:4.1f}' if m['seconds'] else '')
+            line = f'{path.stem:<12} {m["seconds"]:6.1f} s' + (f'  {m["lufs"]:6.1f} LUFS  range {m["range"]:4.1f}  peak {m["peak"]:5.1f}  head {m["head"]:+5.1f}  tail {m["tail"]:+5.1f}  jump {m["jump"]:4.1f}  cut {m["cut"][0]:.1f} + {m["cut"][1]:.1f} s' if m['seconds'] else '')
             if not args.look and m['seconds']:
                 out = args.to / f'{path.stem}.mp3' if args.to else OUT / f'{piece}.mp3'
                 gain = bring_in(path, piece, m, out)
