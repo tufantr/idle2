@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { FIXTURE_NOW, identitiesOf, writeFixtures } from './helpers/rehearse-fixtures.mjs';
-import { bothWays, databaseUrlFrom, figureOf, FIGURE_NAMES, formatChecks, loadServerRules, loadTree, lostPaths, parseExpected, readDatabaseAccounts, readFixtureAccounts, runChecks, suiteResult } from '../deploy/vps/rehearse.mjs';
+import { bothWays, compareNumbers, databaseUrlFrom, figureOf, FIGURE_NAMES, formatChecks, loadServerRules, loadTree, lostPaths, parseExpected, readDatabaseAccounts, readFixtureAccounts, runChecks, suiteResult } from '../deploy/vps/rehearse.mjs';
 
 import { flagCheck } from '../deploy/vps/rehearse.mjs';
 
@@ -226,6 +226,19 @@ function fakeServer(name, { oldBody, newBody = "test('this version passes', () =
     writeFileSync(env, 'DATABASE_URL=postgresql://fantasyidle@/fantasyidle_staging?host=/nowhere\nJWT_SECRET=do-not-print-me\n');
     return { release, old, log, env, run: extra => spawnSync('bash', [join(release, 'deploy/vps/rehearse.sh'), '--old', old, '--env-file', env, ...extra], { encoding: 'utf8', timeout: 280000, env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } }) };
 }
+test('the server\'s lists and looks are compared by what they hold, not by which copy they are', async () => {
+    const tree = await loadTree(ROOT);
+    const raw = JSON.parse(readFixtureAccounts(fixtures).find(a => a.saveText).saveText);
+    const numbers = { powerSummary: {}, boards: {}, plainAttack: {}, clanAttack: {} };
+    compareNumbers(tree, tree, raw, FIXTURE_NOW, numbers);
+    const differ = t => Object.entries(t).filter(([, row]) => row.differ).map(([k]) => k);
+    assert.deepEqual(Object.values(numbers).flatMap(differ), [], 'a version against itself: nothing');
+    assert.ok(numbers.powerSummary.skills99 && numbers.powerSummary.doll, 'the lists are looked at');
+    const other = { ...tree, power: { ...tree.power, powerSummary: (...args) => ({ ...tree.power.powerSummary(...args), pets: ['fang'], doll: { look: 'other' } }) } };
+    compareNumbers(tree, other, raw, FIXTURE_NOW, numbers);
+    assert.deepEqual(differ(numbers.powerSummary).sort(), ['doll', 'pets'], 'and a real difference is seen');
+});
+
 const made = log => readFileSync(log, 'utf8').trim().split('\n').map(l => l.split(' ').at(-1));
 
 test('rehearse.sh: the whole run, in a database it makes and always drops; old failures on the list pass', needsOld, () => {

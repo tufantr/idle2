@@ -23,7 +23,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parseArgs } from 'node:util';
+import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { run as runTests } from 'node:test';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -213,7 +213,8 @@ export function completionChange(oldTree, newTree, oldState, newState) {
     return { before: before.share, after: after.share, change: after.share - before.share, fell };
 }
 
-const sameNumber = (a, b) => a === b || (Number.isNaN(a) && Number.isNaN(b));
+// (some are lists and looks since Landing 5, a skill's 99s, the pets, the doll: the same when what they hold is)
+const sameNumber = (a, b) => a === b || isDeepStrictEqual(a, b);
 
 /** A running count, per field: how many saves differ, and by how much at most (absolutely, and as a share of the old value). */
 function tally(table, field, a, b) {
