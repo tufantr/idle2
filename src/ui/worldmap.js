@@ -38,7 +38,8 @@ export const DUNGEON_PINS = {
 };
 
 // The Cradle's door (data/endboss.js) is on the parchment's margin, where the map has ended and the stair has not.
-export const CRADLE_PIN = [90, 94];
+export const CRADLE_PIN = [90, 89];
+const sleeper = (shut, scale) => sprite(`mon/${UNSUNG.name}`, { scale, cls: `soft${shut ? ' silhouette' : ''}`, fallback: '👁️' });   // (a tall figure: small enough for its gate)
 
 /**
  * The road through the zones, in order, as a smooth path (Catmull-Rom through the pins, in % of the
@@ -148,7 +149,7 @@ export function renderCradleInfo(game) {
     const name = v.door && (v.open || v.falls) ? doorName(v.door.n) : v.falls ? UNSUNG.name : 'Something sleeps here';
     const action = c.mode === 'unsung' ? '<span class="status-pill fighting">You are here</span>' : v.open && !specialFight(c.mode) ? '<button class="prestige-btn war" onclick="FI.challengeUnsung()">Go in</button>' : '';
     return `<div class="zone-card">
-        <span class="dungeon-gate cradle${v.open ? '' : ' locked'}">${sprite('hero/crown', { scale: 1.5, cls: v.falls ? '' : 'silhouette' })}</span>
+        <span class="dungeon-gate cradle${v.open ? '' : ' locked'}">${sleeper(!v.open && !v.falls, 1)}</span>
         <div class="zone-card-text">
             <b class="zone-card-name">${esc(UNSUNG.place)}</b>
             <span class="muted small">${esc(name)}</span>
@@ -189,7 +190,7 @@ export function renderWorldMapModal(game, pick = null) {
     if (doorInSight(state)) {
         const v = cradleView(game);
         gates.push(`<button type="button" class="map-pin gate cradle ${c.mode === 'unsung' ? 'here' : v.open ? 'open' : 'locked'}${picked === 'cradle' ? ' picked' : ''}" data-pick="cradle" style="left:${CRADLE_PIN[0]}%;top:${CRADLE_PIN[1]}%" onclick="FI.mapSelect('cradle')" aria-label="${esc(`${UNSUNG.place}, off the map${v.open ? '' : v.door ? `, its door opens at stage ${v.door.stage}` : ''}`)}" title="${esc(UNSUNG.place)}">
-            <span class="dungeon-gate cradle">${sprite('hero/crown', { scale: 1, cls: v.falls ? '' : 'silhouette' })}</span>
+            <span class="dungeon-gate cradle">${sleeper(!v.open && !v.falls, 0.75)}</span>
             <span class="map-pin-name">${esc(UNSUNG.place)}</span>
         </button>`);
     }

@@ -672,14 +672,15 @@ export function onPlayerDeath(game) {
         game.markDirty();
         return;
     }
-    callOffHunt(game);   // (a hunt ends with his fall: from here it is the climb he left)
+    const fell = c.stage;
+    const hunting = callOffHunt(game);   // (a hunt ends with his fall: from here it is the climb he left)
     // Retreat to the start of the current zone: bosses are meant to be prepared for, not crawled past.
     // Dying on a zone's first stage steps back one more, but never onto the previous zone's boss.
     const zoneStart = Math.floor((c.stage - 1) / STAGES_PER_ZONE) * STAGES_PER_ZONE + 1;
     let retreatTo = Math.max(1, Math.min(zoneStart, c.stage - BALANCE.combat.retreatStages));
     if (retreatTo > 1 && isBossStage(retreatTo)) retreatTo -= 1;
-    log(game, `💀 You were defeated at stage ${c.stage}. Retreated to stage ${retreatTo}.`, 'death');
-    game.emit({ type: 'death', stage: c.stage, mode });
+    log(game, `💀 You were defeated at stage ${fell}${hunting ? ', hunting. Back' : '. Retreated'} to stage ${retreatTo}.`, 'death');
+    game.emit({ type: 'death', stage: fell, mode });
     c.stage = retreatTo;
     c.pack = null;   // a pack faced again starts whole
     c.regroupLeft = 0;

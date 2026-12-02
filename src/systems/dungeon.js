@@ -115,7 +115,7 @@ export function enterDungeon(game, id) {
         failDungeon(game, `you left for ${d.name}`);
     }
     c.mode = 'dungeon';
-    c.dungeon = { id, index: 0, repeat: false, choiceLeft: 0, tier: d.tier };   // the first clear asks whether to keep going
+    c.dungeon = { id, index: 0, repeat: false, choiceLeft: 0, tier: d.tier, at: game.now };   // the first clear asks whether to keep going; `at`: when this run began (rollBossPet)
     c.regroupLeft = 0;
     spawnEnemy(game);
     enterCombat(game);

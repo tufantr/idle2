@@ -31,6 +31,7 @@ import { capeEarned } from './data/capes.js';
 import { noteChronicle } from './systems/chronicle.js';
 import { playtestEvent, notePlaytest } from './systems/playtest.js';
 import { startTrial, syncWeekly } from './systems/trials.js';
+import { trialBite } from './data/trials.js';
 import { learnTalent, unlearnTalents, chooseBuild } from './systems/talents.js';
 import { startHunt, startLandHunt, stopHunt, dropHunt } from './systems/hunt.js';
 import { challengeUnsung, giveUpUnsung, unsungFalls } from './systems/endboss.js';
@@ -214,7 +215,8 @@ export class Game {
         // Work through the gap in steps of at most MAX_TICK_MS: a background tab may only tick once a
         // minute, and every millisecond of it counts.
         do {
-            const step = Math.min(dt, MAX_TICK_MS);
+            // (in Hold the Line a second at a time, as the replay: a boss that comes on in the middle of a longer step had its stand cut short)
+            const step = Math.min(dt, trialBite(this.state).hold ? 1000 : MAX_TICK_MS);
             dt -= step;
             this.now = now - dt;
             this.state.meta.playtimeMs += step;
@@ -338,8 +340,8 @@ export class Game {
     setWorkPotion(id) { return this._act(() => setWorkPotion(this, id)); }
     setAutoEat(rule) { return this._act(() => setAutoEat(this, rule)); }
     // (a stage picked by hand, or staying on one, lets go of a hunt: systems/hunt.js)
-    setStage(stage) { return Number.isFinite(stage) ? this._act(() => { dropHunt(this.state); return setStage(this, stage); }) : false; }
-    travel(stage) { return Number.isFinite(stage) ? this._act(() => { dropHunt(this.state); return travelTo(this, stage); }) : false; }
+    setStage(stage) { return Number.isFinite(stage) ? this._act(() => { if (this.state.combat.mode !== 'stages') return false; dropHunt(this.state); return setStage(this, stage); }) : false; }
+    travel(stage) { return Number.isFinite(stage) ? this._act(() => { const went = travelTo(this, stage); if (went) dropHunt(this.state); return went; }) : false; }   // (refused, in the middle of another fight, it leaves the hunt be)
     setFarmMode(on) { this._caughtUp(); dropHunt(this.state); this.state.combat.farmMode = !!on; }
     /** Hunt a kind of the bestiary to its next star, or a whole land to its last ones; stop, and go back (systems/hunt.js). */
     startHunt(name) { return this._act(() => startHunt(this, name)); }

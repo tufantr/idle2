@@ -105,6 +105,15 @@ test('the scene goes out into it, and comes back by the button or by the window\
     assert.equal(small.window, null);
 });
 
+test('two presses while it opens are one window', async t => {
+    const { root, win } = fakePage(t);
+    const small = createSmallWindow(root, { tick() {}, frame() {} });
+    const both = await Promise.all([small.open(), small.open()]);
+    assert.deepEqual(both, [true, true], 'neither is told it failed');
+    assert.equal(win.asked, 1);
+    small.close();
+});
+
 test('a browser that says no, a window shut at once or styles that can\'t be read leave the fight in the page', async t => {
     for (const how of [{ refuse: true }, { shutAtOnce: true }, { sheet: false }]) {
         const { root, parent } = fakePage(t, how);

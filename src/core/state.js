@@ -32,7 +32,7 @@ import { HALL_ROOMS, HALL_LEVELS, HALL_STAGES, BANNER_COLOURS, BANNER_EMBLEMS } 
 import { emptyHall } from '../systems/clanhall.js';
 import { LORDS } from '../data/zones.js';
 import { cleanOptions } from '../data/settings.js';
-import { soundHunt } from '../systems/hunt.js';
+import { settleHunt } from '../systems/hunt.js';
 import { specialFight } from '../systems/resume.js';
 import { doorsDownTo } from '../data/endboss.js';
 
@@ -740,10 +740,7 @@ function normalise(data, now) {
     state.combat.stallMs = Math.max(0, finite(state.combat.stallMs));
     // (the chain over the fight and its rally, 21 October 2026, are gone: what a save kept of them goes too)
     delete state.combat.chain; delete state.combat.chainAt; delete state.combat.rallyUntil;
-    // a hunt: one that can go on as saved, or none, and then he doesn't stay on its stage
-    const hunt = soundHunt(state.combat.hunt, state, state.combat.maxStage);
-    if (state.combat.hunt && !hunt) state.combat.farmMode = false;
-    state.combat.hunt = hunt;
+    settleHunt(state);   // a hunt: the one he is on, or none, and then he is back at the climb
     const pack = state.combat.pack;
     state.combat.pack = isPlainObject(pack) && Math.floor(Number(pack.stage)) === state.combat.stage && Number(pack.killed) >= 1
         ? { stage: state.combat.stage, killed: Math.min(9, Math.floor(Number(pack.killed))) } : null;

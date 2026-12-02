@@ -16,7 +16,9 @@ import { RARITIES } from '../data/items.js';
 import { itemScore, isUpgrade, canWear } from './inventory.js';
 import { checkAchievements } from './progress.js';
 import { expireMinigames } from './minigame.js';
-import { petsHeld } from '../data/pets.js';
+import { PETS, petsHeld } from '../data/pets.js';
+import { CAPES, capeTrimmed } from '../data/capes.js';
+import { landsKnown } from '../data/bestiary.js';
 import { ACTS, SPEAKING_LORDS } from '../data/story.js';
 
 export const OFFLINE_MIN_MS = 60 * 1000;
@@ -24,12 +26,15 @@ export const OFFLINE_MIN_MS = 60 * 1000;
 // between slices: a game minute of a deep hero with Auto prestige is about 5 ms at Chrome's 4× CPU throttle.
 export const REPLAY_SLICE_MS = 60 * 1000;
 
+/** Where he is in the climb: his stage, or the one he left to hunt (systems/hunt.js). */
+const climbStage = state => state.combat.hunt?.back ?? state.combat.stage;
+
 function snapshot(state) {
     return {
         resources: { ...state.resources },
         gold: state.gold,
         skills: Object.fromEntries(Object.entries(state.skills).map(([k, v]) => [k, v.xp])),
-        stage: state.combat.stage,
+        stage: climbStage(state),
         kills: state.stats.kills,
         items: state.inventory.length,
         itemIds: new Set(state.inventory.map(i => i.id)),
@@ -78,7 +83,7 @@ function diff(before, state) {
     return {
         resources, skills,
         gold: state.gold - before.gold,
-        stages: state.combat.stage - before.stage,
+        stages: climbStage(state) - before.stage,
         kills: state.stats.kills - before.kills,
         items: state.inventory.length - before.items,
         best: bestFind(state, before.itemIds),
@@ -174,6 +179,7 @@ export function* offlineReplay(game, now, { minMs = OFFLINE_MIN_MS, slice = REPL
     game.silent = true;
     const medalsBefore = new Set(Object.keys(state.achievements || {}).filter(id => state.achievements[id]));
     const storyBefore = { lords: state.combat.lordsBeaten || 0, best: state.combat.bestStage || 0 };   // (the story met while away: its cards below)
+    const looksBefore = { gilded: { ...state.gildedPets }, lands: new Set(landsKnown(state.stats.killsByMonster).map(g => g.id)), trims: new Set(CAPES.filter(c => capeTrimmed(state, c.skill)).map(c => c.skill)) };
     const where = { from: now - simulated, to: now, at: now - simulated, mode };
 
     let mastery = null;
@@ -215,6 +221,11 @@ export function* offlineReplay(game, now, { minMs = OFFLINE_MIN_MS, slice = REPL
     // The story met on the way (data/story.js): each act passed and each Lord's words, its card now (noted when it happened).
     for (const act of ACTS) if (storyBefore.best <= act.after && (state.combat.bestStage || 0) > act.after) game.emit({ type: 'act', id: act.id, stage: act.after + 1, replayed: true });
     for (const w of SPEAKING_LORDS) if (w.stage > storyBefore.lords && w.stage <= (state.combat.lordsBeaten || 0)) game.emit({ type: 'lordFell', ...w, replayed: true });
+
+    // And the looks won on the way: a gilded pet, a land known, a cape trimmed in gold.
+    for (const pet of PETS) if (state.gildedPets?.[pet.id] && !looksBefore.gilded[pet.id]) game.emit({ type: 'petGilded', pet, replayed: true });
+    for (const g of landsKnown(state.stats.killsByMonster)) if (!looksBefore.lands.has(g.id)) game.emit({ type: 'landKnown', id: g.id, replayed: true });
+    for (const c of CAPES) if (capeTrimmed(state, c.skill) && !looksBefore.trims.has(c.skill)) game.emit({ type: 'capeTrimmed', skill: c.skill, replayed: true });
 
     const summary = { elapsed, simulated, capped: elapsed > cap, mode, stalledReason, ...diff(before, state) };
     // Where the run stands: the stage it reached and how long it has climbed without a new best since

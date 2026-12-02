@@ -2560,6 +2560,7 @@ export function cradleView(game) {
     return { falls, door, open, line, cls: odds.short > 60 ? 'ready-bad' : odds.short > 0 || odds.seconds < clock * 0.6 ? 'ready-close' : 'ready-good' };
 }
 export const cradleStyle = `${paintStyle(UNSUNG.art, 'center 40%')};--land-hue:${UNSUNG.hue}deg`;
+export const cradleCard = `${paintStyle(UNSUNG.art, 'center 40%')};filter:hue-rotate(${UNSUNG.hue}deg)`;   // (a card's painting is an element of its own)
 function renderCradle(game) {
     const state = game.state;
     if (!doorInSight(state)) return '';

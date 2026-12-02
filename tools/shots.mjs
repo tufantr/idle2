@@ -113,12 +113,12 @@ const STEPS = {
     cradlemap: () => { const g = FI.game(); const s = g.state; Object.assign(s.combat, { bestStage: 2110, maxStage: 2090 }); g.recompute(); FI.openMap('cradle'); },
     unsung: async () => {
         const g = FI.game(); const s = g.state;
-        Object.assign(s.combat, { bestStage: 2250, maxStage: 2200 }); s.trials.active = null; s.prestige.tokens = 1e45; s.resources.cooked_shark = 60; g.recompute();
+        Object.assign(s.combat, { bestStage: 2250, maxStage: 2200 }); s.trials.active = null; s.prestige.tokens = 3e43; s.resources.cooked_shark = 60; g.recompute();
         FI.challengeUnsung(); await new Promise(r => setTimeout(r, 3200));
     },
     unsungrisen: async () => {
         const g = FI.game(); const s = g.state;
-        Object.assign(s.combat, { bestStage: 2250, maxStage: 2200 }); s.trials.active = null; s.prestige.tokens = 1e45; g.recompute();
+        Object.assign(s.combat, { bestStage: 2250, maxStage: 2200 }); s.trials.active = null; s.prestige.tokens = 3e43; g.recompute();
         FI.challengeUnsung(); await new Promise(r => setTimeout(r, 1200));
         const e = s.combat.enemy; e.hp = Math.floor(e.maxHp * 0.500001);
         await new Promise(r => setTimeout(r, 3400));

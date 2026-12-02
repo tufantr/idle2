@@ -46,7 +46,7 @@ async function dress(win) {
  */
 export function createSmallWindow(root, { opened, closed, tick, tickMs = 100, frame, restMs = () => 0 }) {
     const away = Object.assign(document.createElement('div'), { id: 'scene-away' });
-    let asking = false;
+    let opening = null;   // the window on its way: a second press waits for the same one
 
     /** The page's switches, as they change: the atlas and the text's size on its root, the body's classes. */
     function mirror() {
@@ -65,10 +65,13 @@ export function createSmallWindow(root, { opened, closed, tick, tickMs = 100, fr
         closed?.();
     }
 
-    async function open() {
-        if (shown) return true;
-        if (asking || !canPopOut()) return false;
-        asking = true;
+    function open() {
+        if (shown) return Promise.resolve(true);
+        if (!canPopOut()) return Promise.resolve(false);
+        return (opening ||= bringOut().finally(() => { opening = null; }));
+    }
+
+    async function bringOut() {
         let win = null;
         try {
             win = await window.documentPictureInPicture.requestWindow(SIZE);
@@ -77,7 +80,7 @@ export function createSmallWindow(root, { opened, closed, tick, tickMs = 100, fr
             console.warn('The small window did not open', err);
             win?.close();
             win = null;
-        } finally { asking = false; }
+        }
         if (!win || win.closed) return false;   // (closed again before it was ready)
         win.FI = window.FI;   // (a button's own handler, should the scene ever have one)
         root.replaceWith(away);

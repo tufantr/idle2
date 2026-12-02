@@ -31,7 +31,7 @@ export const ACHIEVEMENTS = [
     // and health (core/modifiers.js atkLog), so it is felt however deep the hero is. Mythic gear comes at 500 and Primal
     // at 1,000 (data/items.js), a Lord's sure piece every 100 (data/zones.js LORDS).
     ...[[1000, 'The Thousandth Stair'], [1500, 'Below the Below'], [2000, 'Two Thousand Fathoms'], [2500, 'The Long Dark'], [3000, 'Unending'],
-        [4000, 'Lightless'], [5000, 'Heart of the Abyss'], [7500, 'Where the Stairs Forget'], [10000, 'The Last Stair']].map(([stage, name]) => (
+        [4000, 'Lightless'], [5000, 'Heart of the Abyss'], [7500, 'Where the Stairs Forget'], [10000, 'The Stair Goes On']].map(([stage, name]) => (
         { id: `deep_${stage}`, name, desc: `Reach Stage ${stage.toLocaleString('en-US')}`, req: stat('maxStage', stage), reward: '×1.1 ATK, DEF and Max HP', mods: { atkLog: Math.log(1.1), defLog: Math.log(1.1), hpLog: Math.log(1.1) } })),
     { id: 'lullaby',      name: 'Lullaby',           desc: 'Fell the Unsung',                 req: stat('unsungFalls', 1),      reward: '×1.1 ATK, DEF and Max HP', mods: { atkLog: Math.log(1.1), defLog: Math.log(1.1), hpLog: Math.log(1.1) }, after: 'cradle' },
     { id: 'ascendant',    name: 'Ascendant',         desc: 'Ascend once',                     req: stat('ascensions', 1),       reward: '+10% Prestige Tokens',    mods: { tokenMult: 0.10 }, after: 'ascension' },

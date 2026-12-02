@@ -54,7 +54,7 @@ import { actById, storyWords } from './data/story.js';
 import { RESOURCES } from './data/resources.js';
 import { RARITIES, MYTHIC, PRIMAL } from './data/items.js';
 import { playtestExport } from './systems/playtest.js';
-import { renderDeleteAccount, clanAttackLines, renderWhatsNew, renderSceneAway, cradleStyle } from './ui/render.js';
+import { renderDeleteAccount, clanAttackLines, renderWhatsNew, renderSceneAway, cradleCard } from './ui/render.js';
 import { changesToTell } from './systems/changes.js';
 import { festivalById } from './data/festivals.js';
 import { trialById, TRIAL_TIERS } from './data/trials.js';
@@ -612,7 +612,8 @@ function beat() {
     // (not while a save that couldn't be read waits to be restored: these would write over its backups)
     if (now - lastBackup > BACKUP_INTERVAL_MS && !loadProblem && !pending) { lastBackup = now; rotateBackup(game.serialize(now), now); }
     // the sync that failed, tried again (until it has chosen, nothing is uploaded)
-    if (cloud.loggedIn && !cloudReady && !syncing && !document.hidden && now >= syncRetryAt) syncFromCloud();
+    // (in its small window the game is played for hours with the page hidden: an upload refused there must be tried again too)
+    if (cloud.loggedIn && !cloudReady && !syncing && inSight() && now >= syncRetryAt) syncFromCloud();
     if (cloud.loggedIn && cloudReady && game.state.settings.cloudSync && now - lastCloudSave > CLOUD_SAVE_MS) cloudSave(false);
     // the Clan tab's board, only while someone is there (an untouched page kept the free database awake)
     if (ui.tab === 'clan' && playerAround(now) && cloud.loggedIn && !ui.social.loading && now - ui.social.fetchedAt > CLAN_POLL_MS) refreshSocial();
@@ -1438,14 +1439,14 @@ function handleEvents(events) {
             }
             case 'doorOpens':   // the best stage has come to the Unsung's door, or to its Echo's (data/endboss.js)
                 markFresh('dungeons', true);
-                rewards.celebrate({ key: `door:${ev.n}`, kind: 'unlock act-card', art: cradleStyle, icon: sprite('hero/crown', { scale: 2, cls: ev.n ? '' : 'silhouette' }), kicker: `Beside stage ${fmt(ev.stage)}`, title: ev.n ? 'A deeper door' : 'A door opens',
+                rewards.celebrate({ key: `door:${ev.n}`, kind: 'unlock act-card', art: cradleCard, icon: sprite('hero/crown', { scale: 2, cls: ev.n ? '' : 'silhouette' }), kicker: `Beside stage ${fmt(ev.stage)}`, title: ev.n ? 'A deeper door' : 'A door opens',
                     note: ev.n ? '' : UNSUNG_WORDS.opens, ms: 9000, act: { label: 'Go to it', run: () => window.FI.switchTab('dungeons') } });
                 break;
             case 'unsung': {   // the try is over: held on screen a moment as the Titan's is, then the tab again; its fall is a chapter's card
                 if (!ev.won) toast(`${ev.name} stands: ${Math.floor((ev.dealt || 0) * 100)}% of its health taken`, 'death', pic('hero/crown'));
                 else setTimeout(() => {
                     const first = !ev.n;
-                    rewards.celebrate({ key: `unsung:${ev.n}`, kind: 'legend act-card', art: cradleStyle, icon: first ? heroSprite(game.state, { scale: 3 }) : sprite('hero/crown', { scale: 2 }),
+                    rewards.celebrate({ key: `unsung:${ev.n}`, kind: 'legend act-card', art: cradleCard, icon: first ? heroSprite(game.state, { scale: 3 }) : sprite('hero/crown', { scale: 2 }),
                         kicker: `${UNSUNG.place}${ev.tries > 1 ? ` · on the ${ordinal(ev.tries)} try` : ''}`, title: `${ev.name} falls`, note: first ? UNSUNG_WORDS.falls : UNSUNG_WORDS.echo, sticky: true,
                         lines: [first ? 'The crown the Hollow King could not wear' : '', `A record: your tokens are ×${BASE_RECORD_MULT} stronger`, ev.next ? `An Echo of it stands at stage ${fmt(ev.next)}` : ''].filter(Boolean) });
                 }, TITAN_HOLD_MS);
@@ -2219,11 +2220,16 @@ window.FI = {
     /** Fold the full-screen fight back into the page (it goes on), or let it fill the screen again. */
     battleFull(on) { setBattleFull(on); render(); },
     /** The fight into its small window (ui/smallwindow.js): asked from the press itself, as the browser wants. */
-    async popOut() { if (!await small.open()) toast('The browser didn\'t open the small window.', 'error'); },
+    async popOut() {
+        if (passive) return;
+        if (!await small.open()) toast('The browser didn\'t open the small window.', 'error');
+        if (passive) small.close();   // (another tab took the game over while it was opening)
+    },
     popBack() { small.close(); },
     /** Perks in a dialog over the fight: skill points are spent without leaving it (and talent points, on its War Tree). */
     openPerks(view = 'perks') {
         ui.perks.view = view;
+        ui.perks.build = null;   // (on the build he fights with, whichever was looked at last)
         const html = renderPerksModal(game, ui.perks);
         openModal(html, 'perks');
         const overlay = document.querySelector('#modal-root .modal-overlay');
