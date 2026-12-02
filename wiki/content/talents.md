@@ -26,6 +26,14 @@ Tap a talent to see what it does now and at its next rank, then **Learn** to spe
 
 **Unlearn all** gives every point back to spend again. It costs {{fmt(RESPEC.essence)}} [[Monster Essence|essence]] the first time and {{RESPEC.growth}} times as much each time after.
 
+## Two builds
+
+From your second [[Ascension]], your hero keeps **two builds** of the War Tree. Each has all his points, and each is learned and unlearned on its own.
+
+- The War Tree shows both, with the one he fights with marked "this run". Tick **Fight with it next run** to take the other up, or pick it in the prestige dialog.
+- The switch is free, and comes with a [[Prestige|prestige]], by hand or by Auto. It can't be made in the middle of a run.
+- A build set aside does nothing until he takes it up. A Bulwark kept for {{TRIALS.find(t => t.id === 'hold_the_line').name}} ([[Trials]]) beside a Blade for the climb is what it is for.
+
 ## Where talents count
 
 Talents count in every fight: the stage ladder, [[Dungeons|dungeon runs]], [[The Titan]] and [[Trials]]. In the clan boss's fight ([[Clans and leaderboards|Clans]]) only their stats count, not their rules, since the server reckons that fight. A [[Trials|Trial]]'s rule still wins: under Glass Hero the first blow that lands fells your hero, whatever the Bulwark says.

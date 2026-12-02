@@ -27,6 +27,7 @@ import { returnToStages } from '../src/systems/dungeon.js';
 import { TALENTS, talentById, RELENTLESS } from '../src/data/talents.js';
 import { spawnEnemy, tickCombat } from '../src/systems/combat.js';
 import { wallJudge, wallStage, wallCampLevels } from '../src/systems/worth.js';
+import { BUILDS } from './simlib.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => { const [k, v] = a.slice(2).split('='); return [k, v === undefined ? true : v]; }));
 const files = process.argv.slice(2).filter(a => !a.startsWith('--'));
@@ -35,18 +36,6 @@ const HOURS = Number(args.hours || 3);
 const STALL_MS = Number(args.stall || 30) * 60000;
 const STEP = 500;
 
-// Builds: talents learned in this order, a rank at a time, each to its rank here (data/talents.js). Each 31-point build
-// takes its tree to the capstone by the shortest road the rows and bridges allow.
-const r = (id, n) => Array(n).fill(id);
-export const BUILDS = {
-    blade31: [...r('sharpened_edge', 5), ...r('keen_eye', 5), ...r('opening_blow', 3), ...r('execute', 3), 'cleave', ...r('weak_spot', 3), ...r('giant_slayer', 5), ...r('savage_blows', 5), 'deathblow'],
-    bulwark31: [...r('thick_skin', 5), ...r('iron_hide', 5), ...r('brace', 3), 'second_wind', ...r('lifeblood', 2), ...r('hamstring', 3), 'light_feet', ...r('stalwart', 5), ...r('fortress', 5), 'unbreakable'],
-    hunt31: [...r('patient_hunter', 5), ...r('scavenger', 5), ...r('treasure_sense', 5), ...r('essence_drinker', 2), ...r('second_chance', 2), ...r('long_draught', 3), ...r('veterans_focus', 3), ...r('bounty', 5), 'relentless'],
-    // the first seven points of a hero at the old cap (level 106), and a 51-point Blade-and-Hunt build (level 150)
-    first7: [...r('patient_hunter', 5), ...r('sharpened_edge', 2)],
-    mix51: [...r('patient_hunter', 5), ...r('scavenger', 5), ...r('treasure_sense', 5), ...r('second_chance', 2),
-        ...r('sharpened_edge', 5), ...r('keen_eye', 5), ...r('opening_blow', 3), ...r('execute', 3), 'cleave', ...r('weak_spot', 3), ...r('giant_slayer', 5), ...r('savage_blows', 5), 'deathblow', ...r('essence_drinker', 3)]
-};
 const SHOWN = String(args.builds || 'first7,blade31,hunt31,bulwark31,mix51').split(',').filter(b => BUILDS[b]);
 
 /** One run from the save, with `build` learned (null: none): a prestige, then the fight until it stalls. */

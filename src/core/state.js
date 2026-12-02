@@ -158,7 +158,7 @@ export function createDefaultState(now = Date.now()) {
         playtest: [],          // the playtest log, when the player turns it on (systems/playtest.js)
         trials: { active: null, cleared: {}, best: {}, laurels: 0, weekly: null, waiting: null },   // the run's Trial, tiers cleared, best stage in each, the week's laurel and last week's waiting (data/trials.js)
         ascension: { count: 0, stars: 0, firstAt: 0, lastAt: 0 },   // Ascensions made, the Stars they paid, the first and the last (data/ascension.js)
-        talents: { ranks: {}, respecs: 0 },   // the War Tree: each talent's rank, and the times it was unlearned (data/talents.js)
+        talents: { ranks: {}, respecs: 0, other: {}, build: 0, swap: false },   // the War Tree: each talent's rank, the times it was unlearned, and (from the second Ascension) the build set aside, which of the two he fights with, and whether the next run takes the other up (systems/talents.js)
         charms: {},            // each charm's charges left (data/charms.js)
         idCounter: 1
     };
@@ -769,15 +769,23 @@ function normalise(data, now) {
     // talentsValid) and no more points than Combat's levels past 99 have brought; anything else is unlearned, its points back
     // (mirrored into `meta.talents`, as the forge is: a page running the older game drops `talents`)
     const tal = isPlainObject(data?.talents) ? data.talents : isPlainObject(data?.meta?.talents) ? data.meta.talents : {};
-    const ranks = {};
-    for (const t of TALENTS) {
-        const n = Math.min(t.max, Math.floor(Number(tal.ranks?.[t.id]) || 0));
-        if (n > 0) ranks[t.id] = n;
-    }
     const earned = Math.max(0, combatLevelForXp(state.skills.combat.xp) - MAX_LEVEL);
-    const spent = Object.values(ranks).reduce((a, b) => a + b, 0);
-    state.talents = { ranks: talentsValid(ranks) && spent <= earned ? ranks : {}, respecs: Math.min(1000, Math.max(0, Math.floor(Number(tal.respecs) || 0))) };
+    const learned = from => {
+        const ranks = {};
+        for (const t of TALENTS) {
+            const n = Math.min(t.max, Math.floor(Number(from?.[t.id]) || 0));
+            if (n > 0) ranks[t.id] = n;
+        }
+        return talentsValid(ranks) && Object.values(ranks).reduce((a, b) => a + b, 0) <= earned ? ranks : {};
+    };
+    // (the second build, the same: a page from before it saves `talents` without it, and `meta.builds` still has it)
+    const two = isPlainObject(tal.other) ? tal : isPlainObject(data?.meta?.builds) ? data.meta.builds : {};
+    state.talents = {
+        ranks: learned(tal.ranks), respecs: Math.min(1000, Math.max(0, Math.floor(Number(tal.respecs) || 0))),
+        other: learned(two.other), build: two.build === 1 ? 1 : 0, swap: two.swap === true
+    };
     state.meta.talents = { ranks: { ...state.talents.ranks }, respecs: state.talents.respecs };
+    state.meta.builds = { other: { ...state.talents.other }, build: state.talents.build, swap: state.talents.swap };
     // Charms (data/charms.js): whole charges within a hundred purchases' worth each; from `meta.charms` when an older page
     // dropped `charms` (the essence was paid)
     const charms = isPlainObject(data?.charms) ? data.charms : isPlainObject(data?.meta?.charms) ? data.meta.charms : {};

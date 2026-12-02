@@ -4,6 +4,7 @@ import { tokensForStage, prestigeStartStage, skillPointsForStages, BALANCE } fro
 import { PERKS, perkLevelCost } from '../data/perks.js';
 import { spawnEnemy, leaveCombat, enterCombat } from './combat.js';
 import { resetCamp } from './camp.js';
+import { turnBuild } from './talents.js';
 import { log, bumpStat } from './progress.js';
 import { letters } from '../ui/format.js';   // (pure: the log's numbers as the game writes them, 1.23M rather than long digits; the log is saved)
 import { RUN_LOG_MAX } from '../core/state.js';
@@ -88,6 +89,7 @@ export function doPrestige(game, { auto = false, trial = null, ascend = false } 
     if (state.trials) state.trials.active = Array.isArray(trial) ? (trial.length ? [...trial] : null) : trial ? [trial] : null;
     state.gold = 0;          // combat gold is run-scoped, like the camp it buys
     resetCamp(state);
+    turnBuild(state);        // the War Tree build picked for this run (systems/talents.js)
     game.recompute();
     state.combat.hp = game.derived.maxHp;
     spawnEnemy(game);

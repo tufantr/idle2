@@ -13,7 +13,7 @@ import { SMITHING_TYPES, BAG_SIZE, BAG_UPGRADE } from '../data/items.js';
 import { levelForXp, combatLevelForXp, MAX_LEVEL } from '../core/xp.js';
 import { BALANCE } from '../core/formulas.js';
 import { TRIALS_FROM } from '../data/trials.js';
-import { ASCEND_FROM } from '../data/ascension.js';
+import { ASCEND_FROM, BUILDS_FROM } from '../data/ascension.js';
 import { potionsFor } from '../data/potions.js';
 import { DUNGEON_TIER_CLEARS } from '../data/dungeons.js';
 import { CHARMS } from '../data/charms.js';
@@ -38,11 +38,13 @@ export const DISCLOSURES = [
     { id: 'auto_prestige', when: autoEarned },   // the dock's Auto switch, earned
     { id: 'ascension',    when: s => s.combat.bestStage >= ASCEND_FROM || (s.ascension?.count || 0) > 0 },   // the prestige dialog's Ascend
     { id: 'stars',        when: s => (s.ascension?.stars || 0) > 0 },   // the purse's Stars
+    { id: 'ascended',     when: s => (s.ascension?.count || 0) >= 1 },   // the first Ascension made: Hold the Line (data/trials.js), and What's new of it
     { id: 'trials',       when: s => s.combat.bestStage >= TRIALS_FROM || !!s.trials?.active || Object.keys(s.trials?.cleared || {}).length > 0 },   // the prestige dialog's Trials
     { id: 'legacy',       when: s => s.prestige.count >= 1 },   // Legacy (core/modifiers.js legacyMult): from the second prestige, in its dialog
     { id: 'power_sources', when: s => s.prestige.count >= 1 },  // the hero's panel's Sources of power (systems/powerledger.js): a prestige in, there is more than gear to tell apart
     { id: 'skill_points', when: s => s.prestige.skillPoints > 0 || s.prestige.count > 0 || Object.values(s.perks).some(level => level > 0) },
     { id: 'talents',      when: s => combatLevelForXp(s.skills.combat.xp) > MAX_LEVEL },   // the War Tree (data/talents.js): Combat past 99
+    { id: 'builds',       when: s => (s.ascension?.count || 0) >= BUILDS_FROM && combatLevelForXp(s.skills.combat.xp) > MAX_LEVEL },   // its second build (systems/talents.js)
     { id: 'charms',       when: s => CHARMS.some(c => c.opens(s, id => levelForXp(s.skills[id]?.xp || 0)) || (s.charms?.[c.id] || 0) > 0) },   // the Shop's Charms (data/charms.js)
     // the combat tab
     { id: 'camp',         when: s => s.gold >= CHEAPEST_CAMP || Object.values(s.camp).some(level => level > 0) || s.prestige.count > 0 },

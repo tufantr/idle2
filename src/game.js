@@ -31,7 +31,7 @@ import { capeEarned } from './data/capes.js';
 import { noteChronicle } from './systems/chronicle.js';
 import { playtestEvent, notePlaytest } from './systems/playtest.js';
 import { startTrial, syncWeekly } from './systems/trials.js';
-import { learnTalent, unlearnTalents } from './systems/talents.js';
+import { learnTalent, unlearnTalents, chooseBuild } from './systems/talents.js';
 import { buyCharm } from './systems/charms.js';
 import { setClanHall, applyHallGifts } from './systems/clanhall.js';
 import { doAscend, ascendPreview } from './systems/ascension.js';
@@ -416,8 +416,9 @@ export class Game {
     setAutoPrestige(on) { return this._act(() => setAutoPrestige(this, on)); }
     /** Prestige into a Trial (data/trials.js): the next run plays under its rule. */
     startTrial(id) { return this._act(() => startTrial(this, id)); }
-    learnTalent(id) { return this._act(() => learnTalent(this, id)); }
-    unlearnTalents() { return this._act(() => unlearnTalents(this)); }
+    learnTalent(id, build) { return this._act(() => learnTalent(this, id, build)); }
+    unlearnTalents(build) { return this._act(() => unlearnTalents(this, build)); }
+    chooseBuild(build) { return this._act(() => chooseBuild(this, build)); }
     buyCharm(id) { return this._act(() => buyCharm(this, id)); }
     /** Ascend (data/ascension.js): a prestige that gives the tokens up for Stars. */
     ascend() { return this._act(() => doAscend(this)); }

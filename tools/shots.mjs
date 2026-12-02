@@ -18,7 +18,9 @@
 //                                                 # the same deep, rungs cleared and a Pact of two
 //                                                 # with the week's picked, and 'trialfight' a fight
 //                                                 # in a Pact; 'ascend' the
-//                                                 # dialog's Ascend row; 'refit' a new piece in the
+//                                                 # dialog's Ascend row with what it opens, 'ascended' its card,
+//                                                 # 'holdline' a boss in Hold the Line, 'builds' the War
+//                                                 # Tree's two builds and 'buildrow' the pick of one; 'refit' a new piece in the
 //                                                 # bag compared with the reinforced one it would replace;
 //                                                 # 'banner' the fight under a clan banner of ×2;
 //                                                 # 'clantable' the Clan tab's one table and its
@@ -126,6 +128,23 @@ const STEPS = {
     // the event shop during an event: the charms opened, for tokens
     eventcharms: () => { const g = FI.game(); g.state.settings.forceEvent = 'guild_fair'; g.state.events.tokens = 60; g.recompute(); FI.switchTab('events'); document.querySelector('.token-btn[onclick*="buyEventCharm"]')?.scrollIntoView({ block: 'center' }); },
     gemgloves: () => { const g = FI.game(); g.state.charms = { gem_gloves: 432 }; g.recompute(); FI.switchTab('mining'); },
+    // the first Ascension's card, with what it opened (data/ascension.js ascensionOpens)
+    ascended: async () => {
+        document.head.insertAdjacentHTML('beforeend', '<style>#celebrate { display: block !important; }</style>');
+        const g = FI.game(); const s = g.state;
+        Object.assign(s.combat, { bestStage: 520, maxStage: 500 }); Object.assign(s.prestige, { tokens: 104000, runStartedAt: 0 }); Object.assign(s.ascension, { lastAt: 0, count: 0, stars: 0 });
+        g.recompute(); g.ascend();
+        for (let i = 0; i < 160 && !/Ascension 1/i.test(document.querySelector('.celebration')?.textContent || ''); i++) await new Promise(r => setTimeout(r, 250));
+        await new Promise(r => setTimeout(r, 600));
+    },
+    // Hold the Line (data/trials.js): a boss on its last sliver, the hero with seconds still to stand
+    holdline: () => {
+        const g = FI.game(); const s = g.state;
+        Object.assign(s.ascension, { count: 1, stars: 20 }); s.trials.active = ['hold_the_line'];
+        Object.assign(s.combat, { bestStage: 640, maxStage: 560, farmMode: false, regroupLeft: 0 }); g.recompute();
+        g.setStage(560); FI.switchTab('combat'); if (!s.combat.active) FI.toggleCombat();
+        const c = s.combat; const d = g.derived; d.atk = 1e40; d.maxHp = 1e40; c.hp = 7.4e39; d.dodge = 0;
+    },
     trialfight: () => { const g = FI.game(); g.state.trials.active = ['no_camp', 'brutes']; g.recompute(); FI.switchTab('combat'); if (!g.state.combat.active) FI.toggleCombat(); },
     banner: async () => {   // three levels of this week's clan boss felled: the chip under the hero says ×2
         const { isoWeek } = await import('/src/data/social.js');
@@ -157,7 +176,7 @@ const DIALOGS = {
     prestige: () => { FI.game().state.prestige.runStartedAt = 0; FI.openPrestige(); },
     ascend: () => {
         const g = FI.game(); const s = g.state;
-        s.combat.bestStage = Math.max(s.combat.bestStage, 312); s.prestige.tokens = 104000; s.ascension.stars = 20; s.prestige.runStartedAt = 0;
+        s.combat.bestStage = Math.max(s.combat.bestStage, 312); s.prestige.tokens = 104000; Object.assign(s.ascension, { count: 0, stars: 0, lastAt: 0 }); s.prestige.runStartedAt = 0;   // (a hero's first)
         g.recompute(); FI.openPrestige();
         document.querySelector('.pg-ascend')?.scrollIntoView({ block: 'center' });
     },
@@ -177,6 +196,23 @@ const DIALOGS = {
         s.skills.combat.xp = xpForCombatLevel(131) + 1000;
         s.talents.ranks = { patient_hunter: 5, scavenger: 5, treasure_sense: 5, essence_drinker: 3, second_chance: 2, gilded_eye: 1, long_draught: 3, lords_due: 2, sharpened_edge: 3 };
         g.recompute(); FI.openTalents(); FI.pickTalent('execute');
+    },
+    // two builds (from the second Ascension): the one set aside shown, picked for the next run
+    builds: async () => {
+        const { xpForCombatLevel } = await import('/src/core/xp.js');
+        const g = FI.game(); const s = g.state;
+        s.skills.combat.xp = xpForCombatLevel(131) + 1000; s.ascension.count = 2; s.ascension.stars = 40;
+        Object.assign(s.talents, { ranks: { patient_hunter: 5, scavenger: 5, sharpened_edge: 5, keen_eye: 5, opening_blow: 3, execute: 3 }, other: { thick_skin: 5, iron_hide: 5, brace: 3, second_wind: 1, lifeblood: 2, hamstring: 3, light_feet: 1 }, build: 0, swap: true });
+        g.recompute(); FI.openTalents(); FI.talentBuild(1); FI.pickTalent('stalwart');
+    },
+    buildrow: async () => {
+        const { xpForCombatLevel } = await import('/src/core/xp.js');
+        const g = FI.game(); const s = g.state;
+        s.skills.combat.xp = xpForCombatLevel(131) + 1000; s.ascension.count = 2; s.ascension.stars = 40; s.prestige.runStartedAt = 0; s.trials.active = null; s.trials.cleared = { hold_the_line: 2, brutes: 4 };
+        Object.assign(s.talents, { ranks: { patient_hunter: 5, scavenger: 5, sharpened_edge: 5 }, other: { thick_skin: 5, iron_hide: 5, brace: 3, second_wind: 1, lifeblood: 2, hamstring: 3, light_feet: 1 }, build: 0, swap: true });
+        g.recompute(); FI.openPrestige();
+        const pick = document.querySelector('.prestige-modal input[value="hold_the_line"]'); if (pick) { pick.checked = true; FI.pickTrial(pick); }
+        document.querySelector('.pg-build')?.scrollIntoView({ block: 'end' });
     },
     pact: () => {
         const g = FI.game(); const s = g.state;

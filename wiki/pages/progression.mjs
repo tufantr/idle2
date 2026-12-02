@@ -65,7 +65,7 @@ function ranksPage(help) {
 }
 
 function trialsPage(help) {
-    const rows = TRIALS.map(t => [`<span id="${t.id.replace(/_/g, '-')}" class="act">${icon(t.icon, 1)} ${esc(t.name)}</span>`, esc(t.rule), ...Array.from({ length: TRIAL_TIERS }, (_, i) => trialTarget(t, i + 1)), t.heat]);
+    const rows = TRIALS.map(t => [`<span id="${t.id.replace(/_/g, '-')}" class="act">${icon(t.icon, 1)} ${esc(t.name)}</span>`, `${esc(t.rule)}${t.ascensions ? ` <em>(opens with Ascension ${t.ascensions})</em>` : ''}`, ...Array.from({ length: TRIAL_TIERS }, (_, i) => trialTarget(t, i + 1)), t.heat]);
     const rungs = TRIAL_MAX_TIER - TRIAL_TIERS;
     return {
         infobox: infobox({ title: 'Trials', image: icon('mon/Mountain Troll', 3), rows: [['Open from', `best stage ${TRIALS_FROM}`], ['Tiers', `${TRIAL_TIERS}, ${TRIAL_STEP} stages apart`],

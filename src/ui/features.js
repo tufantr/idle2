@@ -105,6 +105,7 @@ export const FEATURES = {
         points: [`From stage ${ASCEND_FROM}, the prestige dialog offers to ascend: a prestige that also takes your tokens back to nothing.`,
             `It pays Stars: ${STARS_PER_DECADE} for every tenfold of the tokens given up, past ${STAR_BASE.toLocaleString('en-US')}. Each Star makes every prestige pay +${Math.round(STAR_TOKEN_GAIN * 100)}% tokens, forever.`,
             'Your best stage and its records, skills, gear, perks, mastery, Trials and collections all stay.',
+            'The first Ascensions each open something new as well: the dialog names it.',
             `After an Ascension it rests for ${ASCEND_REST_MS / 3600000} hours.`] },
     trials: { name: 'Trials', art: 'citadel', icon: 'mon/Mountain Troll', blurb: 'A run under one hard rule, for records that last forever.',
         points: [`From stage ${TRIALS_FROM}, the prestige dialog offers Trials: pick one, and the next run plays under its rule.`,
@@ -119,6 +120,7 @@ export const FEATURES = {
             `Three trees: Blade for his attack, Bulwark for staying up, Hunt for the boss's clock, the loot and the climb. A row opens with ${ROW_POINTS} more points in its tree; the last row's capstone takes ${ROW_POINTS * (ROWS - 1) + 1}.`,
             'Bridges run down each tree: a talent opens once one joined to it from above is full, and the bridge turns gold.',
             `Unlearning the whole tree gives every point back, for ${RESPEC.essence.toLocaleString('en-US')} essence the first time and more each time after.`,
+            `From the second Ascension your hero keeps two builds, each with all his points. Pick the one for the next run in the prestige dialog: the switch is free, and comes with the prestige.`,
             "The talents' rules stay out of the clan boss's fight."] },
     charms: { name: 'Charms', art: 'charms', icon: 'item/Gloves/3', blurb: 'Kits with charges that make one skill go further.',
         points: ['Each charm opens in the Shop once its skill meets what it eases, and is bought with essence.',
@@ -225,6 +227,12 @@ export const DUNGEON_ART = { goblin_warren: 'warren', crystal_depths: 'depths', 
 
 /** The inline style that puts painting `name` behind an element (as --art, with its focus). */
 export const paintStyle = (name, focus = 'center 70%') => `--art:url(assets/paint/${name}.webp);--art-at:${focus}`;
+
+/** What an Ascension opens besides its Stars (data/ascension.js ascensionOpens), with its picture: the prestige dialog's line and the Ascension's card. */
+export const ASCENSION_OPENS = {
+    trial: { icon: 'item/Shield/6', text: 'Opens Hold the Line, a ninth Trial', name: 'A ninth Trial: Hold the Line' },
+    build: { icon: 'item/Weapon/6', text: 'Opens a second War Tree build', name: 'A second War Tree build' }
+};
 
 // Each "?" card's page on the player wiki (wiki/content, wiki/pages), its foot's "More on the wiki" link: the card says the
 // rules in a few lines, the page says all of them, with the numbers (test/wiki.test.mjs checks every one lands).

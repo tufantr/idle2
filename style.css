@@ -2940,6 +2940,11 @@ body.battle-full #toast-area { top: 3.6rem; bottom: auto; } /* under the top bar
 .war-next i { display: block; height: 100%; background: linear-gradient(90deg, #b91c1c, #fca5a5); }
 .tp-text { color: #fecaca; }
 .war-unlearn { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; }
+/* two builds (from the second Ascension): which one is shown, and the tick for the next run */
+.war-builds { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.8rem; }
+.war-builds .seg, .pg-build .seg { margin-bottom: 0; }
+.war-next-run { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; min-height: 1.75rem; cursor: pointer; }
+.pg-opens { align-self: flex-start; }
 .war-tabs { display: none; }
 .war-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
 .war-col { padding: 0.5rem 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 12px; background: rgba(10, 7, 4, 0.74); }
@@ -3176,9 +3181,9 @@ body.reduced-motion .trial-card:has(input:checked) { transform: none; }
     .pg-rank { gap: 0.7rem; padding-top: 0.45rem; }
     .pg-rank b { font-size: 1.1rem; }
     .pg-row { gap: 0.3rem 0.6rem; padding: 0.5rem 0.6rem; }
-    /* what starts over beside what stays (the Trials and Ascension rows keep the whole width) */
+    /* what starts over beside what stays (the Trials, Ascension and War Tree rows keep the whole width) */
     .prestige-modal .modal-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .prestige-modal .modal-body > :is(.pg-gain, .pg-ascend, .pg-trials) { grid-column: 1 / -1; }
+    .prestige-modal .modal-body > :is(.pg-gain, .pg-ascend, .pg-trials, .pg-build) { grid-column: 1 / -1; }
     .prestige-modal .modal-body > .pg-row { align-content: flex-start; }
     .pg-get.sp small { display: none; }   /* what skill points are for: the Perks it leads to */
     .pg-row h4 { font-size: 0.66rem; }

@@ -24,6 +24,13 @@ Each Star makes every prestige pay {{pct(STAR_TOKEN_GAIN, 0)}} more tokens, for 
 
 Stars are a measure of tenfolds, so a small stock of tokens pays few of them and every tenfold pays the same. What they give, though, multiplies every prestige you make afterwards.
 
+## What the first Ascensions open
+
+The first two Ascensions each open one thing more, besides their Stars. The prestige dialog's "Or ascend" row names the next one, and a hero who is already past them has both.
+
+- **The first** opens **{{TRIALS.find(t => t.ascensions === 1).name}}**, a ninth of the [[Trials]], and the only one that asks for a hero who can take a beating.
+- **The second** opens a second build in the [[War Tree]]: your hero keeps two, and picks one for each run.
+
 ## After an Ascension
 
 Ascension then rests for {{time(ASCEND_REST_MS)}}; the button shows how long is left. Everything else stays as a prestige leaves it: your best stage and its records, [[Skills|skills]], [[Equipment|gear]], [[Perks|perks]] and skill points, [[Mastery|mastery]], the [[Trials]] you have cleared and your laurels, and your collections ([[Medals|medals]], [[Pets|pets]], the [[Monsters|bestiary]] and the gear codex). Only the tokens go, while the run, its gold and the [[Camp|camp]] start over as in any prestige. An Ascension also ends a Trial run.

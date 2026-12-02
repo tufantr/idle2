@@ -56,18 +56,18 @@ import { CAPES, capeFor, capeEarned, capesEarned, capeWorn, festivalCloaksOwned,
 import { HALL, HALL_ROOMS, HALL_STAGES, HALL_LEVELS, LEVEL_AT, ROOM_SECONDS, WEEKLY_SECONDS, CLOAK_STAGE, BANNER_COLOURS, BANNER_EMBLEMS, bannerColour, bannerEmblem, roomLevel, hallLevels, hallRoom, giftWorth, roomTakes } from '../data/clanhall.js';
 import { HERO_NAME_MAX, withArticle } from '../core/text.js';
 import { BESTIARY, BESTIARY_SIZE, BESTIARY_MAX_STARS, KILL_STARS, starsFor, nextStarAt, bestiaryStars } from '../data/bestiary.js';
-import { FEATURES, feature, artStyle, aboutButton, DUNGEON_ART, EVENT_ART, paintStyle, fightTab } from './features.js';
+import { FEATURES, feature, artStyle, aboutButton, DUNGEON_ART, EVENT_ART, ASCENSION_OPENS, paintStyle, fightTab } from './features.js';
 import { seen } from '../systems/disclosure.js';
 import { campOnOffer } from '../systems/guide.js';
 import { trialBoard, trialsOpen, activeTrials, pactSize } from '../systems/trials.js';
 import { ascensionOpen } from '../systems/ascension.js';
-import { starGain } from '../data/ascension.js';
+import { starGain, ascensionOpens } from '../data/ascension.js';
 import { completion } from '../systems/completion.js';
 import { powerLedger, powerShares } from '../systems/powerledger.js';
 import { skillPace, materialsLast } from '../systems/rates.js';
 import { TRIALS, TRIAL_TIERS, trialBite, trialById } from '../data/trials.js';
 import { TREES, TALENTS, ROWS, talentById, treeById, rowOpensAt, respecPrice, talentBlock, talentParents, bridgeOpen } from '../data/talents.js';
-import { warLevel, talentPoints, talentPointsSpent, talentRank, learnBlock } from '../systems/talents.js';
+import { warLevel, talentPoints, talentPointsSpent, talentRank, learnBlock, buildsOpen, buildNow, buildNext, asBuild } from '../systems/talents.js';
 import { charmForSkill, CHARM_TOKEN_COST } from '../data/charms.js';
 import { vibrationOn, EFFECTS, effectOn, NOTATIONS, TEXT_SIZES } from '../data/settings.js';
 import { charmsOnOffer, charmCharges } from '../systems/charms.js';
@@ -1714,16 +1714,23 @@ export function renderPowerModal(game) {
     </div>`;
 }
 
-export function renderPerksModal(game, { view = 'perks', pick = null, tree = null } = {}) {
+export function renderPerksModal(game, { view = 'perks', pick = null, tree = null, build = null } = {}) {
     const state = game.state;
     const war = view === 'talents' && seen(state, 'talents');
     const tabs = seen(state, 'talents') ? segments([['perks', 'Perks', sprite('perk/knight', { scale: 0.5 })], ['talents', 'War Tree', sprite(FEATURES.talents.icon, { scale: 0.5 })]], war ? 'talents' : 'perks', 'FI.perksView', 'Perks or the War Tree') : '';
     return `<div class="modal-content perks-modal${war ? ' war-modal' : ''} ${painted(war ? 'wartable' : 'library', 'center 40%')}">
         <div class="modal-header">${war ? `War Tree ${aboutButton('talents')}` : 'Perks'}</div>
         ${tabs}
-        ${war ? renderWarTree(game, pick, tree) : `<p class="about-blurb">${perkPurse(state)}</p><div class="shop-list">${perkList(state)}</div>`}
+        ${war ? renderWarTree(game, pick, tree, build) : `<p class="about-blurb">${perkPurse(state)}</p><div class="shop-list">${perkList(state)}</div>`}
         <div class="modal-footer"><button class="modal-btn btn-confirm" data-autofocus onclick="FI.closeModal()">Done</button></div>
     </div>`;
+}
+
+/** A War Tree build's picture: the tree with the most of its points (a sword, a shield or a bow), a sword while it has none. */
+function buildArt(state, i) {
+    const view = asBuild(state, i);
+    const most = TREES.map(tree => [talentPointsSpent(view, tree.id), tree]).sort((a, b) => b[0] - a[0])[0];
+    return sprite((most[0] > 0 ? most[1] : TREES[0]).icon, { scale: 0.5 });
 }
 
 /** What blocks a talent, in words for its detail line (systems/talents.js learnBlock). */
@@ -1739,10 +1746,14 @@ function talentBlockWords(t, block) {
  * The War Tree (data/talents.js): three trees of seven rows, as in WoW Classic. Each talent a picture with its rank; a lit
  * frame when a point can go there, a full one gold, one not yet open dim; bridges from each talent to those it opens. A
  * tap picks a talent: the line under the trees says what it does now and at its next rank, and Learn spends a point. On a
- * phone one tree shows at a time.
+ * phone one tree shows at a time. From the second Ascension there are two builds (systems/talents.js): `build` is the one shown, his
+ * own unless he looks at the other, and each has a tick for the next run.
  */
-function renderWarTree(game, pick, shown) {
-    const state = game.state;
+function renderWarTree(game, pick, shown, build) {
+    const mine = game.state;
+    const two = buildsOpen(mine);
+    const n = two && (build === 0 || build === 1) ? build : buildNow(mine);
+    const state = asBuild(mine, n);   // the tree as it stands in the build shown
     const points = talentPoints(state);
     const level = MAX_LEVEL_SHOWN(state);
     const next = combatProgress(state.skills.combat.xp);
@@ -1783,7 +1794,11 @@ function renderWarTree(game, pick, shown) {
     })() : '<div class="talent-detail empty"><p class="small muted">Tap a talent to see what it does.</p></div>';
     const price = respecPrice(state);
     const phoneTabs = segments(TREES.map(t => [t.id, `${t.name} ${talentPointsSpent(state, t.id)}`, sprite(t.icon, { scale: 0.5 })]), open, 'FI.talentTree', 'Which tree');
+    const when = i => (i === buildNow(mine) ? ' · this run' : i === buildNext(mine) ? ' · next run' : '');
+    const builds = two ? `<div class="war-builds">${segments([0, 1].map(i => [String(i), `Build ${roman(i + 1)}${when(i)}`, buildArt(mine, i)]), String(n), 'FI.talentBuild', 'Which build')}
+            <label class="war-next-run"><input type="checkbox" onchange="FI.chooseBuild(this.checked ? ${n} : ${1 - n})"${buildNext(mine) === n ? ' checked' : ''}> Fight with it next run</label></div>` : '';
     return `<div class="war-tree">
+        ${builds}
         <p class="about-blurb war-purse">Combat level <b>${level}</b>${next.xpNeeded ? ` <span class="war-next" title="${fmt(next.xpInto)} of ${fmt(next.xpNeeded)} XP to the next level"><i style="width:${(next.fraction * 100).toFixed(1)}%"></i></span>` : ''} · <b class="tp-text">${points} talent point${points === 1 ? '' : 's'}</b>
             ${spent ? `<button class="mini-btn war-unlearn" onclick="FI.unlearnTalents()" ${(state.resources.essence || 0) < price ? 'disabled' : ''} title="Every point back, for essence (more each time)">Unlearn all · ${resIcon('essence')} ${fmt(price)}</button>` : ''}</p>
         ${detail}
@@ -3192,19 +3207,37 @@ export function renderPrestigeModal(game) {
             <div class="pg-row"><h4>Everything else stays</h4><span class="pg-keep">${keep}</span></div>
             ${seen(state, 'ascension') && ascensionOpen(state) ? renderAscendRow(game) : ''}
             ${seen(state, 'trials') && trialsOpen(state) ? renderTrialPicks(game) : ''}
+            ${renderBuildRow(game)}
         </div>
         <div class="modal-footer"><button class="modal-btn btn-cancel" onclick="FI.closeModal()">Cancel</button><button class="modal-btn btn-confirm" onclick="FI.confirmPrestige()">Prestige now</button></div>
     </div>`;
 }
 
+/** What the next Ascension opens besides its Stars (data/ascension.js ascensionOpens), in its row of the prestige dialog: the next one only. */
+function renderOpens(state) {
+    const opens = ASCENSION_OPENS[ascensionOpens((state.ascension?.count || 0) + 1)];
+    return opens ? `<span class="pg-item pg-opens">${sprite(opens.icon, { scale: 1 })} ${esc(opens.text)}</span>` : '';
+}
+
+/** The War Tree build for the next run, in the prestige dialog: once there are two to pick from (systems/talents.js). */
+export function renderBuildRow(game) {
+    const state = game.state;
+    if (!seen(state, 'talents') || !buildsOpen(state)) return '';
+    const spent = i => talentPointsSpent(asBuild(state, i));
+    return `<div class="pg-row pg-build"><h4>War Tree for the next run ${aboutButton('talents')}</h4>
+        ${segments([0, 1].map(i => [String(i), `Build ${roman(i + 1)} · ${spent(i)}/${warLevel(state)}`, buildArt(state, i)]), String(buildNext(state)), 'FI.chooseBuild', 'The War Tree build for the next run')}
+    </div>`;
+}
+
 /**
  * Ascension in the prestige dialog (systems/ascension.js): the Stars it would pay, big, what every
- * prestige would pay after, and a button that asks first (it gives the tokens up).
+ * prestige would pay after, what it opens besides, and a button that asks first (it gives the tokens up).
  */
 function renderAscendRow(game) {
     const a = game.ascendPreview();
     return `<div class="pg-row pg-ascend"><h4>Or ascend ${aboutButton('ascension')}</h4>
         <div class="pg-get stars"><i class="coin-dot stars" aria-hidden="true"></i><b>+${fmt(a.stars)} <span>Stars</span></b><small>${fmt(a.tokens)} tokens back to nothing; every prestige then pays ×${fixed(a.gainAfter)} tokens${a.gainNow > 1 ? ` (now ×${fixed(a.gainNow)})` : ''}</small></div>
+        ${renderOpens(game.state)}
         <button class="modal-btn btn-ascend" onclick="FI.askAscend()"${a.allowed ? '' : ' disabled'}>${a.restMs > 0 ? `Rests ${duration(a.restMs)}` : 'Ascend…'}</button>
     </div>`;
 }

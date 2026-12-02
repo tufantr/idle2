@@ -1,5 +1,5 @@
 // The pieces of tools/simulate.mjs that need no run of their own, so tests can import them (the simulator plays a whole
-// game on import): the bot's rule for the Titan, and its pool check (P-114, docs/research_notes/research-loop/034 and
+// game on import): War Tree builds, the bot's rule for the Titan, and its pool check (P-114, docs/research_notes/research-loop/034 and
 // 022): essence, bars and gems booked by source and sink in bands of 50 hours, and what sits past a cap.
 
 import { RESOURCES } from '../src/data/resources.js';
@@ -9,6 +9,21 @@ import { CAMP_UPGRADES, campMultiplier } from '../src/data/camp.js';
 import { enemyForStage, enemyDamage } from '../src/core/formulas.js';
 import { BASE } from '../src/core/modifiers.js';
 import { EQUIP_SLOTS } from '../src/data/items.js';
+
+// ---------- War Tree builds ----------
+
+// Builds: talents learned in this order, a rank at a time, each to its rank here (data/talents.js). Each 31-point build
+// takes its tree to the capstone by the shortest road the rows and bridges allow.
+const r = (id, n) => Array(n).fill(id);
+export const BUILDS = {
+    blade31: [...r('sharpened_edge', 5), ...r('keen_eye', 5), ...r('opening_blow', 3), ...r('execute', 3), 'cleave', ...r('weak_spot', 3), ...r('giant_slayer', 5), ...r('savage_blows', 5), 'deathblow'],
+    bulwark31: [...r('thick_skin', 5), ...r('iron_hide', 5), ...r('brace', 3), 'second_wind', ...r('lifeblood', 2), ...r('hamstring', 3), 'light_feet', ...r('stalwart', 5), ...r('fortress', 5), 'unbreakable'],
+    hunt31: [...r('patient_hunter', 5), ...r('scavenger', 5), ...r('treasure_sense', 5), ...r('essence_drinker', 2), ...r('second_chance', 2), ...r('long_draught', 3), ...r('veterans_focus', 3), ...r('bounty', 5), 'relentless'],
+    // the first seven points of a hero at the old cap (level 106), and a 51-point Blade-and-Hunt build (level 150)
+    first7: [...r('patient_hunter', 5), ...r('sharpened_edge', 2)],
+    mix51: [...r('patient_hunter', 5), ...r('scavenger', 5), ...r('treasure_sense', 5), ...r('second_chance', 2),
+        ...r('sharpened_edge', 5), ...r('keen_eye', 5), ...r('opening_blow', 3), ...r('execute', 3), 'cleave', ...r('weak_spot', 3), ...r('giant_slayer', 5), ...r('savage_blows', 5), 'deathblow', ...r('essence_drinker', 3)]
+};
 
 // ---------- the Titan ----------
 

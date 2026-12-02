@@ -22,6 +22,13 @@ export const STARS_PER_DECADE = 10;
 export const STAR_TOKEN_GAIN = 0.25;
 export const ASCEND_REST_MS = 24 * 3600 * 1000;
 
+// The first Ascensions each open one piece as well (R28, the research loop's P-063; Landing 6, December 2026): the first a ninth
+// Trial, Hold the Line (data/trials.js `ascensions`), the first rule that asks for a hero who stays up; the second a second War
+// Tree build (systems/talents.js), so he can be that hero for a run and himself again after it. A hero already past one has it at once.
+export const BUILDS_FROM = 2;
+/** What the `n`-th Ascension opens besides its Stars ('trial', 'build'), or null. */
+export const ascensionOpens = n => (n === 1 ? 'trial' : n === BUILDS_FROM ? 'build' : null);
+
 /** The Stars an Ascension pays for giving up `tokens` (0 below STAR_BASE). */
 export const starsFor = tokens => (tokens > STAR_BASE ? Math.floor(STARS_PER_DECADE * Math.log10(tokens / STAR_BASE)) : 0);
 

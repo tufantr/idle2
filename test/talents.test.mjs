@@ -12,7 +12,7 @@ import { BALANCE, enemyDamage, enemyForStage, goldForKill } from '../src/core/fo
 import { BASE, isFocused } from '../src/core/modifiers.js';
 import { levelForXp, combatLevelForXp, xpForCombatLevel, COMBAT_XP_CAP, XP_FOR_MAX_LEVEL, MAX_COMBAT_LEVEL } from '../src/core/xp.js';
 import { TREES, TALENTS, ROWS, ROW_POINTS, RESPEC, RELENTLESS, SECOND_WIND_MS, TALENT_POINTS_MAX, WAR_XP_SHARE, talentById, rowOpensAt, talentFx, respecPrice, talentParents } from '../src/data/talents.js';
-import { warLevel, talentPoints, talentsOpen } from '../src/systems/talents.js';
+import { warLevel, talentPoints, talentsOpen, talentBoard, buildsOpen, buildNow, buildNext, asBuild } from '../src/systems/talents.js';
 import { grantXp } from '../src/systems/progress.js';
 import { spawnEnemy, playerAttack, enemyAttack, onEnemyDeath, onBossTimeout, tickCombat } from '../src/systems/combat.js';
 import { seen } from '../src/systems/disclosure.js';
@@ -125,10 +125,11 @@ test('saves keep a tree a hero could have learned, and only as many points as hi
     const raw = save();
     raw.talents = { ranks: { patient_hunter: 5, scavenger: 9, nonsense: 2, treasure_sense: '1.8' }, respecs: '3' };
     const s = migrateState(raw, T0);
+    const one = state => ({ ranks: state.talents.ranks, respecs: state.talents.respecs });   // (his own build: the second has its test below)
     // scavenger at its most (5): 11 points spent, 7 earned: all unlearned
-    assert.deepEqual(s.talents, { ranks: {}, respecs: 3 });
+    assert.deepEqual(one(s), { ranks: {}, respecs: 3 });
     raw.talents = { ranks: { patient_hunter: 5, scavenger: 1, treasure_sense: '1.8' } };
-    assert.deepEqual(migrateState(raw, T0).talents, { ranks: { patient_hunter: 5, scavenger: 1, treasure_sense: 1 }, respecs: 0 });
+    assert.deepEqual(one(migrateState(raw, T0)), { ranks: { patient_hunter: 5, scavenger: 1, treasure_sense: 1 }, respecs: 0 });
     // a row before its points, or a talent before the one it needs is full: unlearned
     raw.skills.combat.xp = xpForCombatLevel(150);
     raw.talents = { ranks: { patient_hunter: 5, second_chance: 1 } };
@@ -143,11 +144,11 @@ test('saves keep a tree a hero could have learned, and only as many points as hi
     for (const t of [null, 7, 'x', [], { ranks: [1, 2] }]) {
         const r = save();
         r.talents = t;
-        assert.deepEqual(migrateState(r, T0).talents, { ranks: {}, respecs: 0 });
+        assert.deepEqual(one(migrateState(r, T0)), { ranks: {}, respecs: 0 });
     }
     const old = save();
     delete old.talents;
-    assert.deepEqual(migrateState(old, T0).talents, { ranks: {}, respecs: 0 });
+    assert.deepEqual(one(migrateState(old, T0)), { ranks: {}, respecs: 0 });
     // the fight's own counters come back in range
     const fight = save();
     Object.assign(fight.combat, { swings: 77, vengeance: 'yes', cleaveCarry: 1e9, secondWindAt: T0 + 1e9, relentless: { stage: 130, ms: 1e9 } });
@@ -722,4 +723,99 @@ test('with BALANCE.combat.berserkerClock at 0 Berserker is the old rule: nothing
         BALANCE.combat.berserkerClock = was;
     }
     assert.match(talentById('berserker').text(2), /boss's clock is under/);
+});
+
+// ---------- two builds (R28, Landing 6): from the second Ascension ----------
+
+/** A hero at combat level `level` who has ascended `ascensions` times, half an hour into a run that may prestige. */
+function ascended(level = 130, ascensions = 2) {
+    const game = hero(level);
+    const s = game.state;
+    Object.assign(s.ascension, { count: ascensions, stars: 20 });
+    Object.assign(s.prestige, { count: 60, tokens: 50_000, firstAt: T0 - 30 * 86_400_000, runStartedAt: T0 - 30 * 60_000 });
+    s.unlocks.prestige = true;
+    game.recompute();
+    return game;
+}
+
+test('a second build opens with the second Ascension, with all his points again, learned and unlearned on its own', () => {
+    const before = ascended(130, 1);
+    assert.equal(buildsOpen(before.state), false);
+    assert.equal(before.chooseBuild(1), false);
+    assert.equal(before.learnTalent('thick_skin', 1), false, 'no second build to learn in yet');
+    const game = ascended();
+    const s = game.state;
+    assert.equal(buildsOpen(s), true);
+    assert.deepEqual([buildNow(s), buildNext(s)], [0, 0]);
+    for (let i = 0; i < 5; i++) assert.ok(game.learnTalent('sharpened_edge'));
+    const two = asBuild(s, 1);
+    assert.deepEqual([talentPoints(s), talentPoints(two)], [26, 31], 'each build has every point');
+    const atk = game.derived.atk, hp = game.derived.maxHp;
+    for (let i = 0; i < 5; i++) assert.ok(game.learnTalent('thick_skin', 1));
+    assert.equal(game.learnTalent('thick_skin', 1), false, 'full');
+    assert.deepEqual([game.derived.atk, game.derived.maxHp], [atk, hp], 'the build set aside does nothing for him');
+    assert.deepEqual([s.talents.ranks, s.talents.other], [{ sharpened_edge: 5 }, { thick_skin: 5 }]);
+    assert.equal(talentBoard(asBuild(s, 1)).find(r => r.talent.id === 'thick_skin').block, 'full');
+    // unlearning one leaves the other, and each costs more than the last
+    s.resources.essence = 1e6;
+    assert.equal(game.unlearnTalents(1), true);
+    assert.deepEqual([s.talents.ranks, s.talents.other, s.talents.respecs, s.resources.essence], [{ sharpened_edge: 5 }, {}, 1, 1e6 - RESPEC.essence]);
+    assert.equal(game.unlearnTalents(1), false, 'nothing to give back');
+    assert.equal(respecPrice(s), Math.round(RESPEC.essence * RESPEC.growth));
+});
+
+test('the switch is free and comes with a prestige: by hand, into a Trial, by Auto, or an Ascension', () => {
+    const game = ascended();
+    const s = game.state;
+    for (let i = 0; i < 5; i++) { game.learnTalent('sharpened_edge'); game.learnTalent('thick_skin', 1); }
+    const hp = game.derived.maxHp;
+    s.resources.essence = 77;
+    assert.equal(game.chooseBuild(1), true);
+    assert.deepEqual([buildNow(s), buildNext(s)], [0, 1]);
+    assert.equal(game.derived.maxHp, hp, 'this run goes on as it was');
+    assert.deepEqual(s.talents.ranks, { sharpened_edge: 5 });
+    assert.equal(game.prestige(), true);
+    assert.deepEqual([buildNow(s), buildNext(s), s.talents.ranks, s.talents.other], [1, 1, { thick_skin: 5 }, { sharpened_edge: 5 }]);
+    assert.equal(s.resources.essence, 77, 'free');
+    assert.ok(game.derived.maxHp > hp, 'Thick Skin works from the new run');
+    // the next prestige keeps it, until another is picked; a change of mind before it changes nothing
+    const later = () => { game.now += 3_600_000; s.combat.maxStage = 200; s.combat.stage = 200; };
+    later(); game.prestige();
+    assert.equal(buildNow(s), 1);
+    game.chooseBuild(0); game.chooseBuild(1);
+    later(); game.prestige();
+    assert.equal(buildNow(s), 1);
+    // into a Trial, and in an Ascension
+    game.chooseBuild(0); later();
+    assert.equal(game.startTrial('brutes'), true);
+    assert.deepEqual([buildNow(s), s.talents.ranks], [0, { sharpened_edge: 5 }]);
+    game.chooseBuild(1); later(); s.ascension.lastAt = 0;
+    assert.equal(game.ascend(), true);
+    assert.equal(buildNow(s), 1);
+});
+
+test('saves keep both builds, each one a hero could have learned, and an older page only sets the second aside', () => {
+    const game = ascended();
+    const s = game.state;
+    for (let i = 0; i < 5; i++) { game.learnTalent('sharpened_edge'); game.learnTalent('thick_skin', 1); }
+    game.chooseBuild(1);
+    const load = data => migrateState(JSON.parse(JSON.stringify(data)), T0).talents;
+    const kept = { ranks: { sharpened_edge: 5 }, respecs: 0, other: { thick_skin: 5 }, build: 0, swap: true };
+    assert.deepEqual(load(s), kept);
+    // a save from before them: one build
+    const old = JSON.parse(JSON.stringify(s));
+    old.talents = { ranks: { sharpened_edge: 5 }, respecs: 2 };
+    delete old.meta.builds;
+    assert.deepEqual(load(old), { ranks: { sharpened_edge: 5 }, respecs: 2, other: {}, build: 0, swap: false });
+    // a page from before them loaded it and saved: `talents` and `meta.talents` anew, `meta.builds` as it was
+    const through = JSON.parse(JSON.stringify(s));
+    through.talents = { ranks: { sharpened_edge: 5, keen_eye: 1 }, respecs: 0 };
+    through.meta.talents = { ranks: { sharpened_edge: 5, keen_eye: 1 }, respecs: 0 };
+    assert.deepEqual(load(through), { ...kept, ranks: { sharpened_edge: 5, keen_eye: 1 } });
+    // a second build no hero could have learned, or with more points than he has, goes back to its points
+    const bad = JSON.parse(JSON.stringify(s));
+    bad.talents.other = { unbreakable: 1 };
+    assert.deepEqual(load(bad).other, {});
+    bad.talents.other = Object.fromEntries(TALENTS.map(t => [t.id, t.max]));
+    assert.deepEqual(load(bad).other, {});
 });

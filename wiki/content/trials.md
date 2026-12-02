@@ -6,7 +6,7 @@ A Trial is a run under one hard rule: monsters that hit harder or take longer to
 
 ## When Trials open
 
-From best stage {{TRIALS_FROM}}, the prestige dialog shows a card for every Trial: its rule, its tiers as pips, and the stage the next tier asks for. Tick one and the dialog's button becomes "Prestige into" that Trial. It is a prestige like any other, and then the next run plays under the Trial's rule.
+From best stage {{TRIALS_FROM}}, the prestige dialog shows a card for each of {{TRIALS.filter(t => !t.ascensions).length}} Trials: its rule, its tiers as pips, and the stage the next tier asks for. A ninth, **{{TRIALS.find(t => t.ascensions === 1).name}}**, opens with your first [[Ascension]]. Tick one and the dialog's button becomes "Prestige into" that Trial. It is a prestige like any other, and then the next run plays under the Trial's rule.
 
 ## How a Trial run works
 
@@ -38,6 +38,8 @@ Each rule is in the table below. A few of them in more detail:
 - **{{TRIALS.find(t => t.id === 'fasting').name}}:** your hero eats nothing, drinks no [[Potions|potion]] and gets no health back while fighting, from regeneration, lifesteal or a level-up. Resting after a fall still heals. The clan boss's fight is not part of the Trial, so your potion works there.
 - **{{TRIALS.find(t => t.id === 'faithless').name}}:** your tokens give nothing during the run, though the run still earns tokens. They are kept, and they all count again from the next prestige. Tokens are most of a late hero's power, which is why its tiers ask for the lowest stages.
 
+- **{{TRIALS.find(t => t.id === 'hold_the_line').name}}:** a stage boss stands on its last sliver until your hero has stood {{TRIALS.find(t => t.id === 'hold_the_line').bite.hold / 1000}} seconds before it, and then it falls; the boss's clock shows the mark. It must still be beaten down inside its usual time. Since the blows can't be cut short, attack alone won't carry you: health, dodge, [[Food|food]] and the Bulwark of the [[War Tree]] will.
+
 ## Pacts
 
 From best stage {{fmt(PACTS_FROM)}}, the first rung's stage, you may tick up to {{PACT_MAX}} Trials at once: a **Pact**. The run plays under all their rules together, and the stage it reaches counts on every ladder in it, so one good run can clear rungs on three ladders. The rules add up, so a Pact reaches fewer stages than any one of its Trials alone would: a single Trial still climbs its own ladder furthest.
@@ -46,7 +48,7 @@ Once Pacts are open, each card shows its **heat**: how hard its rule is deep in 
 
 ## The week's Trial
 
-Each week, from {{['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(WEEKLY_FROM).getUTCDay()]}} 00:00 UTC to the next, one Trial is the week's, in turn through all {{TRIALS.length}}. Its card comes first in the prestige dialog with a "This week" ribbon, and you can play it even when its whole ladder is cleared.
+Each week, from {{['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(WEEKLY_FROM).getUTCDay()]}} 00:00 UTC to the next, one Trial is the week's, in turn through all {{TRIALS.filter(t => !t.ascensions).length}} that need no Ascension. Its card comes first in the prestige dialog with a "This week" ribbon, and you can play it even when its whole ladder is cleared.
 
 - Beat your best stage in it from before the week began (or its first tier's stage, if that is higher) and you win a **laurel**: a record, for good, just like a tier.
 - Alone, one laurel a week. Once Pacts are open, a Pact holding the week's Trial wins **a laurel for each Trial in it**, up to {{PACT_MAX}} a week in all, for beating the same stage under all their rules at once. A laurel already won this week counts against the {{PACT_MAX}}.

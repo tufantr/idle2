@@ -155,7 +155,8 @@ test('charges stay through a prestige, and saves keep them (from `meta` when an 
     tal.talents = { ranks: { patient_hunter: 3 }, respecs: 1 };
     tal.meta.talents = { ranks: { patient_hunter: 3 }, respecs: 1 };
     delete tal.talents;
-    assert.deepEqual(migrateState(tal, T0).talents, { ranks: { patient_hunter: 3 }, respecs: 1 });
+    const back = migrateState(tal, T0).talents;
+    assert.deepEqual([back.ranks, back.respecs], [{ patient_hunter: 3 }, 1]);
 });
 
 test('a weekend event sells the charms opened for Festival Tokens', () => {

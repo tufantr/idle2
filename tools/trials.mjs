@@ -19,6 +19,9 @@ import { TRIALS, TRIAL_TIERS, trialTarget } from '../src/data/trials.js';
 import { CAMP_UPGRADES } from '../src/data/camp.js';
 import { campPrice } from '../src/systems/camp.js';
 import { returnToStages } from '../src/systems/dungeon.js';
+import { xpForCombatLevel } from '../src/core/xp.js';
+import { RESOURCES } from '../src/data/resources.js';
+import { BUILDS } from './simlib.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => { const [k, v] = a.slice(2).split('='); return [k, v === undefined ? true : v]; }));
 const files = process.argv.slice(2).filter(a => !a.startsWith('--'));
@@ -35,6 +38,9 @@ for (const kv of String(args.bite || '').split(';').filter(Boolean)) {
     trial.bite = { ...trial.bite, [key]: raw === 'true' ? true : raw === 'false' ? false : Number(raw) };
 }
 const SHOWN = TRIALS.filter(t => !ONLY || ONLY.has(t.id));
+const BUILD = args.build ? BUILDS[args.build] : null;
+if (args.build && !BUILD) { console.error(`--build: one of ${Object.keys(BUILDS).join(', ')}`); process.exit(2); }
+const FOODS = Object.values(RESOURCES).filter(r => r.heal > 0).sort((a, b) => b.heal - a.heal);
 
 /** One run from the save: a prestige (into `trialId`, or a plain one), then the fight until it stalls. */
 function run(text, trialId) {
@@ -48,6 +54,14 @@ function run(text, trialId) {
     S.combat.farmMode = false;
     S.prestige.runStartedAt = Math.min(S.prestige.runStartedAt, now - BALANCE.prestige.minRunMs);
     S.combat.maxStage = Math.max(S.combat.maxStage, BALANCE.prestige.minStage);
+    if (BUILD) {   // the War Tree as the build has it, at the combat level that gives its points
+        S.talents.ranks = {};
+        S.skills.combat.xp = Math.max(S.skills.combat.xp, xpForCombatLevel(99 + BUILD.length));
+        game.recompute();
+        for (const id of BUILD) if (!game.learnTalent(id)) throw new Error(`can't learn ${id}`);
+    }
+    if (args.food) { for (const f of FOODS) S.resources[f.id] = args.food === 'plenty' && (f === FOODS[0] || S.resources[f.id] > 0) ? 1e7 : 0; S.combat.autoEat = 'auto'; }
+    S.ascension.count = Math.max(S.ascension.count, TRIALS.find(t => t.id === trialId)?.ascensions || 0);   // (a Trial an Ascension opens, for a hero who hasn't made it)
     if (!(trialId ? game.startTrial(trialId) : game.prestige())) return null;
     game.enterCombat();
     const start = now;
@@ -74,7 +88,7 @@ function buyCamp(game) {
 }
 
 const tiersAt = (trial, stage) => Array.from({ length: TRIAL_TIERS }, (_, i) => trialTarget(trial, i + 1)).filter(t => stage >= t).length;
-console.log(`# Trials: the stage a run reaches under each rule (stops after ${STALL_MS / 60000} min without a new best, or ${HOURS} h)\n`);
+console.log(`# Trials: the stage a run reaches under each rule (stops after ${STALL_MS / 60000} min without a new best, or ${HOURS} h)${args.build ? `, the ${args.build} build` : ''}${args.food ? `, food: ${args.food}` : ''}\n`);
 console.log(`| Hero (best) | Plain | ${SHOWN.map(t => `${t.name} ${JSON.stringify(t.bite).replace(/"/g, '')} (${t.first})`).join(' | ')} |`);
 console.log(`|---|---|${SHOWN.map(() => '---').join('|')}|`);
 for (const file of files) {
@@ -84,7 +98,8 @@ for (const file of files) {
     const cells = SHOWN.map(t => {
         const r = run(text, t.id);
         if (!r) return 'n/a';
-        return `${r.reached} (${tiersAt(t, r.reached)}) −${plain.reached - r.reached}`;
+        const cost = plain.reached - r.reached;
+        return `${r.reached} (${tiersAt(t, r.reached)}) ${cost < 0 ? '+' : '−'}${Math.abs(cost)}`;
     });
     console.log(`| ${file.split('/').pop()} (${best}) | ${plain ? plain.reached : 'n/a'} | ${cells.join(' | ')} |`);
 }

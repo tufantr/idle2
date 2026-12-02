@@ -1875,6 +1875,7 @@ still gives at most its own. Measured: bots that played every day lost a whole P
 | No Camp | The camp stays packed (`noCamp`: no levels, none bought) | 180 | 10–11 / 11–20 / 11–12 | 180 | 4 |
 | Fasting | No food, no potions, no health back while fighting (`noFood`, `noPotion`, `noRegen`: no regeneration, no lifesteal; resting heals) | 170 | 20 / 10–20 / 18–20 | 50–60 | 1 |
 | Faithless | Tokens give nothing (`noTokens`) | 125 | 70 / 90 / 110 | 460 | 10 |
+| Hold the Line (from the first Ascension) | Monsters hit twice as hard for every 150 stages, and no stage boss falls in its first ten seconds (`deepAtk` 150, `hold` 10,000) | 275 | — (at 450: 7) | 42 with food, 80 without | 1 |
 
 How the rules were sized (`tools/trials.mjs`, heroes the simulator saved at best 200, 260 and 320 with
 `--save-at`, three seeds each, and at 600 and 1,000): a rule costs a run about the same number of stages at
@@ -1888,6 +1889,34 @@ costs more the deeper the hero, since the tokens are an ever larger share of his
 other Trials bring don't help it. Each first tier is about what a hero at the door reaches under its rule,
 so one falls soon after the Trials open, and the fifth asks for about a hundred stages more: a hero at 320
 clears all five of the seven in a run each, and four of Faithless.
+
+**Hold the Line** (R28, the research loop's P-063 and P-106; Landing 6, December 2026): the first Trial an Ascension opens (`ascensions`
+in `src/data/trials.js`, `trialOpen`; a hero already past one finds it open), and the first that asks for a hero who stays up. From
+stage ~700 no blow counts: a boss at a hero's wall takes 40% of his health at stage 450, 16% at 600, 4% at 1,000 and 1% at 1,300, his
+health outgrowing the monsters by about ×2 every 155 stages, so health, food and most of the War Tree's Bulwark changed no fight
+anywhere (research 047). Here `trialEnemyAtk` doubles the monsters' attack every 150 stages, so a blow is as heavy at every depth, and
+a stage boss can't fall until he has stood ten seconds before it (`enemy.holds`, the mark its clock must be down to; `bossStands`,
+`bossYields` in `systems/combat.js`): until then it stands on its last sliver, whatever hits it. The clock shows the stand in steel
+and its mark. It must still be beaten down inside its usual time, so no build climbs past where his attack takes him. Measured with
+`tools/trials.mjs` and its `--build` and `--food` on 24 heroes the simulator saved (three seeds at eight depths), in stages against the same hero's plain run:
+
+| Best stage | Fed | No food | The Blade's 31 points | The Bulwark's 30 | The Bulwark's 31, its capstone |
+|---|---|---|---|---|---|
+| 450 | −7 | −30 | −6 | +2 | +20 |
+| 600 | −14 | −37 | −12 | −9 | +13 |
+| 800 | −23 | −53 | −23 | −18 | +6 |
+| 1,000 | −42 | −80 | −39 | −28 | +7 |
+| 1,300 | −31 | −80 | −33 | −19 | +10 |
+| 1,700 | −64 | −110 | −63 | −46 | +3 |
+| 2,000 | −87 | −123 | −87 | −70 | −3 |
+
+So attack talents are worth nothing in it, food 25–55 stages (some 200–500 dishes a run), the Bulwark 5–18 stages before its capstone and
+27–84 with it (Unbreakable: no blow over a third of his health, which nothing else in the game asks for). Health ×4 is worth 20–45 stages. Shapes tried and left: a bleed, P-106's
+first (each blow a share of his health: it makes neither health nor armour count, and food answers it alone); harder blows without the
+stand (killing sooner cuts the blows, so the Blade did as well as the Bulwark); bosses that can't be felled at all, only outlasted
+(the capstone then climbed 50–100 stages past his attack's wall); one dish a fight (the gentler for a third clause); a doubling
+every 100 stages (blows past anyone's health: only the capstone or killing first worked). It is never the week's Trial, as a player
+who hasn't ascended couldn't play it, and its tiers and rungs are records as any other's.
 
 **Sharper rules** (27 October 2026, with the ladders below): deep, three rules had stopped biting. At stage
 1,250 a hero's defence keeps every blow at the armour's 10% floor, so a tenth of his health (Glass Hero) or
@@ -1980,7 +2009,12 @@ the first time when it may, later when the Stars would raise the tokens by half 
   is four big moments and a lasting lift, not a rhythm. Hours 500 to 1,000 still have a big moment about
   every 100 hours (the research asks for one every 48), with waits of 155–237 hours: they need new
   things to reach (named Abyss strata, two more dungeons, an end boss), which need paintings. The
-  research's other idea, each early Ascension opening something new, is still to do.
+  research's other idea, each early Ascension opening something new, came in December 2026 (below).
+
+**The first Ascensions each open a piece** (R28, P-063; Landing 6, December 2026; `ascensionOpens` in `src/data/ascension.js`): the first
+the Trial Hold the Line (§3.26), the second a second War Tree build (§3.33). The prestige dialog's Ascend row names the next one only,
+the Ascension's card what it opened, and a hero already past them has both at once (What's new says so: `seen:ascended`,
+`seen:builds`). The third and fourth are to come (the owner's pick of options).
 
 ### 3.28 Supplies: food and potions that carry the fight
 
@@ -2258,6 +2292,13 @@ the forge is: a page running the older game drops a field it doesn't know).
   `derived.talents`, `src/systems/combat.js`), never in the clan boss's (which the server reckons), and a Trial's rule
   wins (Glass Hero still falls to the first blow). Nothing in the tree speeds the prestige loop itself.
 - **Unlearning** the whole tree gives every point back for essence: 20,000, then ×1.5 each time (`RESPEC`).
+- **Two builds** from the second Ascension (R28, the research loop's P-109; Landing 6, December 2026): no run was worth an Unlearn there
+  and back, ×2.25 dearer each time. `talents.ranks` is the build he fights with, `other` the one set aside, `build` which of the two it
+  is (0 or 1, so their names stay) and `swap` that the next run takes the other up (`chooseBuild`, `turnBuild` in `src/systems/talents.js`). Each has
+  all his points and is learned and unlearned on its own (the price climbs with both). The switch is free and comes with a prestige
+  only, by hand, by Auto or into a Trial: changing builds between a run's fights would be a chore for whoever wants the most. The tree
+  shows either, with a tick for the next run; the prestige dialog has the pick too, under the Trials. `meta.builds` keeps the second
+  through a page running the older game, which writes `meta.talents` anew.
 - **Where.** A War Tree tab in the perks dialog (three columns on a desktop, one tree at a time with a switch on a phone):
   each talent its atlas picture with its rank, a green frame where a point can go, gold when full, dim when its row or
   bridge is shut, bridges from talent to talent (thin aged brass; thicker and molten gold once crossed); a tap shows what it does now and at its next rank, with Learn. The purse shows

@@ -5,11 +5,12 @@ import {
     loadLocal, saveLocal, clearLocal, CloudClient, syncChoice, syncFacts, startsOver, progressed,
     writeBackup, rotateBackup, restoreBackup, BACKUP_INTERVAL_MS, localLoadProblem, LOCAL_KEY
 } from './core/save.js';
-import { renderNav, renderNavNext, renderHeader, renderTab, renderHotbar, patchLive, renderPrestigeModal, renderPerksModal, renderPowerModal, renderWelcomeBack, renderAuthModal, renderIntroModal, renderConfirmModal, renderItemDetail, renderRunChoiceModal, renderHallGive, renderBannerPicker, workTime, battleMode, tabIcon, pageTitle, medalArt, TABS, ANVIL_ROLL_GLOW_MS } from './ui/render.js';
+import { renderNav, renderNavNext, renderHeader, renderTab, renderHotbar, patchLive, renderPrestigeModal, renderBuildRow, renderPerksModal, renderPowerModal, renderWelcomeBack, renderAuthModal, renderIntroModal, renderConfirmModal, renderItemDetail, renderRunChoiceModal, renderHallGive, renderBannerPicker, workTime, battleMode, tabIcon, pageTitle, medalArt, TABS, ANVIL_ROLL_GLOW_MS } from './ui/render.js';
 import { choosingAfterClear } from './systems/dungeon.js';
 import { droppingIn } from './systems/combat.js';
 import { achievementById } from './data/achievements.js';
-import { renderAboutCard, FEATURES, EVENT_ART, DUNGEON_ART, ZONE_LINES, paintStyle, fightTab } from './ui/features.js';
+import { renderAboutCard, FEATURES, EVENT_ART, DUNGEON_ART, ZONE_LINES, paintStyle, fightTab, ASCENSION_OPENS } from './ui/features.js';
+import { ascensionOpens } from './data/ascension.js';
 import { renderWorldMapModal, renderZoneInfo, renderDungeonInfo } from './ui/worldmap.js';
 import { TOOLS } from './data/workshop.js';
 import { BALANCE, describeAffix } from './core/formulas.js';
@@ -56,7 +57,7 @@ import { talentById, respecPrice } from './data/talents.js';
 import { charmById } from './data/charms.js';
 import { HALL, HALL_STAGES, hallRoom } from './data/clanhall.js';
 import { renderClanWords } from './ui/render.js';
-import { talentPoints } from './systems/talents.js';
+import { talentPoints, buildsOpen } from './systems/talents.js';
 import { STRATUM_STAGES, stratumById } from './data/strata.js';
 import { nextTrialTarget, weeklyGoal } from './systems/trials.js';
 import { BASE } from './core/modifiers.js';
@@ -116,7 +117,7 @@ const ui = {
     modalOpen: false,
     modalUnder: null,    // the dialog a question stands over, while it is asked (askConfirm): back when it closes
     modalQueue: [],
-    perks: { view: 'perks', pick: null, tree: null },   // the perks dialog: Perks or the War Tree, its talent picked, the tree on a phone
+    perks: { view: 'perks', pick: null, tree: null, build: null },   // the perks dialog: Perks or the War Tree, its talent picked, the tree on a phone, the build shown (null: the one he fights with)
     // Clan tab data, fetched only while that tab is open (at most once a minute). Reset on login/logout.
     social: freshSocial()
 };
@@ -1159,7 +1160,7 @@ function handleEvents(events) {
                 if (ev.id === 'talents') {   // Combat past 99: the War Tree (data/talents.js), with a point for each level past it
                     const points = talentPoints(game.state);
                     rewards.celebrate({ key: 'talents', kind: 'legend', icon: sprite(FEATURES.talents.icon, { scale: 2 }), kicker: 'Combat past 99', title: 'The War Tree',
-                        lines: [`${points} talent point${points === 1 ? '' : 's'}: one for each combat level past 99`, 'Blade, Bulwark and Hunt: three trees of talents'] });
+                        lines: [`${points} talent point${points === 1 ? '' : 's'}: one for each combat level past 99`, 'Blade, Bulwark and Hunt: three trees of talents', ...(buildsOpen(game.state) ? ['Two builds to keep, from your second Ascension'] : [])] });
                 }
                 break;
             case 'charmEmpty': {   // a charm's last charge (systems/charms.js)
@@ -1364,11 +1365,13 @@ function handleEvents(events) {
                 sendClanResult(true);
                 break;
             case 'pet': rewards.celebrate({ key: `pet:${ev.pet.id}`, kind: 'pet', icon: sprite(`pet/${ev.pet.id}`, { scale: 2, fallback: ev.pet.icon }), kicker: 'A companion joins you', title: ev.pet.name, lines: [escapeHtml(ev.pet.desc)] }); break;
-            case 'ascend':   // tokens given up for Stars: the biggest card there is
+            case 'ascend': {   // tokens given up for Stars: the biggest card there is, with what it opened (data/ascension.js ascensionOpens)
+                const opened = ASCENSION_OPENS[ascensionOpens(ev.count)];
                 rewards.celebrate({ key: `ascend:${ev.count}`, kind: 'legend', icon: '<i class="coin-dot stars big" aria-hidden="true"></i>', kicker: `Ascension ${ev.count}`, title: `+${fmt(ev.stars)} Stars`,
-                    lines: [`Every prestige pays ×${fixed(ev.gain)} tokens`, `${fmt(ev.tokensGiven)} tokens given up`] });
+                    lines: [`Every prestige pays ×${fixed(ev.gain)} tokens`, `${fmt(ev.tokensGiven)} tokens given up`, ...(opened ? [`${pic(opened.icon)} ${opened.name}`] : [])] });
                 save(Date.now());
                 break;
+            }
             case 'festivalCloak': {   // a weekend event's cloak bought (data/capes.js): the hero in it
                 const cloak = festivalCloak(ev.cape);
                 if (cloak) rewards.celebrate({ key: `cloak:${ev.event}`, kind: 'legend', icon: heroSprite({ ...game.state, hero: { ...game.state.hero, cape: ev.cape } }, { scale: 3 }), kicker: 'A festival cloak', title: cloak.name,
@@ -2123,8 +2126,17 @@ window.FI = {
     pickTalent(id) { ui.perks.pick = id; ui.perks.tree = talentById(id)?.tree || ui.perks.tree; sound.play('click'); refreshPerks(); },
     /** On a phone, the tree in view. */
     talentTree(id) { ui.perks.tree = id; sound.play('click'); refreshPerks(); },
+    /** Which of the two builds the War Tree shows (from the second Ascension), and the one the next run fights with. */
+    talentBuild(n) { ui.perks.build = Number(n) === 1 ? 1 : 0; sound.play('click'); refreshPerks(); },
+    chooseBuild(n) {
+        if (game.chooseBuild(Number(n))) sound.play('equip');
+        refreshPerks();
+        const row = document.querySelector('.prestige-modal .pg-build');   // (picked in the prestige dialog: its row says it)
+        if (row) { row.outerHTML = renderBuildRow(game); document.querySelector('.prestige-modal .pg-build .seg-btn.on')?.focus({ preventScroll: true }); }
+        render();
+    },
     learnTalent(id) {
-        if (game.learnTalent(id)) sound.play('buy');
+        if (game.learnTalent(id, ui.perks.build ?? undefined)) sound.play('buy');
         refreshPerks();
         flourish(`.talent.picked`);
         render();
@@ -2133,7 +2145,7 @@ window.FI = {
     unlearnTalents() {
         const price = respecPrice(game.state);
         askConfirm('Unlearn the War Tree?', `Every talent point comes back to spend again, for ${fmt(price)} essence. It costs more each time.`, 'Unlearn', () => {
-            if (game.unlearnTalents()) sound.play('buy');
+            if (game.unlearnTalents(ui.perks.build ?? undefined)) sound.play('buy');
             render();   // the War Tree under the question shows it (refreshPerks)
         });
     },
