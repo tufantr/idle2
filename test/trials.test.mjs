@@ -11,7 +11,7 @@ import { rng, seededRandom } from '../src/core/rng.js';
 import { migrateState, MAX_STAGE } from '../src/core/state.js';
 import { BASE, collectModifiers, deriveStats, recordsOf, potionEffects } from '../src/core/modifiers.js';
 import { BALANCE } from '../src/core/formulas.js';
-import { TRIALS, TRIALS_FROM, TRIAL_TIERS, TRIAL_STEP, TRIAL_LADDER, TRIAL_MAX_TIER, PACT_MAX, PACTS_FROM, WEEK_MS, trialById, trialBite, trialTarget, trialTiersCleared, weeklyTrialAt } from '../src/data/trials.js';
+import { TRIALS, TRIALS_FROM, TRIAL_TIERS, TRIAL_STEP, TRIAL_LADDER, TRIAL_MAX_TIER, PACT_MAX, PACTS_FROM, WEEK_MS, trialById, trialBite, trialTarget, trialTiersCleared, trialOpen, trialEnemyAtk, weeklyTrialAt } from '../src/data/trials.js';
 import { trialsOpen, trialBoard, nextTrialTarget, weeklyGoal, syncWeekly, pactsOpen, pactSize, activeTrials } from '../src/systems/trials.js';
 import { spawnEnemy, onEnemyDeath, tryEat, tickCombat, enemyAttack } from '../src/systems/combat.js';
 import { spendFightPotion } from '../src/systems/potions.js';
@@ -59,7 +59,7 @@ test('the Trials open at best stage 200, in the dialog and as a piece of the scr
     game.tick(T0 + 1000);
     assert.equal(seen(game.state, 'trials'), true);
     const board = trialBoard(game.state, T0);
-    assert.equal(board.length, TRIALS.length);
+    assert.deepEqual(board.map(r => r.trial), TRIALS.filter(t => !t.ascensions), 'the eight that need no Ascension');
     for (const row of board) assert.equal(row.target, row.trial.first);
 });
 
@@ -382,7 +382,7 @@ test('the Trials data hangs together', () => {
         assert.ok(Number.isInteger(t.heat) && t.heat >= 1, t.id);
         assert.ok(Object.keys(t.bite).length > 0, t.id);
         for (const [key, value] of Object.entries(t.bite)) {
-            assert.ok(['enemyAtk', 'enemyHp', 'bossTime', 'heroHp', 'gear', 'noTokens', 'noCamp', 'noFood', 'noRegen', 'noPotion', 'oneBlow', 'stagger'].includes(key), `${t.id}.${key}`);
+            assert.ok(['enemyAtk', 'enemyHp', 'bossTime', 'heroHp', 'gear', 'noTokens', 'noCamp', 'noFood', 'noRegen', 'noPotion', 'oneBlow', 'stagger', 'deepAtk', 'hold'].includes(key), `${t.id}.${key}`);
             assert.ok(value === true || (typeof value === 'number' && value >= 0), `${t.id}.${key}`);
         }
     }
@@ -392,6 +392,7 @@ test('the Trials data hangs together', () => {
 test("the week's Trial: one each Monday, all eight in turn, the same all week", () => {
     const monday = Date.UTC(2026, 9, 5);
     const met = new Set();
+    const inTurn = TRIALS.filter(t => !t.ascensions);   // (a Trial an Ascension opens is never the week's)
     for (let w = 0; w < TRIALS.length; w++) {
         const at = weeklyTrialAt(monday + w * WEEK_MS + 3_600_000);
         assert.equal(at.start, monday + w * WEEK_MS);
@@ -399,7 +400,7 @@ test("the week's Trial: one each Monday, all eight in turn, the same all week", 
         assert.equal(weeklyTrialAt(at.end - 1).trial.id, at.trial.id);
         met.add(at.trial.id);
     }
-    assert.equal(met.size, TRIALS.length);
+    assert.deepEqual([...met].sort(), inTurn.map(t => t.id).sort());
 });
 
 test("the week's Trial stays open when cleared, and beating your best in it wins one laurel a week", () => {
@@ -606,4 +607,120 @@ test('no laurel waits for a week the save had no part in, nor for one that gave 
     syncWeekly(s, game.now);
     assert.equal(s.trials.waiting.start, week.end);
     assert.equal(s.trials.waiting.won, 0);
+});
+
+// ---------- Hold the Line (R28, Landing 6): the first Trial an Ascension opens ----------
+
+test('Hold the Line opens with the first Ascension, for a hero already past one at once, and is never the week\'s', () => {
+    const game = veteran();
+    const s = game.state;
+    const hold = trialById('hold_the_line');
+    assert.equal(trialOpen(s, hold), false);
+    assert.equal(game.startTrial('hold_the_line'), false);
+    assert.ok(!trialBoard(s, game.now).some(r => r.trial.id === 'hold_the_line'));
+    s.ascension.count = 1;
+    assert.equal(trialOpen(s, hold), true);
+    const row = trialBoard(s, game.now).find(r => r.trial.id === 'hold_the_line');
+    assert.deepEqual([row.target, row.weekly, row.waiting], [hold.first, null, null]);
+    assert.equal(game.startTrial('hold_the_line'), true);
+    assert.deepEqual(activeTrials(s).map(t => t.id), ['hold_the_line']);
+    // the save keeps its tiers like any Trial's
+    s.trials.cleared.hold_the_line = 3;
+    assert.equal(migrateState(JSON.parse(JSON.stringify(s)), game.now).trials.cleared.hold_the_line, 3);
+});
+
+/** The hero of `veteran` in Hold the Line at `stage`, with `atk` and `def` as given, his health `hp`. */
+function holding(stage, { atk = 1e30, hp = 1e30, rule = ['hold_the_line'], def = 1 } = {}) {
+    const game = veteran();
+    const s = game.state;
+    s.ascension.count = 1;
+    s.trials.active = rule;
+    Object.assign(s.combat, { stage, maxStage: stage, bestStage: stage, active: true, recovering: false, farmMode: false, regroupLeft: 0, mode: 'stages', combo: 0 });
+    const set = () => Object.assign(game.derived, { atk, maxHp: hp, def, dodge: 0, lifesteal: 0, critChance: 0, attackInterval: 750, talents: game.derived.talents });
+    const recompute = game.recompute.bind(game);
+    game.recompute = (...a) => { const r = recompute(...a); set(); return r; };
+    game.recompute();
+    s.combat.hp = hp;
+    spawnEnemy(game);
+    game.drainEvents();
+    return game;
+}
+/** Fight on for `ms` in steps of `step`; the events met. */
+function fight(game, ms, step) {
+    const out = [];
+    for (let t = 0; t < ms; t += step) { game.now += step; tickCombat(game, step); out.push(...game.drainEvents().map(e => ({ ...e, at: t + step }))); }
+    return out;
+}
+
+test('its monsters hit twice as hard for every 150 stages', () => {
+    const bite = trialById('hold_the_line').bite;
+    assert.equal(trialEnemyAtk(bite, 150), 2);
+    assert.equal(trialEnemyAtk(bite, 600), 16);
+    assert.equal(trialEnemyAtk({}, 600), 1);
+    assert.equal(trialEnemyAtk({ enemyAtk: 4 }, 600), 4);
+    const plain = holding(301, { rule: null }).state.combat.enemy;
+    const hard = holding(301).state.combat.enemy;
+    assert.ok(Math.abs(hard.atk / plain.atk - 2 ** (301 / 150)) < 1e-9);
+    assert.equal(hard.maxHp, plain.maxHp);
+    assert.equal(hard.worth || hard.maxHp, plain.worth || plain.maxHp, 'it pays as ever');
+});
+
+test('no boss falls in its first ten seconds, in steps of any length, and it falls at once when they are up', () => {
+    for (const step of [50, 250, 1000, 5000]) {
+        const game = holding(300);
+        const c = game.state.combat;
+        assert.equal(c.bossTimeLeft, BALANCE.combat.bossTimeMs);
+        const before = fight(game, 9000 - (9000 % step), step);
+        assert.ok(!before.some(e => e.type === 'kill'), `a hero who could fell it at a blow, in ${step} ms steps`);
+        assert.equal(c.enemy.hp, 1, 'on its last sliver');
+        assert.equal(c.stage, 300);
+        const then = fight(game, 5000, step);
+        const yields = then.find(e => e.type === 'yield');
+        assert.ok(yields && then.some(e => e.type === 'kill' && e.enemy.boss), `${step} ms steps`);
+        assert.ok(c.stage > 300, 'and the climb goes on');
+    }
+    // to the moment: at 9.99 s it stands, at 10 s it doesn't
+    const game = holding(300);
+    tickCombat(game, 9990);
+    assert.equal(game.state.combat.stage, 300);
+    tickCombat(game, 10);
+    assert.equal(game.state.combat.stage, 301);
+});
+
+test('it must still fall within its time, an ordinary monster falls as ever, and a fall there is a fall', () => {
+    // too strong for him: it holds out, as any boss
+    const weak = holding(300, { atk: 1 });
+    const events = fight(weak, BALANCE.combat.bossTimeMs + 1000, 500);
+    assert.ok(events.some(e => e.type === 'bossTimeout') && !events.some(e => e.type === 'yield'));
+    // an ordinary monster has no stand
+    const swift = holding(301);
+    assert.equal(swift.state.combat.enemy.holds, undefined);
+    assert.ok(fight(swift, 1000, 250).some(e => e.type === 'kill'));
+    // blows that fell him before the ten seconds are up
+    const frail = holding(300, { hp: 10 });
+    frail.state.resources.cooked_rabbit = 0;
+    assert.ok(fight(frail, 5000, 250).some(e => e.type === 'death'));
+});
+
+test('nothing fells it early: Execute, a Riposte, Cleave\'s carry; in a Pact with Swift Bosses it stands its whole short clock', () => {
+    const game = holding(300, { atk: 1 });
+    const c = game.state.combat;
+    game.derived.talents = { execute: 0.06, riposte: 1 };
+    c.enemy.hp = Math.floor(c.enemy.maxHp * 0.01);
+    tickCombat(game, 2000);
+    assert.equal(c.stage, 300);
+    assert.ok(c.enemy.hp >= 1);
+    // a dodge's Riposte that would fell it leaves the sliver
+    Object.assign(game.derived, { atk: 1e30, dodge: 1 });
+    c.enemy.hp = 5;
+    enemyAttack(game);
+    assert.equal(c.enemy.hp, 1);
+    assert.equal(c.stage, 300);
+    // Swift Bosses: three seconds, stood whole
+    const pact = holding(300, { rule: ['hold_the_line', 'swift_bosses'] });
+    assert.equal(pact.state.combat.bossTimeLeft, 3000);
+    assert.ok(!fight(pact, 2750, 250).some(e => e.type === 'kill'));
+    const then = fight(pact, 500, 250);
+    assert.ok(then.some(e => e.type === 'yield') && !then.some(e => e.type === 'bossTimeout'));
+    assert.equal(pact.state.combat.stage, 301);
 });

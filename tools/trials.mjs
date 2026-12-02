@@ -3,7 +3,8 @@
 //
 //   node tools/simulate.mjs --hours=300 --seed=1 --trials=0 --save-at=200,260,320 --save=runs/hero-1
 //   node tools/trials.mjs runs/hero-1-200.json runs/hero-1-260.json runs/hero-1-320.json [--hours=3] [--stall=30]
-//   [--only=brutes,glass] [--bite=brutes.enemyAtk:8;glass.heroHp:0.1]   (try other strengths)
+//   [--only=brutes,glass] [--bite=brutes.enemyAtk:8;glass.heroHp:0.1;hold_the_line.deepAtk:175]   (try other strengths)
+//   [--build=blade31|bulwark31|...] [--food=plenty|none]   (a War Tree build of tools/talents.mjs learned first; his larder filled or emptied)
 //
 // From each save: one plain run and one run per Trial, each begun by a prestige and fought until it goes
 // `--stall` minutes without a new best (or `--hours` in all), buying the camp as the gold comes in, as the

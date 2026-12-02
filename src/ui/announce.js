@@ -65,6 +65,7 @@ export function fightSummary(game) {
     const foe = c.enemy ? `${c.enemy.name}: ${fmt(Math.max(0, c.enemy.hp))} of ${fmt(c.enemy.maxHp)} health` : '';
     const now = !c.active ? (c.recovering ? 'Resting at the campfire' : 'Not fighting')
         : c.mode === 'stages' && c.regroupLeft > 0 ? `Regrouping: the boss in ${seconds(c.regroupLeft)}`
+        : c.enemy?.boss && c.enemy.holds !== undefined && c.bossTimeLeft > c.enemy.holds ? `Hold the line: it can fall in ${seconds(c.bossTimeLeft - c.enemy.holds)}`
         : c.enemy?.boss ? `${seconds(c.bossTimeLeft)} on its clock` : '';
     return `${[place, `You: ${fmt(Math.max(0, c.hp))} of ${fmt(d.maxHp)} health`, foe, now].filter(Boolean).join('. ')}.`;
 }

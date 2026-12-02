@@ -60,7 +60,7 @@ import { GEAR_DROP_CHANCE } from '../src/data/items.js';
 import { rankFor } from '../src/data/ranks.js';
 import { FESTIVAL_CLOAK_COST } from '../src/data/events.js';
 import { TRIALS } from '../src/data/trials.js';
-import { trialsOpen, nextTrialTarget, weeklyGoal, waitingGoal, pactSize } from '../src/systems/trials.js';
+import { trialsOpen, trialOpen, nextTrialTarget, weeklyGoal, waitingGoal, pactSize } from '../src/systems/trials.js';
 import { talentPoints, warLevel } from '../src/systems/talents.js';
 import { talentById } from '../src/data/talents.js';
 import { charmById } from '../src/data/charms.js';
@@ -481,11 +481,11 @@ function prestigeNow() {
     const pick = !due ? null
         : !week.won && tries < 3 ? week.trial
         : wait && waitTries < 3 ? wait.trial
-        : TRIALS.map(t => ({ t, target: nextTrialTarget(S, t), tiers: S.trials.cleared[t.id] || 0 })).filter(x => x.target !== null).sort((a, b) => a.tiers - b.tiers || a.target - b.target)[0]?.t || null;
+        : TRIALS.filter(t => trialOpen(S, t)).map(t => ({ t, target: nextTrialTarget(S, t), tiers: S.trials.cleared[t.id] || 0 })).filter(x => x.target !== null).sort((a, b) => a.tiers - b.tiers || a.target - b.target)[0]?.t || null;
     if (pick && pick.id === week.trial.id && !week.won) weeklyTries.set(week.start, tries + 1);
     else if (pick && wait && pick.id === wait.trial.id) weeklyTries.set(`late:${wait.start}`, waitTries + 1);
     // --pacts: the pick and the next with the fewest tiers, gentlest rule first, up to a Pact's size (Faithless alone)
-    const pact = pick && PACTS && pick.id !== 'faithless' ? [pick, ...TRIALS.filter(t => t.id !== pick.id && t.id !== 'faithless' && nextTrialTarget(S, t) !== null)
+    const pact = pick && PACTS && pick.id !== 'faithless' ? [pick, ...TRIALS.filter(t => trialOpen(S, t) && t.id !== pick.id && t.id !== 'faithless' && nextTrialTarget(S, t) !== null)
         .sort((a, b) => (S.trials.cleared[a.id] || 0) - (S.trials.cleared[b.id] || 0) || a.heat - b.heat)].slice(0, pactSize(S)) : pick ? [pick] : [];
     const ended = { run: S.prestige.count + 1, hours: H(now - runStartedAt), reached: S.combat.maxStage, tokens: p.tokens, trial: S.trials.active?.join('+') || undefined };
     if (!(pact.length ? game.startTrial(pact.map(t => t.id)) : game.prestige())) return false;
@@ -676,7 +676,7 @@ function decide() {
         && S.prestige.count + 1 - lastTrialPrestige >= TRIAL_EVERY && S.combat.maxStage >= 0.9 * S.combat.bestStage) {
         const wk = weeklyGoal(S, now);
         const wt = waitingGoal(S, now);
-        if ((!wk.won && (weeklyTries.get(wk.start) || 0) < 3) || (wt && (weeklyTries.get(`late:${wt.start}`) || 0) < 3) || TRIALS.some(t => nextTrialTarget(S, t) !== null)) prestigeNow();
+        if ((!wk.won && (weeklyTries.get(wk.start) || 0) < 3) || (wt && (weeklyTries.get(`late:${wt.start}`) || 0) < 3) || TRIALS.some(t => trialOpen(S, t) && nextTrialTarget(S, t) !== null)) prestigeNow();
     }
     // Prestige when the run's tokens are a meaningful addition.
     const runStalled = now - lastRunRiseAt;

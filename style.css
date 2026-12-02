@@ -1528,6 +1528,10 @@ button.plot-card:hover { transform: translateY(-2px); border-color: rgba(240, 19
 .boss-clock span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.6rem; font-weight: 800; line-height: 1; color: #fff7ed; text-shadow: 0 1px 2px #000; }
 .boss-clock.urgent { border-color: #ef4444; animation: lowPulse 0.6s ease-in-out infinite; }
 .boss-clock.urgent i { background: linear-gradient(90deg, #b91c1c, #ef4444); }
+/* Hold the Line (a Trial): steel while the hero has still to stand, a mark where the boss can first fall */
+.boss-clock.stands { border-color: rgba(203, 213, 225, 0.75); animation: none; }
+.boss-clock.stands i { background: linear-gradient(90deg, #475569, #94a3b8); }
+.boss-clock.marked::after { content: ''; position: absolute; top: 0; bottom: 0; left: var(--stand); width: 2px; margin-left: -1px; background: rgba(255, 255, 255, 0.8); }
 
 /* effects: placed by scene.js in % of the field, centred on the spot */
 .fx-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }

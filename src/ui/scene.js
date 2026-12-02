@@ -57,6 +57,7 @@ const bossName = name => name.replace(/ \((Boss|Lord)\)$/, '');
 /** A round of the strata past Pandemonium (data/strata.js) casts its painting in new hues. */
 const landHue = zone => (zone?.cycle ? ((zone.cycle - 1) * 47) % 360 : 0);
 const CLOCK = glyph('time');
+const STAND = glyph('keep');   // Hold the Line: the seconds he has still to stand before a boss can fall
 const CAMPFIRE = sprite('campfire', { scale: 0.5, cls: 'soft res-spr' });
 const CTA_ICON = sprite('item/Weapon/3', { scale: 0.75, cls: 'soft' });
 
@@ -827,7 +828,7 @@ export function createScene(root, actions) {
             const depth = enemy.endless ? endlessDepth(state.clanFight?.dealt || 0) : 0;
             const level = Math.floor(depth);
             const foePct = enemy.endless ? Math.max(0, Math.min(100, (1 - ((state.clanFight?.dealt || 0) - endlessDamageAt(level)) / Math.max(1, endlessDamageAt(level + 1) - endlessDamageAt(level))) * 100))
-                : Math.max(enemy.clan && enemy.hp > 0 ? 1 : 0, Math.min(100, enemy.hp / enemy.maxHp * 100));   // (a clan boss holding on keeps a sliver: systems/combat.js)
+                : Math.max((enemy.clan || enemy.holds !== undefined) && enemy.hp > 0 ? 1 : 0, Math.min(100, enemy.hp / enemy.maxHp * 100));   // (a clan boss holding on, or one he has still to stand before, keeps a sliver: systems/combat.js)
             el.foeBar.style.width = `${foePct}%`;
             el.foeTrail.style.width = `${trailFor(trails.foe, foePct, now, dt)}%`;
             setText(el.foeText, enemy.endless ? `Depth ${depth.toFixed(1)}` : `${fmt(Math.max(0, enemy.hp))} / ${fmt(enemy.maxHp)}`);
@@ -839,11 +840,16 @@ export function createScene(root, actions) {
             if (timed) {
                 const limit = enemy.timeLimit || BALANCE.combat.bossTimeMs;
                 el.clockBar.style.width = `${Math.max(0, c.bossTimeLeft / limit * 100)}%`;
-                const secs = Math.ceil(Math.max(0, c.bossTimeLeft) / 1000);
-                setMarkup(el.clockText, `${CLOCK} ${secs}s`);
+                // Hold the Line (data/trials.js): a mark on the clock where the boss can first fall, and the seconds to it
+                const mark = enemy.holds !== undefined ? `${enemy.holds / limit * 100}%` : '';
+                if (el.clock.__mark !== mark) { el.clock.__mark = mark; el.clock.style.setProperty('--stand', mark); el.clock.classList.toggle('marked', !!mark); }
+                const stands = !!mark && c.bossTimeLeft > enemy.holds;
+                el.clock.classList.toggle('stands', stands);
+                const secs = Math.ceil(Math.max(0, c.bossTimeLeft - (stands ? enemy.holds : 0)) / 1000);
+                setMarkup(el.clockText, stands ? `${STAND} Hold ${secs}s` : `${CLOCK} ${secs}s`);
                 el.clock.classList.toggle('urgent', c.bossTimeLeft < 8000);
                 // the last five seconds tick, one soft tick each
-                if (secs <= 5 && secs > 0 && secs !== lastTick) actions.sound?.('tick');
+                if (!stands && secs <= 5 && secs > 0 && secs !== lastTick) actions.sound?.('tick');
                 lastTick = secs;
             } else lastTick = 0;
 
@@ -890,6 +896,11 @@ export function createScene(root, actions) {
                 case 'secondWind': {   // Bulwark's Second Wind: a felling blow, and he stands
                     const { hero } = anchor();
                     spawnFx('dmg heal', 'Second wind', hero.x, hero.top - 4, 1300);
+                    break;
+                }
+                case 'yield': {   // Hold the Line: he has stood long enough, and the boss falls
+                    const { foe } = anchor();
+                    spawnFx('dmg guard-cue', 'It yields!', foe.x, foe.mid - 4, 1300);
                     break;
                 }
                 case 'enemyHit': {

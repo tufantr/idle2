@@ -3,9 +3,9 @@
 // (core/modifiers.js, systems/combat.js, systems/camp.js, systems/potions.js); this module starts a Trial, notes the
 // tiers cleared and the week's laurels, and says what is on offer.
 
-import { TRIALS, TRIALS_FROM, TRIAL_TIERS, TRIAL_MAX_TIER, PACT_MAX, PACTS_FROM, WEEK_MS, trialById, trialIds, trialTarget, trialRule, trialTier, trialBite, weeklyTrialAt } from '../data/trials.js';
+import { TRIALS, TRIALS_FROM, TRIAL_TIERS, TRIAL_MAX_TIER, PACT_MAX, PACTS_FROM, WEEK_MS, trialById, trialIds, trialTarget, trialRule, trialTier, trialBite, trialOpen, weeklyTrialAt } from '../data/trials.js';
 
-export { trialRule, trialTier, trialBite, weeklyTrialAt, trialIds };
+export { trialRule, trialTier, trialBite, trialOpen, weeklyTrialAt, trialIds };
 import { canPrestige, doPrestige } from './prestige.js';
 import { enterCombat } from './combat.js';
 import { log, bumpStat } from './progress.js';
@@ -90,12 +90,12 @@ export function waitingGoal(state, now) {
     return { trial, start: last.start, end: w.end, target: Math.max((Number(last.bar) || 0) + 1, trial.first), laurels, won: false };
 }
 
-/** Every Trial with its tier and next target, and the week's with its laurel: what the prestige dialog lays out. */
+/** Every Trial open to the hero (data/trials.js trialOpen) with its tier and next target, and the week's with its laurel: what the prestige dialog lays out. */
 export function trialBoard(state, now) {
     const week = weeklyGoal(state, now);
     const wait = waitingGoal(state, now);
     const active = trialIds(state);
-    return TRIALS.map(t => ({
+    return TRIALS.filter(t => trialOpen(state, t)).map(t => ({
         trial: t, tier: trialTier(state, t.id), target: nextTrialTarget(state, t), active: active.includes(t.id),
         weekly: week.trial.id === t.id ? week : null, waiting: wait?.trial.id === t.id ? wait : null
     }));
@@ -110,7 +110,7 @@ export function startTrial(game, ids) {
     const state = game.state;
     const list = [...new Set(Array.isArray(ids) ? ids : [ids])];
     const trials = list.map(trialById);
-    if (!trials.length || trials.some(t => !t) || !trialsOpen(state)) return false;
+    if (!trials.length || trials.some(t => !t || !trialOpen(state, t)) || !trialsOpen(state)) return false;
     if (trials.length > pactSize(state)) { game.emit({ type: 'error', text: pactsOpen(state) ? `A Pact holds ${PACT_MAX} Trials at most.` : 'One Trial at a time.' }); return false; }
     const week = weeklyTrialAt(game.now).trial.id;   // the week's Trial is open even when cleared, and last week's while its laurels wait
     const late = waitingGoal(state, game.now)?.trial.id;

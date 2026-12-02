@@ -24,6 +24,7 @@ import { ACHIEVEMENTS } from '../../src/data/achievements.js';
 import { PETS } from '../../src/data/pets.js';
 import { UNIQUES, DUNGEONS } from '../../src/data/dungeons.js';
 import { TRIALS, TRIAL_TIERS, weeklyTrialAt } from '../../src/data/trials.js';
+
 import { CHARMS } from '../../src/data/charms.js';
 import { BESTIARY_NAMES } from '../../src/data/bestiary.js';
 import { HALL_ROOMS } from '../../src/data/clanhall.js';
@@ -31,6 +32,9 @@ import { AGILITY_SLOTS } from '../../src/data/agility.js';
 import { CROPS } from '../../src/data/farming.js';
 import { MASTERY_SKILLS, masteryActions } from '../../src/data/mastery.js';
 import { TOOLS } from '../../src/data/workshop.js';
+
+/** The Trials a save made before this release can hold: not one an Ascension opened later. */
+const EIGHT = TRIALS.filter(t => !t.ascensions);
 
 const require = createRequire(import.meta.url);
 const server = require('../../api/index.js');   // (the growth check, as an upload runs it)
@@ -124,7 +128,7 @@ function deepHero(now, name, { bestStage = 1800, days = 150, tokens = 3.2e8, sta
     for (const p of PETS.slice(0, 7)) s.pets[p.id] = true;
     s.talents = { ranks: { sharpened_edge: 5, keen_eye: 5, opening_blow: 3, precision: 5 }, respecs: 2 };
     s.charms = Object.fromEntries(CHARMS.map(c => [c.id, Math.floor(c.charges * 2.5)]));
-    s.trials = { active, cleared: Object.fromEntries(TRIALS.map((t, i) => [t.id, trialTiers - (i % 3)])), best: Object.fromEntries(TRIALS.map(t => [t.id, Math.floor(bestStage * 0.55)])), laurels: 9, weekly: { start: weeklyTrialAt(now).start, id: weeklyTrialAt(now).trial.id, bar: 300, won: 1, best: 402 } };
+    s.trials = { active, cleared: Object.fromEntries(EIGHT.map((t, i) => [t.id, trialTiers - (i % 3)])), best: Object.fromEntries(EIGHT.map(t => [t.id, Math.floor(bestStage * 0.55)])), laurels: 9, weekly: { start: weeklyTrialAt(now).start, id: weeklyTrialAt(now).trial.id, bar: 300, won: 1, best: 402 } };
     s.stats = { ...s.stats, kills: 8.4e6, bossKills: 91000, bossEscapes: 4100, deaths: 1300, maxStage: bestStage, goldEarned: 1e19, itemsCrafted: 1200, barsSmelted: 88000, prestiges: 640, dungeonClears: 2700, titanKills: 42, trialTiers: trialTiers * TRIALS.length, trialsStarted: 90, laurels: 9, ascensions: 4, clanRewards: 12, clanLastHits: 3, killsByMonster: Object.fromEntries([...BESTIARY_NAMES].slice(0, 60).map((n, i) => [n, 900 + i * 40])) };
     s.events = { ...s.events, tokens: 340, milestones: [10, 25], cloaks: {} };
     s.farming.plots = s.farming.plots.map((p, i) => (i < 3 ? { crop: CROPS[i].id, plantedAt: now - HOUR, readyAt: now + HOUR } : p));

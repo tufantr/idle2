@@ -16,7 +16,9 @@
 // health), gear (on everything equipment gives), noTokens and noCamp in core/modifiers.js; noCamp also in
 // systems/camp.js; noFood in systems/combat.js tryEat, noRegen in its health regained while fighting; oneBlow (a blow
 // that lands fells the hero) and stagger (ms a landed blow puts his next swing back) in systems/combat.js enemyAttack;
-// noPotion in core/modifiers.js potionEffects and systems/potions.js.
+// noPotion in core/modifiers.js potionEffects and systems/potions.js; deepAtk (monsters hit twice as hard for every so many
+// stages: trialEnemyAtk) where enemyAtk is read, and hold (ms he must stand before a stage boss can fall) in systems/combat.js
+// (spawnEnemy, bossStands).
 //
 // Ladders without end (the owner's go, 27 October 2026): past the five tiers, a rung at stage TRIAL_LADDER.from and one
 // every TRIAL_LADDER.step after, each a record like a tier. All forty tiers fell by about hour 65 in the simulator, at
@@ -44,8 +46,20 @@ export const TRIALS = [
     { id: 'swift_bosses', name: 'Swift Bosses', art: 'skyreach', icon: 'mon/Thunder Roc', rule: 'Bosses give you a tenth of the time.', bite: { bossTime: 0.1 }, first: 180, heat: 1 },
     { id: 'no_camp', name: 'No Camp', art: 'camp', icon: 'campfire', rule: 'The camp stays packed.', bite: { noCamp: true }, first: 180, heat: 4 },
     { id: 'fasting', name: 'Fasting', art: 'marsh', icon: 'res/cooked_rabbit', rule: 'No food, no potions, and no health comes back while you fight.', bite: { noFood: true, noRegen: true, noPotion: true }, first: 170, heat: 1 },
-    { id: 'faithless', name: 'Faithless', art: 'shrine', icon: 'res/essence', rule: 'Your tokens give nothing this run; they count again from the next prestige.', bite: { noTokens: true }, first: 125, heat: 10 }
+    { id: 'faithless', name: 'Faithless', art: 'shrine', icon: 'res/essence', rule: 'Your tokens give nothing this run; they count again from the next prestige.', bite: { noTokens: true }, first: 125, heat: 10 },
+    // The first an Ascension opens (R28, the research loop's P-063 and P-106; Landing 6, December 2026), and the first that asks for staying
+    // up: past stage ~700 no blow counted (a boss at a hero's wall took 40% of his health at stage 450, 4% at 1,000, 1% at 1,300: his
+    // health outgrows the monsters by about ×2 every 155 stages), so health, food and the War Tree's Bulwark changed no fight (research
+    // 047). Here the monsters keep up at every depth, and a boss stands ten seconds whatever hits it, so attack can't cut the blows short.
+    // (A bleed, P-106's first shape, is a share of his health whatever he wears: it made neither health nor armour count.)
+    { id: 'hold_the_line', name: 'Hold the Line', art: 'iron', icon: 'item/Shield/6', rule: 'Monsters hit twice as hard for every 150 stages, and no boss falls in its first ten seconds.', bite: { deepAtk: 150, hold: 10000 }, first: 275, heat: 1, ascensions: 1 }
 ];
+
+/** Is a Trial this hero's to take: one of the first eight, or one the Ascensions he has made opened (`ascensions`)? */
+export const trialOpen = (state, trial) => (state?.ascension?.count || 0) >= (trial.ascensions || 0) || !!state?.settings?.devUnlockAll;
+
+/** What a Trial's rules multiply the attack of `stage`'s monsters by. */
+export const trialEnemyAtk = (bite, stage) => (bite.enemyAtk || 1) * (bite.deepAtk ? 2 ** (stage / bite.deepAtk) : 1);
 
 const NO_BITE = Object.freeze({});
 
@@ -100,7 +114,8 @@ export const trialTarget = (trial, tier) => (tier <= TRIAL_TIERS ? trial.first +
 // if that is higher) wins a laurel: a record, for good (core/modifiers.js recordsOf). The week's Trial can
 // be played even when its tiers are cleared, so the Trials stay worth a run after the last tier falls.
 // Your best in each Trial scales the goal with you. When a Trial joins, a new era starts at a future week
-// (as the weekend events do: systems/events.js) so the weeks already played keep their Trial.
+// (as the weekend events do: systems/events.js) so the weeks already played keep their Trial. A Trial an Ascension opens is never
+// the week's: those who haven't ascended couldn't play it.
 export const WEEK_MS = 7 * 24 * 3600 * 1000;
 export const WEEKLY_FROM = Date.UTC(2024, 0, 1);   // a Monday
 export const WEEKLY_ERAS = [{ from: WEEKLY_FROM, count: 8, offset: 0 }];

@@ -93,7 +93,7 @@ function oldCompletion(state) {
         { id: 'pets', have: PETS.filter(p => state.pets?.[p.id]).length, of: PETS.length },
         { id: 'uniques', have: [...oldHeld(state)].filter(id => UNIQUES[id]).length, of: Object.keys(UNIQUES).length },
         { id: 'titans', have: Math.min(TITAN_LATE_FROM, state.titan?.kills || 0), of: TITAN_LATE_FROM },
-        { id: 'trials', have: trialTiersCleared(state), of: TRIALS.length * TRIAL_TIERS },
+        { id: 'trials', have: trialTiersCleared(state), of: 8 * TRIAL_TIERS },   // (eight Trials, when it was the formula)
         { id: 'course', have: (state.agility?.built || []).filter(Boolean).length, of: AGILITY_SLOTS.length },
         { id: 'cloaks', have: festivalCloaksOwned(state).length, of: FESTIVAL_CLOAKS.length }
     ].map(p => ({ ...p, have: Math.min(p.have, p.of), share: p.of ? Math.min(1, p.have / p.of) : 0 }));

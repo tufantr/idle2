@@ -15,7 +15,7 @@ import { COMBAT_PET_SECONDS } from '../data/pets.js';
 import { VOIDSTONE_DEPTH, VOIDSTONE_CHANCE } from '../data/workshop.js';
 import { eventProgress } from './events.js';
 import { BESTIARY_NAMES, starsFor } from '../data/bestiary.js';
-import { trialBite } from '../data/trials.js';
+import { trialBite, trialEnemyAtk } from '../data/trials.js';
 import { SECOND_WIND_MS, RELENTLESS } from '../data/talents.js';
 import { stratumStartingAt } from '../data/strata.js';
 import { ACTS, lordWords } from '../data/story.js';
@@ -52,9 +52,10 @@ export function spawnEnemy(game) {
         // a Trial's monsters (data/trials.js): harder hitting, tougher, or bosses with less time; each
         // pays as ever (its worth is its health before the Trial)
         const bite = trialBite(state);
-        if (bite.enemyAtk || bite.enemyHp) {
+        const harder = trialEnemyAtk(bite, c.stage);
+        if (harder !== 1 || bite.enemyHp) {
             const hp = Math.floor(c.enemy.maxHp * (bite.enemyHp || 1));
-            c.enemy = { ...c.enemy, worth: c.enemy.worth || c.enemy.maxHp, atk: c.enemy.atk * (bite.enemyAtk || 1), hp, maxHp: hp };
+            c.enemy = { ...c.enemy, worth: c.enemy.worth || c.enemy.maxHp, atk: c.enemy.atk * harder, hp, maxHp: hp };
         }
         // a boss's clock: the War Tree's Patient Hunter, and Relentless for each time this boss held out (data/talents.js),
         // then a Trial's share of it
@@ -63,6 +64,9 @@ export function spawnEnemy(game) {
         if (c.enemy.boss && (bite.bossTime || fx.patientMs || relentless)) {
             c.enemy = { ...c.enemy, timeLimit: ((c.enemy.timeLimit || BALANCE.combat.bossTimeMs) + (fx.patientMs || 0) + relentless) * (bite.bossTime || 1) };
         }
+        // Hold the Line: a boss can't fall until he has stood so long before it (bite.hold; a shorter clock is stood whole). `holds`
+        // is what its clock must be down to first: until then it stands on its last sliver (bossStands)
+        if (c.enemy.boss && bite.hold) c.enemy = { ...c.enemy, holds: Math.max(0, (c.enemy.timeLimit || BALANCE.combat.bossTimeMs) - bite.hold) };
         // Now and then a regular monster comes gilded: the same fight, a far better payout. A new hero
         // meets his first at stage 7 (one in 150 is too rare for the first minutes).
         const firstGilded = c.stage === FIRST_GILDED_STAGE && c.stage === c.maxStage && !c.farmMode && !state.stats.gildedKills && !state.prestige.count;
@@ -181,6 +185,9 @@ function chooseFood(state, missing, derived) {
     return best;
 }
 
+/** Hold the Line (data/trials.js): has the hero still to stand before this boss before anything can fell it? */
+const bossStands = c => c.enemy?.holds !== undefined && c.bossTimeLeft > c.enemy.holds;
+
 /**
  * Can the boss on the clock still fall before its time runs out, at the hero's usual damage (crits counted,
  * strikes and the combo not)? Food that keeps him standing against one that can't is wasted: it holds out
@@ -189,7 +196,7 @@ function chooseFood(state, missing, derived) {
 export function bossCanFall(state, d) {
     const c = state.combat;
     const e = c.enemy;
-    if (!e?.boss || c.mode === 'titan' || !(c.bossTimeLeft > 0)) return true;
+    if (!e?.boss || bossStands(c) || c.mode === 'titan' || !(c.bossTimeLeft > 0)) return true;   // (Hold the Line: standing is the point)
     const perSwing = d.atk * (1 + Math.min(BASE.caps.critChance, d.critChance) * (d.critDmg - 1));
     return e.hp <= perSwing * Math.floor((c.bossTimeLeft + Math.max(0, c.playerTimer)) / d.attackInterval);
 }
@@ -287,12 +294,14 @@ export function playerAttack(game, { manual = false } = {}) {
     dmg = Math.max(1, Math.round(dmg * rng.float(0.9, 1.1)));
     const hpBefore = enemy.hp;
     const endless = clan && enemy.endless;   // the Endless Hydra never falls: what it took adds up instead (systems/clanfight.js)
-    const dealt = endless ? dmg : Math.min(dmg, Math.max(0, enemy.hp));   // what the monster really lost (a killing blow's excess heals nothing)
+    const stands = bossStands(c);
+    const dealt = endless || stands ? dmg : Math.min(dmg, Math.max(0, enemy.hp));   // what the monster really lost (a killing blow's excess heals nothing)
     if (endless) state.clanFight.dealt = (state.clanFight.dealt || 0) + dmg;
     else enemy.hp -= dmg;
     // the clan boss falls only when the server's own sum says this attack fells it: until then it holds on with its last
     // sliver and the fight goes on, so a strike in the last seconds still counts, and can finish it
     if (clan && !endless && enemy.hp <= 0 && !clanFightFells(game)) enemy.hp = 1;
+    if (stands && enemy.hp < 1) enemy.hp = 1;   // Hold the Line: it stands on its last sliver until he has held out (bossYields)
 
     // lifesteal: a share of the damage dealt, out of the ceiling's room (BASE.lifestealPerSecond, refilled by
     // the second in tickCombat); none in Fasting
@@ -305,7 +314,7 @@ export function playerAttack(game, { manual = false } = {}) {
 
     // Execute: a boss of the stages or a dungeon left below its line falls (never the Titan, whose fight is its damage)
     let executed = false;
-    if (fx.execute && enemy.boss && !enemy.titan && !endless && enemy.hp > 0 && enemy.hp <= enemy.maxHp * fx.execute) { enemy.hp = 0; executed = true; }
+    if (fx.execute && enemy.boss && !enemy.titan && !endless && !stands && enemy.hp > 0 && enemy.hp <= enemy.maxHp * fx.execute) { enemy.hp = 0; executed = true; }
     // Cleave: a killing blow's spare damage, for the next monster (spawnEnemy)
     if (fx.cleave && enemy.hp <= 0 && dmg > hpBefore && !enemy.titan) c.cleaveCarry = Math.floor((dmg - Math.max(0, hpBefore)) * fx.cleave);
     // Flurry: after a critical swing the next comes sooner
@@ -321,7 +330,7 @@ function strikeBack(game, share) {
     const enemy = c.enemy;
     if (!enemy || enemy.hp <= 0 || c.mode === 'clan') return;
     const dmg = Math.max(1, Math.round(game.derived.atk * share * rng.float(0.9, 1.1)));
-    enemy.hp -= dmg;
+    enemy.hp = bossStands(c) ? Math.max(1, enemy.hp - dmg) : enemy.hp - dmg;
     game.emit({ type: 'hit', dmg, crit: false, manual: false, riposte: true });
     if (enemy.hp <= 0) onEnemyDeath(game);
 }
@@ -690,6 +699,16 @@ export function regroupPayout(state, d, stage, cutMs, tryMs) {
     return { kills, gold, xp };
 }
 
+/** Hold the Line: the hero has held out before a boss beaten down to its last sliver, so it falls now. True if it did. */
+function bossYields(game) {
+    const c = game.state.combat;
+    if (!c.active || c.enemy?.holds === undefined || c.enemy.hp > 1 || c.bossTimeLeft > c.enemy.holds) return false;
+    c.enemy.hp = 0;
+    game.emit({ type: 'yield', stage: c.stage });
+    onEnemyDeath(game);
+    return true;
+}
+
 /** The boss outlasted its timer: step back one stage and farm there for a minute before retrying. */
 export function onBossTimeout(game) {
     const state = game.state;
@@ -697,6 +716,7 @@ export function onBossTimeout(game) {
     if (c.mode === 'dungeon') { failDungeon(game, `${c.enemy.name} outlasted the ${Math.round((c.enemy.timeLimit || 0) / 1000)} s timer`, { lost: true }); return; }
     if (c.mode === 'titan') { endTitan(game, false, 'time'); return; }
     if (c.mode === 'clan') { clanFightTimeUp(game); return; }
+    if (bossYields(game)) return;   // (Hold the Line on a clock shorter than the stand: both end together)
     bumpStat(game, 'bossEscapes');
     const back = Math.max(1, c.stage - 1);
     const tryMs = c.enemy.timeLimit || BALANCE.combat.bossTimeMs;
@@ -758,6 +778,13 @@ export function tickCombat(game, dt) {
             tickCombat(game, dt - first);
             return;
         }
+    }
+    // And Hold the Line's mark: the moment he has stood long enough, when a boss on its last sliver falls.
+    if (c.active && bossStands(c) && dt > c.bossTimeLeft - c.enemy.holds && !choosingAfterClear(state)) {
+        const first = c.bossTimeLeft - c.enemy.holds;
+        tickCombat(game, first);
+        tickCombat(game, dt - first);
+        return;
     }
     const d = game.derived;
     // The run's stall clock: time spent climbing the stage ladder (fighting, or resting to fight on)
@@ -856,5 +883,6 @@ export function tickCombat(game, dt) {
     if (bossAtStart && c.active && c.enemy === bossAtStart) {
         c.bossTimeLeft -= dt;
         if (c.bossTimeLeft <= 0) onBossTimeout(game);
+        else bossYields(game);
     }
 }

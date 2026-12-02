@@ -24,7 +24,7 @@ import { enemyForStage, MAX_MITIGATION, BALANCE } from '../core/formulas.js';
 import { CAMP_UPGRADES, campMultiplier } from '../data/camp.js';
 import { SMITHING_TYPES, TYPE_SLOTS } from '../data/items.js';
 import { forgeMult } from '../data/workshop.js';
-import { trialBite } from '../data/trials.js';
+import { trialBite, trialEnemyAtk } from '../data/trials.js';
 import { STAGES_PER_ZONE } from '../data/zones.js';
 
 /** A boss's blow under this share of the hero's health doesn't threaten him: defence and health count for nothing there (from the deep ladder on: stageBoss.to). */
@@ -155,7 +155,7 @@ function wallBase(state, given, camp) {
     const next = enemyForStage(stage + STAGES_PER_ZONE);
     const gHp = Math.pow(next.hp / boss.hp, 1 / STAGES_PER_ZONE);     // the boss's health a stage further on
     const gAtk = Math.pow(next.atk / boss.atk, 1 / STAGES_PER_ZONE);   // and its attack
-    const bossAtk = boss.atk * (bite.enemyAtk || 1);
+    const bossAtk = boss.atk * trialEnemyAtk(bite, stage);
     const soften = 1 - (fx.fortress || 0);
     const threat = bite.oneBlow ? 0 : blowOf(bossAtk, def) * soften / Math.max(1, hp);
     const survival = !bite.oneBlow && (threat >= THREAT_SHARE || stage < BALANCE.enemy.stageBoss.to);
