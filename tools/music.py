@@ -3,6 +3,7 @@
 
     python3 tools/music.py --prompts            # what to ask the music model for, as JSON { piece: { title, prompt } }
     python3 tools/music.py art/music --look     # measure every take in the folder, write nothing
+    python3 tools/music.py art/music --to=DIR   # every take as the game would have it, under its own name in DIR: to listen and choose
     python3 tools/music.py art/music            # import <piece>.wav/.mp3/.flac/.m4a as assets/music/<piece>.mp3
 
 A take is a file named by its piece, with or without more after a dash: hearth.mp3, hearth-a.wav. An import wants one file for a
@@ -144,16 +145,15 @@ def measure(path):
     return m
 
 
-def bring_in(path, piece, m):
+def bring_in(path, piece, m, out):
     """One gain for the whole file: to LUFS, or as near as its peaks allow."""
     gain = min(LUFS - m['lufs'], PEAK - m['peak'])
     length = m['end'] - m['start']
-    OUT.mkdir(parents=True, exist_ok=True)
-    out = OUT / f'{piece}.mp3'
+    out.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{m["start"]:.3f}', '-to', f'{m["end"]:.3f}', '-i', str(path), '-map', '0:a', '-map_metadata', '-1',
                     '-af', f'volume={gain:.2f}dB,afade=t=in:d=0.03,afade=t=out:st={length - 0.03:.3f}:d=0.03', '-ar', str(RATE), '-ac', '2', '-codec:a', 'libmp3lame', '-b:a', f'{KBPS}k',
                     '-metadata', f'title={PIECES[piece][0]}', '-metadata', 'album=Fantasy Idle', str(out)], check=True)
-    return out, gain
+    return gain
 
 
 def main():
@@ -161,6 +161,7 @@ def main():
     ap.add_argument('folder', nargs='?', type=Path)
     ap.add_argument('--prompts', action='store_true')
     ap.add_argument('--look', action='store_true')
+    ap.add_argument('--to', type=Path, help='a folder for every take as the game would have it')
     ap.add_argument('--pick', default='', help='the takes to import, by file name without its ending: hearth-a,meadow-b')
     args = ap.parse_args()
     if args.prompts:
@@ -177,7 +178,7 @@ def main():
     unknown = picks - {p.stem for paths in takes.values() for p in paths}
     if unknown:
         sys.exit(f'no such take: {", ".join(sorted(unknown))}')
-    twice = {piece: paths for piece, paths in takes.items() if len(paths) > 1 and not args.look}
+    twice = {piece: paths for piece, paths in takes.items() if len(paths) > 1 and not args.look and not args.to}
     if twice:
         sys.exit('name one take each with --pick: ' + '; '.join(f'{piece} has {", ".join(p.stem for p in paths)}' for piece, paths in twice.items()))
     for piece, paths in sorted(takes.items(), key=lambda t: list(PIECES).index(t[0])):
@@ -185,9 +186,10 @@ def main():
             m = measure(path)
             line = f'{path.stem:<12} {m["seconds"]:6.1f} s' + (f'  {m["lufs"]:6.1f} LUFS  range {m["range"]:4.1f}  peak {m["peak"]:5.1f}  head {m["head"]:+5.1f}  tail {m["tail"]:+5.1f}  jump {m["jump"]:4.1f}' if m['seconds'] else '')
             if not args.look and m['seconds']:
-                out, gain = bring_in(path, piece, m)
+                out = args.to / f'{path.stem}.mp3' if args.to else OUT / f'{piece}.mp3'
+                gain = bring_in(path, piece, m, out)
                 now = loudness(out)
-                line += f'  -> {out.relative_to(ROOT)} {out.stat().st_size / 1e6:.1f} MB, {gain:+.1f} dB, now {now["lufs"]:.1f} LUFS'
+                line += f'  -> {out.name if args.to else out.relative_to(ROOT)} {out.stat().st_size / 1e6:.1f} MB, {gain:+.1f} dB, now {now["lufs"]:.1f} LUFS'
             print(line + ('  !! ' + '; '.join(m['faults']) if m['faults'] else ''))
     missing = [p for p in PIECES if p not in takes]
     if missing:
