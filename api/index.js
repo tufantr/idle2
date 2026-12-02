@@ -567,8 +567,9 @@ app.post('/api/save', authenticateToken, route('save', async (req, res) => {
     // shown in his figures from it), so it doesn't depend on how far into a run he is, nor on a weak save just before
     // Monday (an Ascension's dip lasts a week). A save flagged for impossible numbers adds nothing to them.
     if (metrics && metrics !== previous) metrics.attackDays = attackDays(previous, newFlags.length ? 0 : metrics.attackDamage, savedAt);
-    // when the Unsung, or its latest Echo, fell to him (src/data/endboss.js): the upload it first came in; the Cradle's board ranks by it
-    if (metrics && metrics !== previous && num(metrics.unsung) > 0) metrics.felledAt = num(metrics.unsung) > num(previous?.unsung) ? savedAt : num(previous?.felledAt) || savedAt;
+    // when the Unsung and each of its Echoes fell to him (src/data/endboss.js), by how many it made: the upload it first came in, kept for good (a
+    // save from before it, restored and then left again, must not move the day); the Cradle's board ranks by it
+    if (metrics && metrics !== previous) metrics.felled = felledDays(previous?.felled, newFlags.length ? 0 : num(metrics.unsung), savedAt);
     let flags = [];
     try { flags = JSON.parse((current && current.flags) || '[]'); } catch { flags = []; }
     if (!Array.isArray(flags)) flags = [];
@@ -1382,6 +1383,14 @@ app.post('/api/rewards/claim', authenticateToken, route('claim rewards', async (
 // Only players who opted in are listed, only by username, only with numbers the server computed
 // from their stored save; accounts flagged in the last 30 days are left out.
 
+/** The day each of `falls` falls first came in: those kept from before, and the new ones' now. */
+function felledDays(before, falls, now) {
+    const days = {};
+    for (const [n, at] of Object.entries(before && typeof before === 'object' ? before : {})) if (num(at) > 0) days[n] = num(at);
+    for (let n = 1; n <= Math.min(99, falls); n++) days[n] ||= now;
+    return days;
+}
+
 const METRICS = { bestStage: 'Best stage', totalLevel: 'Total level', titanKills: 'Titans defeated', dungeonClears: 'Dungeon clears', weeklyTrial: "This week's Trial", unsung: 'The Cradle' };
 // The Cradle's board (src/data/endboss.js): who felled the Unsung and how many of its Echoes, whoever did it first above (P-029: first to fell).
 const ALL_TIME_ONLY = new Set(['weeklyTrial', 'unsung']);
@@ -1420,7 +1429,7 @@ app.get('/api/leaderboard', authenticateToken, route('leaderboard', async (req, 
             // the week's Trial ranks a run by its share of the player's own best stage (the owner's go, 27 October 2026):
             // a good Trial run, not the deepest hero, tops it
             const share = metric === 'weeklyTrial' ? Math.min(1, value / Math.max(1, num(metrics?.bestStage))) : null;
-            entries.push({ userId: r.userId, username: r.username, value, ...(share !== null ? { share } : {}), ...(metric === 'unsung' ? { at: num(metrics?.felledAt) } : {}) });
+            entries.push({ userId: r.userId, username: r.username, value, ...(share !== null ? { share } : {}), ...(metric === 'unsung' ? { at: num(metrics?.felled?.[value]) } : {}) });
         }
         const rank = e => (e.share ?? e.value);
         entries.sort((a, b) => rank(b) - rank(a) || b.value - a.value || (a.at || 0) - (b.at || 0) || a.username.localeCompare(b.username));   // (the Cradle's: the first to it above)

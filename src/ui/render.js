@@ -57,7 +57,7 @@ import { HALL, HALL_ROOMS, HALL_STAGES, HALL_LEVELS, LEVEL_AT, ROOM_SECONDS, WEE
 import { HERO_NAME_MAX, withArticle } from '../core/text.js';
 import { BESTIARY, BESTIARY_SIZE, BESTIARY_MAX_STARS, KILL_STARS, starsFor, nextStarAt, bestiaryStars, landOf, landKnown, landsKnown } from '../data/bestiary.js';
 import { huntBlock, huntMs, landPrey } from '../systems/hunt.js';
-import { UNSUNG, UNSUNG_WORDS, doorName } from '../data/endboss.js';
+import { UNSUNG, UNSUNG_WORDS, doorName, doorAfter } from '../data/endboss.js';
 import { MUSIC_READY, musicVolume } from '../data/music.js';
 import { unsungFalls, unsungDoor, unsungOdds, doorInSight, doorOpen } from '../systems/endboss.js';
 import { FIGHT_NAMES, specialFight } from '../systems/resume.js';
@@ -2179,7 +2179,7 @@ function chronicleLine(e) {
 }
 
 /** Where a remembered entry (systems/chronicle.js rememberStory) stands in the story: the acts and Lords in the order they are met. */
-const storyOrder = e => (e.kind === 'act' ? (actById(e.id)?.after ?? 0) + 0.5 : SPEAKING_LORDS.find(w => w.lord === e.id)?.stage ?? 0);
+const storyOrder = e => (e.kind === 'unsung' ? doorAfter(Number(e.id) - 1).stage : e.kind === 'act' ? (actById(e.id)?.after ?? 0) + 0.5 : SPEAKING_LORDS.find(w => w.lord === e.id)?.stage ?? 0);
 
 /** The hero's story, newest first: a date, a picture and a line for each first. */
 // (made once: a formatter built for every line made the Records slow to draw with many firsts)

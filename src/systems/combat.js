@@ -17,12 +17,12 @@ import { eventProgress } from './events.js';
 import { BESTIARY_NAMES, KILL_STARS, starsFor, landOf, landKnown } from '../data/bestiary.js';
 import { trialBite, trialEnemyAtk } from '../data/trials.js';
 import { SECOND_WIND_MS, RELENTLESS } from '../data/talents.js';
-import { UNSUNG } from '../data/endboss.js';
 import { stratumStartingAt } from '../data/strata.js';
 import { ACTS, lordWords } from '../data/story.js';
 import { checkTrial } from './trials.js';
 import { huntKill, callOffHunt } from './hunt.js';
 import { unsungEnemy, unsungRises, unsungDoor, endUnsung } from './endboss.js';
+import { UNSUNG } from '../data/endboss.js';
 import { FIGHT_NAMES, specialFight } from './resume.js';
 import { clanBossEnemy, endClanFight, noteClanStrike, clanGuardOpen, clanFightFells, clanFightTimeUp } from './clanfight.js';
 import { CLAN_GUARD } from '../data/social.js';
@@ -308,7 +308,7 @@ export function playerAttack(game, { manual = false } = {}) {
     // sliver and the fight goes on, so a strike in the last seconds still counts, and can finish it
     if (clan && !endless && enemy.hp <= 0 && !clanFightFells(game)) enemy.hp = 1;
     if (stands && enemy.hp < 1) enemy.hp = 1;   // Hold the Line: it stands on its last sliver until he has held out (bossYields)
-    if (enemy.unsung && !enemy.risen && enemy.hp <= enemy.maxHp * UNSUNG.riseAt) unsungRises(game);   // the end boss's second form, however hard the blow
+    unsungRises(game);   // the end boss's second form, however hard the blow
 
     // lifesteal: a share of the damage dealt, out of the ceiling's room (BASE.lifestealPerSecond, refilled by
     // the second in tickCombat); none in Fasting
@@ -338,6 +338,7 @@ function strikeBack(game, share) {
     if (!enemy || enemy.hp <= 0 || c.mode === 'clan') return;
     const dmg = Math.max(1, Math.round(game.derived.atk * share * rng.float(0.9, 1.1)));
     enemy.hp = bossStands(c) ? Math.max(1, enemy.hp - dmg) : enemy.hp - dmg;
+    unsungRises(game);
     game.emit({ type: 'hit', dmg, crit: false, manual: false, riposte: true });
     if (enemy.hp <= 0) onEnemyDeath(game);
 }
@@ -641,7 +642,8 @@ export function onEnemyDeath(game) {
             const stratum = stratumStartingAt(c.stage);
             // the story's acts (data/story.js): the first step past the ten lands and past Pandemonium; a land's card waits
             // behind its act's, which stands in for it
-            if (unsungDoor(state)?.stage === c.bestStage) game.emit({ type: 'doorOpens', n: unsungDoor(state).n, stage: c.bestStage });   // the Unsung's (systems/endboss.js)
+            const door = unsungDoor(state);   // the Unsung's (systems/endboss.js)
+            if (door?.stage === c.bestStage) { log(game, `🚪 A ${door.n ? 'deeper ' : ''}door opens beside stage ${door.stage.toLocaleString('en-US')}: ${UNSUNG.place}.`, 'achievement'); game.emit({ type: 'doorOpens', n: door.n, stage: door.stage }); }
             const act = ACTS.find(a => c.stage === a.after + 1);
             if (act) game.emit({ type: 'act', id: act.id, stage: c.stage, zone: stratum?.id || null });
             if (stratum && stratum.index > 0) game.emit({ type: 'zoneReached', zone: stratum.id, stratum: true, stage: c.stage, act: act?.id || null });

@@ -10,6 +10,7 @@ import { UNSUNG, doorAfter, doorsDownTo, doorName } from '../src/data/endboss.js
 import { unsungDoor, unsungEnemy, unsungOdds, doorInSight, doorOpen, unsungFalls } from '../src/systems/endboss.js';
 import { prestigeBlockedBy } from '../src/systems/prestige.js';
 import { applyOffline } from '../src/systems/offline.js';
+import { enemyAttack, onEnemyDeath, spawnEnemy } from '../src/systems/combat.js';
 
 const T0 = 1764600000000;
 
@@ -203,4 +204,106 @@ test('how he stands before it is told in stages, and in seconds', () => {
     const odds = unsungOdds(weak.state, weak.derived);
     assert.ok(odds.short > 80 && odds.short < 120, `about ln(32) over the bosses' growth: ${odds.short}`);
     assert.ok(odds.seconds > 8 && odds.seconds < 16, String(odds.seconds));
+});
+
+test('he goes in with the full health he fights with: the potion picked is drunk first, from work and from a dungeon too', () => {
+    for (const before of [g => g.startNodeAction('mining', 'copper_ore'), g => g.enterDungeon('goblin_warren'), g => g.enterCombat()]) {
+        rng.setSource(seededRandom(3));
+        const game = new Game(null, T0);
+        const s = game.state;
+        Object.assign(s.combat, { bestStage: 2200, maxStage: 2200, stage: 2200 });
+        s.prestige.tokens = 1e30;
+        s.resources.combat_potion_6 = 5;
+        s.combat.potion = 'combat_potion_6';
+        game.recompute();
+        before(game);
+        game.challengeUnsung();
+        assert.equal(s.combat.mode, 'unsung');
+        assert.ok(s.combat.potionMs > 0, 'the dose is running');
+        assert.equal(s.combat.hp, game.derived.maxHp);
+    }
+});
+
+test('a Riposte that takes it to its mark makes it rise as a swing does', () => {
+    const game = hero(2200, { power: 0.2 });
+    game.challengeUnsung();
+    const e = game.state.combat.enemy;
+    e.hp = Math.floor(e.maxHp * UNSUNG.riseAt) + 1;
+    game.derived = { ...game.derived, dodge: 1, talents: { ...(game.derived.talents || {}), riposte: 1 } };
+    enemyAttack(game);
+    assert.ok(game.drainEvents().some(ev => ev.type === 'unsungRises'));
+    assert.equal(e.risen, true);
+    assert.equal(e.hp, Math.floor(e.maxHp * UNSUNG.riseAt), 'whole for its second form, and it never gets health back later');
+});
+
+test('the tries told at an Echo are that door\'s', () => {
+    const game = hero(3600, { power: 500 });
+    game.challengeUnsung(); game.toggleCombat();
+    game.challengeUnsung(); game.toggleCombat();
+    game.challengeUnsung();
+    assert.equal(fight(game, 5000, 50).find(e => e.type === 'unsung' && e.won).tries, 3);
+    const s = game.state;
+    assert.equal(s.unsung.tries, 0);
+    const enemy = unsungEnemy(s);
+    const recompute = game.recompute;
+    game.recompute = () => { const hp = s.combat.hp; recompute(); game.derived.atk = enemy.maxHp * 10; game.derived.maxHp = enemy.atk * 100; s.combat.hp = Math.min(hp, game.derived.maxHp); };
+    game.recompute();
+    assert.equal(doorOpen(s), true, 'the Echo\'s door, at 3,500');
+    game.challengeUnsung();
+    const echo = fight(game, 5000, 50).find(e => e.type === 'unsung' && e.won);
+    assert.deepEqual([echo.won, echo.n, echo.tries, echo.name], [true, 1, 1, 'Echo of the Unsung']);
+});
+
+test('won while the machine slept, and a door come to while away, are told when he is back', () => {
+    const game = hero(2200, { power: 500 });
+    game.challengeUnsung();
+    game.drainEvents();
+    game.state.meta.savedAt = game.now;
+    applyOffline(game, game.now + 600000);
+    const told = game.drainEvents().filter(e => e.replayed);
+    assert.deepEqual(told.filter(e => e.type === 'unsung').map(e => [e.won, e.n, e.next]), [[true, 0, 3500]]);
+    const climber = new Game(null, T0);
+    Object.assign(climber.state.combat, { bestStage: 1995, maxStage: 1995, stage: 1995, hp: 1e300 });
+    climber.state.prestige.tokens = 1e60;
+    climber.recompute();
+    climber.state.combat.hp = climber.derived.maxHp;
+    climber.enterCombat();
+    climber.drainEvents();
+    climber.state.meta.savedAt = climber.now;
+    applyOffline(climber, climber.now + 600000);
+    assert.ok(climber.state.combat.bestStage > 2000, String(climber.state.combat.bestStage));
+    assert.deepEqual(climber.drainEvents().filter(e => e.type === 'doorOpens').map(e => [e.n, e.stage, e.replayed]), [[0, 2000, true]]);
+});
+
+test('as his best stage comes to a door it is told, once, and noted in the log', () => {
+    const game = new Game(null, T0);
+    const s = game.state;
+    Object.assign(s.combat, { bestStage: 1999, maxStage: 1999, stage: 1999 });
+    game.recompute();
+    spawnEnemy(game);
+    game.enterCombat();
+    game.drainEvents();
+    onEnemyDeath(game);
+    assert.equal(s.combat.bestStage, 2000);
+    assert.deepEqual(game.drainEvents().filter(e => e.type === 'doorOpens').map(e => [e.n, e.stage]), [[0, 2000]]);
+    assert.ok(s.log.some(l => /A door opens beside stage 2,000: The Cradle/.test(l.text)));
+    s.combat.stage = 1999; spawnEnemy(game); onEnemyDeath(game);
+    assert.deepEqual(game.drainEvents().filter(e => e.type === 'doorOpens'), []);
+});
+
+test('a page running the older game drops the Chronicle\'s line and the medal\'s count: both come back', () => {
+    const game = hero(2200, { power: 500 });
+    game.challengeUnsung(); fight(game, 5000, 50);
+    const day = game.state.unsung.firstAt;
+    const raw = JSON.parse(game.serialize(game.now));
+    const older = raw.state || raw;
+    assert.ok(older.chronicle.some(e => e.kind === 'unsung'));
+    older.chronicle = older.chronicle.filter(e => e.kind !== 'unsung');
+    delete older.stats.unsungFalls; delete older.unsung;
+    const back = migrateState(older, game.now + 1000);
+    assert.deepEqual(back.chronicle.filter(e => e.kind === 'unsung').map(e => [e.id, e.t, !!e.old]), [['1', day, false]]);
+    assert.equal(back.stats.unsungFalls, 1);
+    assert.deepEqual(migrateState(JSON.parse(JSON.stringify(back)), game.now + 2000).chronicle.filter(e => e.kind === 'unsung').length, 1, 'once');
+    const times = back.chronicle.filter(e => !e.old).map(e => e.t);
+    assert.deepEqual(times, [...times].sort((a, b) => a - b), 'in its place by its day');
 });

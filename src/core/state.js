@@ -26,7 +26,7 @@ import { DEFAULT_LOOK, lookById, lookOpen } from '../data/looks.js';
 import { PETS, BOSS_PETS, petHeld } from '../data/pets.js';
 import { capeEarned, festivalCloak, FESTIVAL_CLOAKS } from '../data/capes.js';
 import { PLAYTEST_KINDS, PLAYTEST_MAX } from '../systems/playtest.js';
-import { CHRONICLE_KINDS, rememberStory, trimChronicle } from '../systems/chronicle.js';
+import { CHRONICLE_KINDS, rememberStory, rememberUnsung, trimChronicle } from '../systems/chronicle.js';
 import { CLAN_FIGHT_MS, CLAN_BANNER } from '../data/social.js';
 import { HALL_ROOMS, HALL_LEVELS, HALL_STAGES, BANNER_COLOURS, BANNER_EMBLEMS } from '../data/clanhall.js';
 import { emptyHall } from '../systems/clanhall.js';
@@ -864,6 +864,8 @@ function normalise(data, now) {
     state.unsung = { falls, best: Math.max(0, Math.min(1, finite(un.best))), tries: Math.max(0, Math.floor(finite(un.tries))), firstAt: falls ? Math.max(0, finite(un.firstAt) || finite(keptUn.firstAt)) : 0, before: null };
     if (falls) state.meta.unsung = { falls, firstAt: state.unsung.firstAt }; else delete state.meta.unsung;
     state.hero.crown = falls > 0 && state.hero.crown;
+    state.stats.unsungFalls = Math.max(falls, intIn(state.stats.unsungFalls, 0, 99, 0));   // (its medal counts them: an older page drops the count)
+    rememberUnsung(state, now);
     state.clanFight = null;
     // a clan attack fought and not yet sent waits to be sent (the server cleans its strikes again)
     const sent = state.clanResult;

@@ -10,7 +10,7 @@ import { enemyForStage } from '../core/formulas.js';
 import { MAX_STAGE } from '../core/state.js';
 import { wallStage } from './worth.js';
 import { spawnEnemy, enterCombat } from './combat.js';
-import { failDungeon, returnToStages, fightPreview } from './dungeon.js';
+import { failDungeon, returnToStages, fightPreview, beginRested } from './dungeon.js';
 import { doingNow, resumeDoing, FIGHT_NAMES, specialFight } from './resume.js';
 import { seen } from './disclosure.js';
 import { log, bumpStat } from './progress.js';
@@ -73,17 +73,17 @@ export function challengeUnsung(game) {
     c.regroupLeft = 0;
     spawnEnemy(game);
     enterCombat(game);
-    c.hp = game.derived.maxHp;
+    beginRested(game);
     c.combo = 0;
     log(game, `👁️ ${UNSUNG.place}: ${c.enemy.name}. ${UNSUNG.timeMs / 1000} seconds.`, 'combat');
     game.markDirty();
     return true;
 }
 
-/** Its first form is beaten: it rises, whole for its second, and hits harder. Called when a blow takes it to its mark or past (systems/combat.js). */
+/** A blow has landed (systems/combat.js: a swing, a strike, a Riposte): at its mark or past it the first form is beaten, and it rises, whole for its second, and hits harder. */
 export function unsungRises(game) {
     const e = game.state.combat.enemy;
-    if (!e?.unsung || e.risen) return false;
+    if (!e?.unsung || e.risen || e.hp > e.maxHp * UNSUNG.riseAt) return false;
     e.risen = true;
     e.hp = Math.floor(e.maxHp * UNSUNG.riseAt);   // (however hard the blow: both its forms are fought)
     e.baseName = UNSUNG.risen;
@@ -112,6 +112,7 @@ export function endUnsung(game, won, reason = won ? 'won' : 'time') {
         const next = unsungDoor(state);
         log(game, `👁️ ${enemy.name} falls.${next ? ` Its Echo stands at stage ${next.stage.toLocaleString('en-US')}.` : ''}`, 'achievement');
         game.emit({ type: 'unsung', won: true, reason, n: door?.n || 0, name: enemy.name, tries: u.tries, next: next?.stage || null });
+        u.tries = 0;   // (the next door's are its own)
     } else {
         u.best = Math.max(u.best || 0, dealt);
         log(game, `👁️ ${enemy?.name || UNSUNG.name} stands, with ${Math.ceil((1 - dealt) * 100)}% of its health.`, 'combat');

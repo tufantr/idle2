@@ -20,6 +20,9 @@ import { PETS, petsHeld } from '../data/pets.js';
 import { CAPES, capeTrimmed } from '../data/capes.js';
 import { landsKnown } from '../data/bestiary.js';
 import { ACTS, SPEAKING_LORDS } from '../data/story.js';
+import { doorAfter, doorName } from '../data/endboss.js';
+import { unsungFalls, unsungDoor } from './endboss.js';
+import { MAX_STAGE } from '../core/state.js';
 
 export const OFFLINE_MIN_MS = 60 * 1000;
 // The replay hands control back every REPLAY_SLICE_MS of game time (offlineReplay), so a page can draw a frame
@@ -179,6 +182,7 @@ export function* offlineReplay(game, now, { minMs = OFFLINE_MIN_MS, slice = REPL
     game.silent = true;
     const medalsBefore = new Set(Object.keys(state.achievements || {}).filter(id => state.achievements[id]));
     const storyBefore = { lords: state.combat.lordsBeaten || 0, best: state.combat.bestStage || 0 };   // (the story met while away: its cards below)
+    const unsungBefore = { falls: unsungFalls(state), best: state.combat.bestStage || 0 };
     const looksBefore = { gilded: { ...state.gildedPets }, lands: new Set(landsKnown(state.stats.killsByMonster).map(g => g.id)), trims: new Set(CAPES.filter(c => capeTrimmed(state, c.skill)).map(c => c.skill)) };
     const where = { from: now - simulated, to: now, at: now - simulated, mode };
 
@@ -222,6 +226,10 @@ export function* offlineReplay(game, now, { minMs = OFFLINE_MIN_MS, slice = REPL
     for (const act of ACTS) if (storyBefore.best <= act.after && (state.combat.bestStage || 0) > act.after) game.emit({ type: 'act', id: act.id, stage: act.after + 1, replayed: true });
     for (const w of SPEAKING_LORDS) if (w.stage > storyBefore.lords && w.stage <= (state.combat.lordsBeaten || 0)) game.emit({ type: 'lordFell', ...w, replayed: true });
 
+    // The Unsung (systems/endboss.js): a fight under way when the machine slept, won on the way, and the doors he came to.
+    for (let n = unsungBefore.falls; n < unsungFalls(state); n++) game.emit({ type: 'unsung', won: true, reason: 'won', n, name: doorName(n), tries: 0, next: doorAfter(n + 1, MAX_STAGE)?.stage || null, replayed: true });
+    const door = unsungDoor(state);
+    if (door && door.stage > unsungBefore.best && door.stage <= (state.combat.bestStage || 0)) game.emit({ type: 'doorOpens', n: door.n, stage: door.stage, replayed: true });
     // And the looks won on the way: a gilded pet, a land known, a cape trimmed in gold.
     for (const pet of PETS) if (state.gildedPets?.[pet.id] && !looksBefore.gilded[pet.id]) game.emit({ type: 'petGilded', pet, replayed: true });
     for (const g of landsKnown(state.stats.killsByMonster)) if (!looksBefore.lands.has(g.id)) game.emit({ type: 'landKnown', id: g.id, replayed: true });

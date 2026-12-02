@@ -746,7 +746,7 @@ export function createScene(root, actions) {
         /** `frozen`: a fight that just ended keeps its last moment on screen (main.js endHeld), whatever the hero does meanwhile. */
         sync(game, ui, { frozen = false } = {}) {
             const onCombat = poppedOut() || ui.tab === fightTab(game, ui);   // Combat, Dungeons during a run, or Clan against its boss; always in its small window
-            if (root.hidden && onCombat) quiet = true;
+            if (root.hidden && onCombat) { quiet = true; lastEnemy = null; }   // (the same monster may have changed meanwhile: the Unsung risen)
             root.hidden = !onCombat;
             if (!onCombat || frozen) return;
             const state = game.state;

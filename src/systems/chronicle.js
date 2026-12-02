@@ -79,3 +79,15 @@ export function rememberStory(state, now) {
     for (const w of SPEAKING_LORDS) if (w.stage <= felled && !has('lord', w.lord)) add.push({ t: now, kind: 'lord', id: w.lord, old: true });
     if (add.length) state.chronicle = trimChronicle([...state.chronicle, ...add]);
 }
+
+/** The Unsung's falls the Chronicle has lost to a page running an older game, which knows no such line: back, the first on its day. */
+export function rememberUnsung(state, now) {
+    if (!Array.isArray(state?.chronicle)) return;
+    const add = [];
+    for (let n = 1; n <= (state.unsung?.falls || 0); n++) {
+        if (state.chronicle.some(e => e.kind === 'unsung' && e.id === String(n))) continue;
+        const day = n === 1 && state.unsung.firstAt > 0 ? Math.min(now, state.unsung.firstAt) : 0;
+        add.push(day ? { t: day, kind: 'unsung', id: '1' } : { t: now, kind: 'unsung', id: String(n), old: true });
+    }
+    if (add.length) state.chronicle = trimChronicle([...state.chronicle, ...add].sort((a, b) => (a.old ? 1 : 0) - (b.old ? 1 : 0) || a.t - b.t));
+}

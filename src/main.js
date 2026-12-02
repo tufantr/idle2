@@ -1215,7 +1215,7 @@ const walls = {};
 function handleEvents(events) {
     const frozen = endHeld();   // (an ended fight's last moment on screen: what happens meanwhile at the stages isn't drawn)
     // a fight on the Dungeons tab that just ended while watched (a run lost, the Titan's) keeps its screen a moment, for its end to show
-    const ended = ui.tab === 'dungeons' && events.find(ev => (ev.type === 'dungeonFail' && ev.lost) || (['titan', 'unsung'].includes(ev.type) && ev.reason !== 'left'));
+    const ended = ui.tab === 'dungeons' && events.find(ev => (ev.type === 'dungeonFail' && ev.lost) || (['titan', 'unsung'].includes(ev.type) && ev.reason !== 'left' && !ev.replayed));   // (one won while away has its card alone)
     if (ended) ui.dungeonHoldUntil = game.now + (ended.type === 'dungeonFail' ? DEFEAT_HOLD_MS : TITAN_HOLD_MS) + 1000;
     // so does the clan boss's on the Clan tab ("Time is up · To the clan…"), and then the tab shows the clan again
     if (ui.tab === 'clan' && events.some(ev => ev.type === 'clanFight' && ev.reason !== 'left')) {
@@ -1457,8 +1457,8 @@ function handleEvents(events) {
                     rewards.celebrate({ key: `unsung:${ev.n}`, kind: 'legend act-card', art: cradleCard, icon: first ? heroSprite(game.state, { scale: 3 }) : sprite('crown', { scale: 2 }),
                         kicker: `${UNSUNG.place}${ev.tries > 1 ? ` · on the ${ordinal(ev.tries)} try` : ''}`, title: `${ev.name} falls`, note: first ? UNSUNG_WORDS.falls : UNSUNG_WORDS.echo, sticky: true,
                         lines: [first ? 'The crown the Hollow King could not wear' : '', `A record: your tokens are ×${BASE_RECORD_MULT} stronger`, ev.next ? `An Echo of it stands at stage ${fmt(ev.next)}` : ''].filter(Boolean) });
-                }, TITAN_HOLD_MS);
-                if ((ui.dungeonHoldUntil || 0) > game.now) {
+                }, ev.replayed ? 0 : TITAN_HOLD_MS);
+                if ((ui.dungeonHoldUntil || 0) > game.now && !ev.replayed) {
                     ui.battleHoldUntil = game.now + TITAN_HOLD_MS;
                     setTimeout(() => { if (!specialFight(game.state.combat.mode) && game.state.combat.mode !== 'dungeon') backToDungeons(); }, TITAN_HOLD_MS);
                 }

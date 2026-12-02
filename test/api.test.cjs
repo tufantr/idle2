@@ -714,6 +714,13 @@ test('the Cradle\'s board: who felled the Unsung and its Echoes, the first to it
     assert.deepEqual(mine.map(e => [e.username, e.value]), [['cradle_deep', 2], ['cradle_early', 1], ['cradle_late', 1]], 'an Echo above, then whoever was first; none without a fall, none not opted in');
     assert.equal(mine[1].at, day);
     assert.ok(mine[2].at > day);
+    // a save from before the fall, restored and then left again, doesn't move his day
+    await post('/save', { state: felled(2300, 0) }, early);
+    clock += 3600 * 1000;
+    await post('/save', { state: felled(2300, 1) }, early);
+    clock += 61 * 1000;
+    const kept = await (await get('/leaderboard?metric=unsung', early)).json();
+    assert.equal(kept.entries.find(e => e.username === 'cradle_early').at, day, 'the first stays the first');
     // no more falls than the doors a best stage has come to
     await post('/save', { state: felled(2300, 9) }, none);
     clock += 61 * 1000;
