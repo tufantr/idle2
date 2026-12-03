@@ -1743,7 +1743,7 @@ Keeping it running:
   - **A land known** (R34, P-044) stands behind his portrait; **companions** of the eight dungeon bosses (P-030), **gilded
     pets** and **trimmed capes** (P-040), all for looks; medals for the same deed show their next rung only (P-118)
   - **The fight in a small window** that stays on top (R37, P-105), in Chrome on a computer
-- [ ] **Landing 6b** (under way on `build/p7`):
+- [x] **Landing 6b** (live 3 December 2026, 933eeba, tag landing-6b-933eeba; `docs/patch-2026-12.md`):
   - **The Unsung** (R30, P-021, P-029; DESIGN §3.42): a door beside stage 2,000, one boss of two minutes in two forms, a crown, the medal
     Lullaby, Echoes every 1,500 stages deeper and a board of who felled it first
   - **Ascensions III and IV** (R28; DESIGN §3.26, §3.27): Shield Arm, a tenth Trial where the hero strikes with his defence; runs that
