@@ -249,6 +249,7 @@ node --test test/*.test.mjs test/*.test.cjs   # game logic, loot, endgame, skill
 node tools/pacing.mjs                           # hours of training to reach each skill level
 node tools/simulate.mjs --hours=150 --seed=1    # plays the whole game headlessly, prints milestones
 node tools/shots.mjs                            # screenshots at desktop and phone widths, checks layout
+node tools/walk.mjs                             # every place, tab and special fight in WebKit, Firefox and Chromium, with its music
 ```
 
 `tools/shots.mjs` serves the game itself, shoots the main tabs (or `node tools/shots.mjs combat,farming`,

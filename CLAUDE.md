@@ -20,6 +20,8 @@ node tools/shots.mjs combat,battle    # chosen tabs ('battle' is the fight filli
 ```
 
 `tools/shots.mjs` needs Playwright once: `npm i --no-save playwright && npx playwright install chromium`.
+`node tools/walk.mjs` walks every place, tab and special fight in WebKit, Firefox and Chromium and listens for the music (`webkit --width=390` for a phone): before each landing, and after
+a change to sound or to an endless animation (a filter that goes from `none` shut down Safari's engine).
 After any visible change, run it and look at the pictures. With Claude in Chrome (`claude --chrome`)
 you can also open the local game and play it. `?dev=1&event=guild_fair` runs a weekend event now.
 Balance: `node tools/simulate.mjs --hours=150 --seed=1` and `node tools/pacing.mjs`; many seeds at once with
