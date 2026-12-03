@@ -11,9 +11,11 @@
 // began count and are paid, as at the Endless Hydra.
 
 export const CLAN_QUESTS = [
-    { id: 'work', name: 'Work', icon: 'perk/scholar', metric: 'totalXp', each: 1_000_000, unit: 'skill XP' },
-    { id: 'titans', name: 'Titans', icon: 'titan/0', metric: 'titanKills', each: 20, unit: 'Titans felled' },
-    { id: 'dungeons', name: 'Dungeons', icon: 'mon/Skeleton', metric: 'dungeonClears', each: 200, unit: 'dungeon clears' },
+    // (a skill's XP stops at twice level 99's, and work in it goes on: `xpPast` counts what it earns then. Without it the quest gave the most active nothing: in December 2026
+    // every hero past stage 1,800 had two to five skills at their last)
+    { id: 'work', name: 'Work', icon: 'perk/scholar', metrics: ['totalXp', 'xpPast'], each: 1_000_000, unit: 'skill XP' },
+    { id: 'titans', name: 'Titans', icon: 'titan/0', metrics: ['titanKills'], each: 20, unit: 'Titans felled' },
+    { id: 'dungeons', name: 'Dungeons', icon: 'mon/Skeleton', metrics: ['dungeonClears'], each: 200, unit: 'dungeon clears' },
     { id: 'boss', name: 'The boss', icon: 'item/Shield/4', attacks: true, each: 8, unit: 'clan boss attacks' }
 ];
 
@@ -53,10 +55,13 @@ export function questBoard(members) {
     });
 }
 
-/** A member's amounts this week from their numbers at its start and now, and their clan boss attacks this week. */
+/**
+ * A member's amounts this week from their numbers at its start and now, and their clan boss attacks this week. (A number the
+ * week's start was kept without counts from nothing: `xpPast` began with the release that brought it, within that week.)
+ */
 export function questAmounts(start, now, attacks = 0) {
-    const n = (m, k) => Math.max(0, Number(m?.[k]) || 0);
+    const n = (m, q) => q.metrics.reduce((sum, k) => sum + Math.max(0, Number(m?.[k]) || 0), 0);
     const amounts = {};
-    for (const q of CLAN_QUESTS) amounts[q.id] = q.attacks ? Math.max(0, Math.floor(Number(attacks) || 0)) : start ? Math.max(0, n(now, q.metric) - n(start, q.metric)) : 0;
+    for (const q of CLAN_QUESTS) amounts[q.id] = q.attacks ? Math.max(0, Math.floor(Number(attacks) || 0)) : start ? Math.max(0, n(now, q) - n(start, q)) : 0;
     return amounts;
 }

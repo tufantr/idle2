@@ -149,6 +149,7 @@ export function powerSummary(rawState, now = Date.now()) {
         totalLevel,
         // (Combat's XP past twice level 99's is the War Tree's, counted by its levels below: data/talents.js)
         totalXp: Object.entries(state.skills).reduce((sum, [id, s]) => sum + Math.min(s.xp || 0, id === 'combat' ? 2 * XP_FOR_MAX_LEVEL : Infinity), 0),
+        xpPast: Math.floor(state.stats.xpPast || 0),   // XP earned in skills already at their last: with totalXp, what a clan's Work quest counts (data/clanquests.js)
         warLevel: Math.max(0, combatLevelForXp(state.skills.combat?.xp || 0) - MAX_LEVEL),   // Combat's levels past 99: the War Tree's points
         tokens: state.prestige.tokens,
         combatLevel: derived.combatLevel,

@@ -360,6 +360,13 @@ test("on a phone each painting's landmark stays in view: the block tools/paint.p
     assert.ok(block.indexOf('.battle[data-scene="meadow"] .battle-sky { background-image') < block.indexOf('@media (max-width: 600px)'), 'after the paintings, so it wins');
 });
 
+test('a panel that scrolls keeps its gilded corners: the sidebar\'s are in its background, not in a ::before that goes up with the places', () => {
+    const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const side = css.match(/#sidebar\.glass-panel \{([^}]*)\}/)[1];
+    assert.equal((side.match(/linear-gradient\(var\(--corner\), var\(--corner\)\) (left|right) 5px (top|bottom) 5px/g) || []).length, 8);
+    assert.match(css, /#sidebar\.glass-panel::before \{ display: none; \}/);
+});
+
 test('an endless animation never changes the kind of its filter: Safari\'s engine of December 2026 shut down at the first flash of lightning that went from `none`', () => {
     const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const endless = new Set([...css.matchAll(/animation(?:-name)?:([^;}]*)/g)].filter(m => /infinite/.test(m[1])).flatMap(m => m[1].match(/[A-Za-z][\w-]*/g)));

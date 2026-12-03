@@ -90,7 +90,16 @@ body::before { /* the guild hall (assets/paint/guildhall.webp) behind everything
 /* the sidebar stands on a painting of its own: the hall's red banner behind the mark, its trophy
    cabinet behind the places, under a shade that keeps the names easy to read */
 #sidebar.glass-panel {
+    /* (its gilded corners are in its background and not in ::before, as on the other panels: that one went up with the places when they were scrolled) */
     background:
+        linear-gradient(var(--corner), var(--corner)) left 5px top 5px / 14px 1px no-repeat,
+        linear-gradient(var(--corner), var(--corner)) left 5px top 5px / 1px 14px no-repeat,
+        linear-gradient(var(--corner), var(--corner)) right 5px top 5px / 14px 1px no-repeat,
+        linear-gradient(var(--corner), var(--corner)) right 5px top 5px / 1px 14px no-repeat,
+        linear-gradient(var(--corner), var(--corner)) left 5px bottom 5px / 14px 1px no-repeat,
+        linear-gradient(var(--corner), var(--corner)) left 5px bottom 5px / 1px 14px no-repeat,
+        linear-gradient(var(--corner), var(--corner)) right 5px bottom 5px / 14px 1px no-repeat,
+        linear-gradient(var(--corner), var(--corner)) right 5px bottom 5px / 1px 14px no-repeat,
         linear-gradient(180deg, rgba(14, 10, 7, 0.42) 0%, rgba(14, 10, 7, 0.74) 20%, rgba(14, 10, 7, 0.86) 48%, rgba(14, 10, 7, 0.8) 100%),
         url(assets/paint/hall.webp) 86% 0 / auto 100% no-repeat,
         #15100b;
@@ -128,6 +137,7 @@ body::before { /* the guild hall (assets/paint/guildhall.webp) behind everything
         linear-gradient(var(--corner), var(--corner)) bottom right / 14px 1px no-repeat,
         linear-gradient(var(--corner), var(--corner)) bottom right / 1px 14px no-repeat;
 }
+#sidebar.glass-panel::before { display: none; }
 header { display: flex; flex-direction: column; gap: 0.5rem; }
 h2 {
     display: flex; align-items: center; gap: 0.5rem;

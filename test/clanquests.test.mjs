@@ -47,6 +47,37 @@ test("a member's amounts: what grew since the week's first upload, the boss's at
     assert.deepEqual(questAmounts({ totalXp: 9 }, { totalXp: 3 }, 0).work, 0, 'never below nothing');
 });
 
+test('work in a skill that is at its last XP counts for the Work quest, from the first day on', async () => {
+    const { Game } = await import('../src/game.js');
+    const { grantXp } = await import('../src/systems/progress.js');
+    const { powerSummary } = await import('../src/core/power.js');
+    const { XP_FOR_MAX_LEVEL } = await import('../src/core/xp.js');
+    const T0 = Date.UTC(2026, 11, 9, 12);
+    const game = new Game(null, T0);
+    const LAST = 2 * XP_FOR_MAX_LEVEL;
+    game.state.skills.firemaking.xp = LAST - 100;
+    game.state.skills.mining.xp = 5000;
+    game.state.skills.combat.xp = LAST + 5e6;
+    const before = powerSummary(JSON.parse(JSON.stringify(game.state)), T0);
+    grantXp(game, 'firemaking', 1100);
+    grantXp(game, 'firemaking', 2000);
+    grantXp(game, 'mining', 700);
+    grantXp(game, 'combat', 9e6);
+    assert.equal(game.state.skills.firemaking.xp, LAST, 'its XP stops where it did');
+    assert.equal(game.state.stats.xpPast, 3000, 'what went past is counted, and only a skill\'s at work');
+    const raw = JSON.parse(JSON.stringify(game.state));
+    const after = powerSummary(raw, T0);
+    assert.equal(after.totalXp - before.totalXp, 800);
+    assert.equal(questAmounts(before, after).work, 3800);
+    const { xpPast, ...early } = before;   // (a week that began before the release that counts it)
+    assert.equal(questAmounts(early, after).work, 3800);
+    // it is kept in the save, and a save without it or with nonsense in it starts from nothing
+    const { migrateState } = await import('../src/core/state.js');
+    const load = s => { const m = migrateState(JSON.parse(JSON.stringify(s)), T0); return (m.state || m).stats.xpPast; };
+    assert.equal(load(game.state), 3000);
+    for (const bad of [undefined, -5, 'lots', null]) assert.equal(load({ ...raw, stats: { ...raw.stats, xpPast: bad } }), 0, String(bad));
+});
+
 test("on the Clan tab: four cards, the clan's bar and its thirds as pips, and your part; nothing without the server's answer", async () => {
     const { Game } = await import('../src/game.js');
     const { renderClan } = await import('../src/ui/render.js');

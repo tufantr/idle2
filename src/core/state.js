@@ -157,6 +157,7 @@ export function createDefaultState(now = Date.now()) {
             // the Trials' and the Ascension's counts (medals read them: a count without a default here was
             // dropped on every load, so Trial Master asked for twenty tiers in one sitting)
             trialTiers: 0, trialsStarted: 0, laurels: 0, ascensions: 0, masteryCheckpoints: 0,
+            xpPast: 0,             // XP earned in skills that were at their last already (systems/progress.js grantXp)
             bossFalls: 0           // bosses beaten at the stages for their full payout (the first leaves armour: systems/combat.js)
         },
         minigame: {},
