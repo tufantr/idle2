@@ -2832,8 +2832,8 @@ function optionGroups(game, ui) {
     return [
         optGroup('Sound', [
             optSwitch('Sound', "FI.setSetting('sound', this.checked)", soundOn),
-            soundOn ? `<label class="volume-row">${ICON_SOUND_ON}<input type="range" min="0" max="1" step="0.05" value="${Number(s.volume ?? 1).toFixed(2)}" aria-label="Volume" title="The game's sounds" oninput="FI.setVolume(this.value)" onchange="FI.setVolume(this.value, true)"></label>` : '',
-            soundOn && MUSIC_READY ? `<label class="volume-row">${ICON_MUSIC}<input type="range" min="0" max="1" step="0.05" value="${musicVolume(s).toFixed(2)}" aria-label="Music volume" title="Music" oninput="FI.setMusic(this.value)" onchange="FI.setMusic(this.value, true)"></label>` : '',
+            soundOn ? `<label class="volume-row">${ICON_SOUND_ON}<input type="range" id="volume-sounds" min="0" max="1" step="0.05" value="${Number(s.volume ?? 1).toFixed(2)}" aria-label="Volume" title="The game's sounds" oninput="FI.setVolume(this.value)" onchange="FI.setVolume(this.value, true)"></label>` : '',
+            soundOn && MUSIC_READY ? `<label class="volume-row">${ICON_MUSIC}<input type="range" id="volume-music" min="0" max="1" step="0.05" value="${musicVolume(s, ui?.littleData).toFixed(2)}" aria-label="Music volume" title="Music" oninput="FI.setMusic(this.value)" onchange="FI.setMusic(this.value, true)"></label>` : '',
             ui?.canVibrate ? optSwitch('Vibration', "FI.setOption('vibration', this.checked)", vibrationOn(s)) : '',
             seen(state, 'fx_coins') && (soundOn || (ui?.canVibrate && vibrationOn(s)))
                 ? optChoice('Blows heard', [['all', 'Every hit'], ['big', 'Crits and kills']], s.blows === 'big' ? 'big' : 'all', "FI.setOption('blows', ") : '',

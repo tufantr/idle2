@@ -9,18 +9,35 @@ const MAX_PER_WINDOW = 5;     // a background tab catching up can fire hundreds 
 const WINDOW_MS = 120;
 const MASTER_VOLUME = 0.42;
 
+/**
+ * Wakes an audio context. A browser starts no sound before a press it counts (a mouse button or a key going down, a finger lifted, a click; never a finger going down), and an
+ * ask it doesn't count is simply never answered. So no ask waits for the one before it: until December 2026 one did, the finger's, and phones had no sounds. Each kind of
+ * press (`by`) asks at most four times a second, as an auto-clicker presses thousands of times.
+ */
+export function createWaker() {
+    const asked = {};   // what asked -> when it last did
+    return (ctx, by = 'game', everyMs = 250) => {
+        if (!ctx || ctx.state === 'running' || ctx.state === 'closed') return;   // ('suspended', or an iPhone's 'interrupted' after a call)
+        const now = performance.now();
+        if (now - (asked[by] ?? -Infinity) < everyMs) return;
+        asked[by] = now;
+        try { ctx.resume()?.catch?.(() => {}); } catch { /* not this time */ }
+    };
+}
+
 export function createSound(isOn, volume = () => 1, canBuzz = () => false) {
     let ctx = null;
     let master = null;
     let noiseBuffer = null;
     let recent = [];
     let unlocked = false;
+    let none = false;
 
     function ensure() {
         if (ctx) return ctx;
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return null;
-        ctx = new AC();
+        if (!AC || none) return null;
+        try { ctx = new AC(); } catch { none = true; return null; }   // (no sound to be had here)
         master = ctx.createGain();
         master.gain.value = MASTER_VOLUME * volume();
         // A gentle high shelf keeps the synth sounds from being shrill on phone speakers.
@@ -35,13 +52,11 @@ export function createSound(isOn, volume = () => 1, canBuzz = () => false) {
         return ctx;
     }
 
-    /** Called on the first user gesture: creates (and resumes) the audio context. */
-    let resuming = null;
-    function unlock() {
+    /** Called at the player's presses (`by`: the event's type): creates the audio context and wakes it. */
+    const wake = createWaker();
+    function unlock(by) {
         unlocked = true;
-        const c = ensure();
-        // (asked again only once the last ask has answered: every press used to ask, thousands a second under an auto-clicker)
-        if (c && c.state === 'suspended' && !resuming) resuming = c.resume().catch(() => {}).finally(() => { resuming = null; });
+        wake(ensure(), by);
     }
 
     /** Room for one more answer in this moment? Never before the first gesture or out of sight (`own`: the player's press in the fight's small window, the page behind it hidden). */

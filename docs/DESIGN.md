@@ -2693,16 +2693,24 @@ through, and a crown waited that the Hollow King could not wear. So: the **Unsun
 ### 3.43 Music
 
 R36 (the research loop's P-012; Landing 6b, December 2026): an album of ten quiet instrumental pieces, one for each kind of place (`src/data/music.js` `placePiece`: the menus and the work, the first lands, caves and marshes, the
-heights, fire, the Abyss, its built halls, the dungeons, the Titan and the clan's boss, the Unsung). Made with Taksym, the owner's music service, by an AI, and said so in the credits; the plan, the sound and how a take is
-chosen are in `docs/art/music.md`. The menus' piece plays where a place's own isn't made yet.
+heights, fire, the Abyss, its built halls, the dungeons, the Titan and the clan's boss, the Unsung). Made with Taksym, the owner's music service, by an AI, and said so in the credits; what each piece is and how it
+was made and chosen are in `docs/art/music.md`. The menus' piece would play where a place's own isn't made yet (all ten are).
 
-- **Under an idle game:** it starts at 30% (`MUSIC_VOLUME`, squared and a half, so halfway sounds like half), below the game's own sounds. A slider in Settings beside the sound's, which mutes it with the rest; a browser that
-  asks for little data gets none until the slider is moved. Nothing is downloaded before the first touch, nor by a player who keeps it off; a piece is about 2 MB, and the browser keeps it.
+- **Under an idle game:** it starts at 30% (`MUSIC_VOLUME`, squared and a half, so halfway sounds like half), below the game's own sounds. A slider in Settings beside the sound's, which mutes it with the rest. There is none until
+  that slider is moved in a browser that asks for little data, nor for a player who had turned the game's sounds down to nothing (`musicVolume`; the slider shows what is in force, and moving the sounds' leaves the music where it
+  was). Nothing is downloaded before the first touch, nor by a player who keeps it off; a piece is about 2 MB, and the browser keeps it.
 - **It holds still:** a place's piece comes in once the place has held for five seconds, crossing over three and a half, so a look at another tab changes nothing (`src/ui/music.js`). Out of sight it stops and the player rests.
 - **It goes round to the sample:** a take is cut on its bars, its last five seconds crossed over its first five by `tools/music.py`, and the browser repeats exactly that loop. (Two players crossed live were 80 to 200 ms off the
   beat in Safari's engine, which doesn't say to the moment where a file is. A metronome through the real player: every beat 500 ms apart across the seam in Chromium, WebKit and Firefox.) Files and player run at 32 kHz, as
-  converting the rate took two to three times as long as unpacking; two pieces stay unpacked (40 MB each), one on a small phone.
-- Tests: `test/music.test.mjs` (which piece, a made-up browser).
+  converting the rate took two to three times as long as unpacking; two pieces stay unpacked (40 MB each), one on a small phone and on a touch screen that doesn't say how much memory it has (an iPhone).
+- **What browsers do** (an independent read and recordings in the three engines, 3 December 2026): a volume's level is reckoned and never read back, as Firefox says the default of one whose plans were just cancelled (the music came
+  in at full volume there); the node's parts are kept beside it, as Safari makes new ones as it likes; a piece let go has its samples given back there and then (`free`), as Firefox kept them all, 2 GB after ten minutes of changing
+  lands; a download that stands still for 30 seconds is given up and asked for again (one that only takes long isn't); where no sound is to be had, or it breaks, the game hears nothing of it: the music begins again half a minute later,
+  three times at most. The clock it goes by never turns back.
+- **Waking it** (`createWaker` in `src/ui/sound.js`, for the sounds and the music alike): a browser starts no sound before a press it counts, and a finger going down isn't one; its lifting is, and the click. An ask that isn't counted is
+  never answered. Since 21 October an ask waited for the one before it to be answered, against a mouse macro's thousands, and the first was the finger's: on touch screens the game had no sounds at all until this landing. Now every
+  kind of press asks for itself, four times a second at most.
+- Tests: `test/music.test.mjs`: which piece, and a made-up browser as strict as Firefox, listened to at its output (39 of 41 deliberate breaks of the player fail them; the other two change nothing that can happen).
 
 ## 4. The modifier pipeline
 

@@ -117,11 +117,20 @@ const ENGINES = {
     firefox: e => e.firefox.launch({ channel: 'moz-firefox', headless: true, timeout: 150000 })   // the installed one (Playwright's own doesn't start on this Mac)
 };
 
+/** In the page: the music it has begun (a long piece going round, src/ui/music.js), its length and whether its sound is running. */
+function listen() {
+    const begun = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { if (this.loop && this.buffer?.duration > 20) begun.push(this); return start.apply(this, a); };
+    window.musicPlaying = () => { const s = begun.at(-1); return s && s.context.state === 'running' ? Math.round(s.loopEnd - s.loopStart) : 0; };
+}
+
 async function playAsGuest(browser, cookie, origin, viewport, seconds) {
     const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
     // (the gate's cookie as the link gives it; the link itself would open the game once, and a new player's title card with it)
     const [name, ...value] = cookie.split('=');
     await context.addCookies([{ name, value: value.join('='), url: `${origin}/`, httpOnly: true, secure: origin.startsWith('https:'), sameSite: 'Lax' }]);
+    await context.addInitScript(listen);
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -135,7 +144,8 @@ async function playAsGuest(browser, cookie, origin, viewport, seconds) {
         await page.waitForTimeout(seconds * 1000);
         over = Math.max(over, await sideways());
         const hero = await page.evaluate(() => { const s = window.FI?.game?.()?.state; return s ? { fighting: !!s.combat?.active, kills: s.stats?.kills || 0 } : null; });
-        return { errors, over, hero };
+        for (let i = 0; i < 40 && !(await page.evaluate(() => window.musicPlaying())); i++) await page.waitForTimeout(500);   // (its file is 2 MB)
+        return { errors, over, hero, music: await page.evaluate(() => window.musicPlaying()) };
     } finally { await context.close().catch(() => {}); }
 }
 
@@ -149,8 +159,9 @@ async function runBrowsers(cookie, origin, names, seconds) {
         for (const viewport of VIEWPORTS) {
             const label = `${name} at ${viewport.width} px`;
             try {
-                const { errors, over, hero } = await playAsGuest(browser, cookie, origin, viewport, seconds);
+                const { errors, over, hero, music } = await playAsGuest(browser, cookie, origin, viewport, seconds);
                 check(!!hero?.fighting, `${label}: a guest's fight is on${hero ? ` (${hero.kills} ${hero.kills === 1 ? 'kill' : 'kills'} in ${seconds} s)` : ''}`);
+                check(music > 60, `${label}: the music plays${music ? ` (a piece of ${music} s)` : ''}`);
                 check(over <= 0, `${label}: no sideways scroll${over > 0 ? ` (${over} px over)` : ''}`);
                 check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.length}, the first: ${errors[0].slice(0, 200)}` : ''}`);
             } catch (err) { check(false, `${label}: the game did not play (${err.name})`); }

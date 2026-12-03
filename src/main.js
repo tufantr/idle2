@@ -141,6 +141,7 @@ ui.holdStrike = prefs.get(HOLD_STRIKE_KEY) === '1';
 document.body.classList.toggle('hold-strike', ui.holdStrike);
 // A phone with a motor (iPhones have none a page can reach): only there does Settings offer the vibration's switch.
 ui.canVibrate = !!navigator.vibrate && !!window.matchMedia?.('(hover: none)').matches;
+ui.littleData = !!navigator.connection?.saveData;   // (the browser asks for little data: no music until its slider is moved)
 // The battery saver (src/ui/saver.js): this device's choice, on by default on a phone.
 ui.saver = saverOn(prefs.get(SAVER_KEY), !!window.matchMedia?.('(hover: none) and (pointer: coarse)').matches);
 let resting = false;   // the page left alone, drawing less (setResting)
@@ -310,9 +311,10 @@ const barHold = createBarHold(document.getElementById('header'));
 hotbar.setAttribute('aria-label', 'Shortcuts');
 // Sound and haptics (src/ui/sound.js): a setting each, unlocked by the first click or key.
 const sound = createSound(() => game.state.settings.sound !== false, () => game.state.settings.volume ?? 1, () => vibrationOn(game.state.settings));
-// The music (src/ui/music.js): the piece of the place before the player, quiet out of sight and where the sound is off; a browser that
-// asks for little data gets none until its slider is moved.
-const music = createMusic({ volume: () => { const s = game.state.settings; return s.sound === false || (s.music === undefined && navigator.connection?.saveData) ? 0 : musicVolume(s); } });
+// The music (src/ui/music.js): the piece of the place before the player, quiet out of sight and where the sound is off.
+const music = createMusic({ volume: () => (game.state.settings.sound === false ? 0 : musicVolume(game.state.settings, ui.littleData)) });
+/** A press the browser counts as the player's: sounds and music may start from it, and only from it. A finger going down isn't one; its lifting is, and the click. */
+function wakeSound(event) { sound.unlock(event?.type); music.unlock(event?.type); }
 // The sprite atlas (its versioned URL and its size), for the CSS that cuts cells out of it.
 document.documentElement.style.setProperty('--atlas', `url(${ATLAS.url})`); // versioned, so a new layout never meets an old cached sheet
 document.documentElement.style.setProperty('--atlas-w', `${ATLAS.cell * ATLAS.cols}px`);
@@ -594,7 +596,7 @@ let tickErrorShown = false;
 let scenePaintedAt = 0;      // the fight in its small window, drawn while the page is out of sight: when, and at which revision
 let scenePaintedFor = -1;
 function beat() {
-    music.tick(Date.now(), pieceFor(game.state, { fight: ui.popped || ui.tab === fightTab(game, ui) }), !document.hidden && !passive);
+    try { music.tick(performance.now(), pieceFor(game.state, { fight: ui.popped || ui.tab === fightTab(game, ui) }), !document.hidden && !passive); } catch { /* the game goes on without it */ }
     if (passive || catching) return;   // the game plays in another tab now; its time away is being replayed (catchUp)
     const now = Date.now();
     // (the small window beside another app, its page hidden, is there for hours: left alone it always draws less)
@@ -754,8 +756,7 @@ const pointer = { down: false, downAt: 0, keyAt: 0 };
 document.addEventListener('pointerdown', event => {
     pointer.down = true;
     pointer.downAt = Date.now();
-    sound.unlock();
-    music.unlock();
+    if (event.pointerType === 'mouse') wakeSound(event);   // (a finger or a pen: as it lifts, below)
     // Every button answers with a click; the monster has its own strike sound.
     const button = event.target?.closest?.('button, [role="button"]');
     if (button && !button.disabled && !button.closest('.foe')) sound.play('click');
@@ -888,11 +889,10 @@ const noteInput = event => {
     }
 };
 document.addEventListener('pointerdown', noteInput, { capture: true, passive: true });
-for (const type of ['click', 'touchend']) document.addEventListener(type, () => music.unlock(), { capture: true, passive: true });   // (a finger going down wakes no sound on a phone: its lifting does)
+for (const type of ['pointerup', 'touchend', 'click']) document.addEventListener(type, wakeSound, { capture: true, passive: true });
 document.addEventListener('keydown', event => {
     noteInput(event);
-    sound.unlock();
-    music.unlock();
+    if (event.key !== 'Escape') wakeSound(event);   // (the one key browsers don't count)
     pointer.keyAt = Date.now();
     if (event.key === 'Tab' && ui.modalOpen) { keepTabInDialog(event); return; }
     // Keyboard access for the clickable cards (role="button"). A key held down presses once: held, it
@@ -2562,7 +2562,7 @@ window.FI = {
     mapTravel(stage) { closeModal(); game.travel(stage); if (ui.tab !== 'combat') window.FI.switchTab('combat'); else render(); },
     mapDungeon(id) { closeModal(); window.FI.enterDungeon(id); },
 
-    setSetting(key, value) { game.state.settings[key] = value; game.markDirty(); render(); },
+    setSetting(key, value) { game.state.settings[key] = value; if (key === 'sound' && value) wakeSound(); game.markDirty(); render(); },
     /** An effect's switch, under Reduce motion. */
     setEffect(id, on) { game.setEffect(id, on); render(); },
     /** One of Settings' choices of how the game looks, sounds and reads (data/settings.js). */
@@ -2599,19 +2599,20 @@ window.FI = {
     },
     /** The volume slider: heard at once, saved when let go. */
     setVolume(value, done = false) {
+        game.state.settings.music ??= musicVolume(game.state.settings, ui.littleData);   // (the music stays as it is: until now it went by this slider's being at nothing)
         game.state.settings.volume = Math.max(0, Math.min(1, Number(value) || 0));
         if (done) { game.markDirty(); sound.play('coin'); }
     },
     /** The music's slider: heard at once, saved when let go. */
     setMusic(value, done = false) {
         game.state.settings.music = Math.max(0, Math.min(1, Number(value) || 0));
-        if (done) game.markDirty();
+        if (done) { wakeSound(); game.markDirty(); }
     },
     setHeroName(name) { game.setHeroName(name); render(); },
     toggleSound() {
         game.state.settings.sound = game.state.settings.sound === false;
         game.markDirty();
-        if (game.state.settings.sound) { sound.unlock(); sound.play('click'); }
+        if (game.state.settings.sound) { wakeSound(); sound.play('click'); }
         render();
     },
     restoreBackup(slot) {

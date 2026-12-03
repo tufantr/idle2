@@ -54,5 +54,12 @@ export function placePiece(state, { fight = true } = {}) {
     return (zone.depth > 0 ? STRATA_PIECES[zone.stratum] : LANDS[zone.id]) || 'abyss';
 }
 
-/** The music's volume in a save's settings: the slider's, or the game's own until it is moved. (The sound's switch mutes it with the rest.) */
-export const musicVolume = settings => (typeof settings?.music === 'number' && settings.music >= 0 && settings.music <= 1 ? settings.music : MUSIC_VOLUME);
+/**
+ * The music's volume in a save's settings: the slider's, or the game's own until it is moved. (The sound's switch mutes it with the rest.) Until then there is none for a
+ * player who turned the game's sounds down to nothing, nor in a browser that asks for little data (`littleData`): what Settings' slider shows too.
+ */
+export function musicVolume(settings, littleData = false) {
+    const set = settings?.music;
+    if (typeof set === 'number' && set >= 0 && set <= 1) return set;
+    return littleData || settings?.volume === 0 ? 0 : MUSIC_VOLUME;
+}

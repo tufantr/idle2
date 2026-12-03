@@ -360,6 +360,19 @@ test("on a phone each painting's landmark stays in view: the block tools/paint.p
     assert.ok(block.indexOf('.battle[data-scene="meadow"] .battle-sky { background-image') < block.indexOf('@media (max-width: 600px)'), 'after the paintings, so it wins');
 });
 
+test('an endless animation never changes the kind of its filter: Safari\'s engine of December 2026 shut down at the first flash of lightning that went from `none`', () => {
+    const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const endless = new Set([...css.matchAll(/animation(?:-name)?:([^;}]*)/g)].filter(m => /infinite/.test(m[1])).flatMap(m => m[1].match(/[A-Za-z][\w-]*/g)));
+    let seen = 0;
+    for (const m of css.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)) {
+        const filters = [...m[2].matchAll(/(?<![-\w])filter:\s*([^;}]+)/g)].map(f => (f[1].match(/[\w-]+(?=\()/g) || ['none']).join(' '));
+        if (!filters.length || !endless.has(m[1])) continue;
+        seen++;
+        assert.equal(new Set(filters).size, 1, `@keyframes ${m[1]}: ${filters.join(' / ')}`);
+    }
+    assert.ok(seen >= 1 && endless.has('lightning'), 'the lightning among them');
+});
+
 test('every skill that finishes actions has a voice of its own, and an unknown one falls back on the plain sound', t => {
     const realNow = performance.now;
     t.after(() => { performance.now = realNow; delete globalThis.window; delete globalThis.document; });

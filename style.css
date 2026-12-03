@@ -1703,7 +1703,8 @@ body.reduced-motion .foe.gilded .fighter-sprite::after, body.reduced-motion .foe
 @keyframes ember { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(34px, -320px); } }
 @keyframes snow { 0% { opacity: 0; transform: translate(0, 0); } 10% { opacity: 0.9; } 50% { transform: translate(24px, 190px); } 100% { opacity: 0.5; transform: translate(-10px, 390px); } }
 @keyframes voidDrift { 0%, 100% { opacity: 0; transform: translate(0, 0) scale(0.6); } 50% { opacity: 0.9; transform: translate(-18px, -26px) scale(1.2); } }
-@keyframes lightning { 0%, 91%, 93.5%, 100% { filter: none; } 92% { filter: brightness(2.2); } 94.5% { filter: brightness(1.7); } 95.5% { filter: none; } }
+/* (never `none` in it: a filter that changes its kind on the way shut down a whole browser, the Safari engine of December 2026, at the first flash) */
+@keyframes lightning { 0%, 91%, 93.5%, 95.5%, 100% { filter: brightness(1); } 92% { filter: brightness(2.2); } 94.5% { filter: brightness(1.7); } }
 @keyframes torch { from { opacity: 0.75; } to { opacity: 1; } }
 @keyframes heroBreathe { 0%, 100% { transform: none; } 50% { transform: translateY(-1px) scaleY(1.015); } }
 @keyframes foeBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
