@@ -1750,6 +1750,8 @@ Keeping it running:
     start at a fifth of the best stage
   - **The music** (R36, P-012; DESIGN §3.43, `docs/art/music.md`): an album of ten quiet pieces made for the game with Taksym, one for each
     kind of place, each going round without a seam, with its own slider
+- [ ] **Landing 6c** (under way on `build/after-6b`): a player's four reports: work in a finished skill fills the clan's Work quest, the
+    sidebar's corners stay put, Hold the Line's bosses stand only past the last tier cleared, and clanmates' pets in the hall
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
 A rule to settle (the owner's call):

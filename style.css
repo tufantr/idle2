@@ -3412,10 +3412,13 @@ body.reduced-motion .anvil-bonuses li.new { animation: none; }
 }
 .hall-title { display: flex; align-items: flex-end; gap: 0.8rem; min-width: 0; }
 /* the clan's members standing in its hall (R35, P-038: render.js hallFolk), as each looks, in a close row on the clearing */
-.hall-folk { order: -1; flex: 1 1 100%; display: flex; justify-content: center; padding-top: 2.2rem; pointer-events: none; }
-.hall-hero { pointer-events: auto; margin-left: -28px; line-height: 0; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.75)); }
-.hall-hero:first-child { margin-left: 0; }
-.hall-hero.you { position: relative; z-index: 1; }
+.hall-folk { order: -1; flex: 1 1 100%; min-width: 0; display: flex; justify-content: center; padding: 2.2rem 28px 0 12px; pointer-events: none; }   /* (the last one reaches past his place, the first one's pet before it) */
+.hall-hero { flex: 0 1 36px; min-width: 0; position: relative; pointer-events: auto; line-height: 0; }   /* a place each: the more they are, the closer they stand */
+.hall-folk.few { padding-right: 12px; }
+.hall-folk.few .hall-hero { flex-basis: 52px; }
+.hall-hero > * { filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.75)); }   /* (each on its own: one filter for both would keep the pet behind the neighbours) */
+.hall-hero.you .hero-doll { position: relative; z-index: 1; }
+.hall-pet { position: absolute; z-index: 2; left: -12px; bottom: -7px; }   /* at his feet, a step before him and before everyone */
 .hall-title h2 { font-size: 1.3rem; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95); }
 .hall-title .small, .hall-week .small { color: #e7dcc6; text-shadow: 0 1px 3px #000; }
 .hall-week { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.75rem; border-radius: 999px; background: rgba(12, 9, 6, 0.75); border: 1px solid var(--line); }
@@ -3491,8 +3494,11 @@ body.reduced-motion .hall-room .mini-btn.ready { animation: none; }
 @media (max-width: 600px) {
     .hall-scene { min-height: 150px; padding: 0.8rem 0.9rem; }
     .hall-folk { padding-top: 1.2rem; }
-    .hall-hero { margin-left: -14px; }
-    .hall-hero .hero-doll { --k: 1 !important; }   /* (a phone's row: twenty in 390 px) */
+    .hall-folk:not(.few) { padding-inline: 6px 10px; }
+    .hall-folk:not(.few) .hall-hero { flex-basis: 22px; }
+    .hall-folk:not(.few) .hero-doll { --k: 1 !important; }   /* (a phone's row: twenty in 390 px) */
+    .hall-folk:not(.few) .hall-pet { left: -6px; bottom: -4px; }
+    .hall-folk:not(.few) .hall-pet .spr { --k: 0.5 !important; }
     .hall-title h2 { font-size: 1.1rem; }
     .hall-rooms { gap: 0.5rem; padding: 0.7rem 0.7rem 0.4rem; }
     .hall-room-art { height: 60px; }

@@ -33,6 +33,6 @@ Once you have found every pet of a skill, the same work can turn up their **gild
 
 ## Your companion
 
-A pet keeps your hero company too. In the fight, one pet stands at your hero's feet: the one you pick in the Hall's Collection (tap a found pet there to take it along), or else {{PETS.find(p => p.skill === 'combat').name}}, or else another pet you have found. On a skill's tab, that skill's own pet stands beside your hero while you work, once you have found it (until then, your companion does). You can pat your pet by tapping it.
+A pet keeps your hero company too. In the fight, one pet stands at your hero's feet: the one you pick in the Hall's Collection (tap a found pet there to take it along), or else {{PETS.find(p => p.skill === 'combat').name}}, or else another pet you have found. On a skill's tab, that skill's own pet stands beside your hero while you work, once you have found it (until then, your companion does). You can pat your pet by tapping it. In your [[Clans|clan]]'s hall your companion stands beside your hero, where your clanmates see it.
 
 The Collection shows every pet: the ones you have found by name, and the rest as silhouettes, with how long one might take at your level. The companions of the dungeons you have cleared have a place of their own there.

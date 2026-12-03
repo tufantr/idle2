@@ -59,3 +59,32 @@ test("a hero's look for his clanmates' hall: his body, the cape he wears, his ge
     assert.equal(dollSprite(null), '');
     assert.equal(dollSprite({ look: 'x' }), '', 'not a doll');
 });
+
+test("the pet at his side goes with him: the one picked, in gold if he is, and no pet this game doesn't know", async () => {
+    const { heroDoll } = await import('../src/core/power.js');
+    const { dollPet } = await import('../src/ui/sprites.js');
+    const { renderClan } = await import('../src/ui/render.js');
+    const game = new Game(null, 1_700_000_000_000);
+    const s = game.state;
+    assert.equal(heroDoll(s).pet, undefined, 'none found yet');
+    assert.equal(dollPet(heroDoll(s)), '');
+    s.pets = { fang: true, pebble: true };
+    assert.equal(heroDoll(s).pet, 'fang', 'as in the fight: Fang unless another is picked');
+    s.hero.pet = 'pebble';
+    assert.deepEqual([heroDoll(s).pet, heroDoll(s).gilt], ['pebble', undefined]);
+    s.gildedPets = { pebble: true };
+    assert.equal(heroDoll(s).gilt, true);
+    assert.match(dollPet(heroDoll(s)), /gilded-pet/);
+    s.bossPets = { junior: true };
+    s.hero.pet = 'junior';
+    assert.match(dollPet(heroDoll(s)), /class="spr/);
+    assert.equal(powerSummary(JSON.parse(JSON.stringify(s)), 1_700_000_000_000).doll.pet, 'junior', 'and the server takes him from the save');
+    for (const pet of ['dragon', '<b>', null, 7, { id: 'fang' }, 'constructor']) assert.equal(dollPet({ ...heroDoll(s), pet }), '', String(pet));
+    // in the hall: beside each who has one
+    const doll = { look: 'raven', cape: '', prestiges: 3, gear: {} };
+    const members = [{ userId: 1, username: 'A', you: true, doll: { ...doll, pet: 'fang', gilt: true } }, { userId: 2, username: 'B', doll }, { userId: 3, username: 'C', doll: { ...doll, pet: '"><img>' } }];
+    const html = renderClan(game, { social: { loaded: true, clan: { id: 7, name: 'Wolves', tag: 'WLF' }, members, hall: { rooms: {}, stage: 0 } } }, { loggedIn: true });
+    assert.equal((html.match(/class="hall-hero/g) || []).length, 3);
+    assert.equal((html.match(/class="hall-pet"/g) || []).length, 1);
+    assert.ok(!html.includes('<img>'));
+});

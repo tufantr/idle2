@@ -15,7 +15,7 @@ import { COMBAT_PET_SECONDS } from '../data/pets.js';
 import { VOIDSTONE_DEPTH, VOIDSTONE_CHANCE } from '../data/workshop.js';
 import { eventProgress } from './events.js';
 import { BESTIARY_NAMES, KILL_STARS, starsFor, landOf, landKnown } from '../data/bestiary.js';
-import { trialBite, trialEnemyAtk } from '../data/trials.js';
+import { trialBite, trialEnemyAtk, holdFrom } from '../data/trials.js';
 import { SECOND_WIND_MS, RELENTLESS } from '../data/talents.js';
 import { stratumStartingAt } from '../data/strata.js';
 import { ACTS, lordWords } from '../data/story.js';
@@ -69,9 +69,9 @@ export function spawnEnemy(game) {
         if (c.enemy.boss && (bite.bossTime || fx.patientMs || relentless)) {
             c.enemy = { ...c.enemy, timeLimit: ((c.enemy.timeLimit || BALANCE.combat.bossTimeMs) + (fx.patientMs || 0) + relentless) * (bite.bossTime || 1) };
         }
-        // Hold the Line: a boss can't fall until he has stood so long before it (bite.hold; a shorter clock is stood whole). `holds`
-        // is what its clock must be down to first: until then it stands on its last sliver (bossStands)
-        if (c.enemy.boss && bite.hold) c.enemy = { ...c.enemy, holds: Math.max(0, (c.enemy.timeLimit || BALANCE.combat.bossTimeMs) - bite.hold) };
+        // Hold the Line: past his last tier there, a boss can't fall until he has stood so long before it (bite.hold; a shorter clock is stood whole).
+        // `holds` is what its clock must be down to first: until then it stands on its last sliver (bossStands)
+        if (c.enemy.boss && bite.hold && c.stage >= holdFrom(state)) c.enemy = { ...c.enemy, holds: Math.max(0, (c.enemy.timeLimit || BALANCE.combat.bossTimeMs) - bite.hold) };
         // Now and then a regular monster comes gilded: the same fight, a far better payout. A new hero
         // meets his first at stage 7 (one in 150 is too rare for the first minutes).
         const firstGilded = c.stage === FIRST_GILDED_STAGE && c.stage === c.maxStage && !c.farmMode && !state.stats.gildedKills && !state.prestige.count;

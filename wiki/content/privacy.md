@@ -61,7 +61,7 @@ The Fantasy Idle developer team runs the game at fantasyidle.com and this wiki, 
 | An account whose email was never confirmed | Waiting for its first code | Deleted after 30 days, if it has no save and no clan | No one |
 | Email codes | To check the code you type. Kept only as a keyed hash, and good for 15 minutes | Deleted when used, or when a new one is sent; one left unused goes in the next night's cleanup | No one |
 | Your save: your whole game, with the name you gave your hero, your settings and when you played | Your game on any device. It goes up every minute while the game is open | One copy, replaced at each upload, until you delete your account | No one sees the save itself, or your hero's name |
-| Numbers worked out from your save (best stage, total level, Titans, dungeon clears, your attack, the 99s, pets and uniques you have), the highest of each so far, and how your hero looks (body, hair, cape and gear) | The boards, the clan fights, quests and life, the hall's folk, and the check on saves | With your account | Your clan's members; the boards, if you join them |
+| Numbers worked out from your save (best stage, total level, Titans, dungeon clears, your attack, the 99s, pets and uniques you have), the highest of each so far, and how your hero looks (body, hair, cape, gear and the pet at his side) | The boards, the clan fights, quests and life, the hall's folk, and the check on saves | With your account | Your clan's members; the boards, if you join them |
 | When your game last saved | To show your clan who still plays, and to pass on a clan whose owner has been away 30 days | With your save | Your clan's members, in whole days only ("Seen 3 days ago") |
 | Flags: the reason for each and when | To keep the boards and clan fights fair (below) | Each one acts for 30 days, and the night's cleanup then deletes it. Your latest stays, with your account | No one. The game tells you, in Settings and on a clan fight's card |
 | The review list: a number of yours that grew faster than the check allows, from what to what, and when | For a person on our team to look at. Nothing happens to your account by itself (below) | No end date yet, with your account | No one. It comes to our team by mail each week, under your username |
@@ -139,4 +139,4 @@ Passwords and email codes are kept only as hashes. The site works only over HTTP
 
 ### Changes to this page
 
-When we change what we keep or why, we update this page and say so on the Discord. Last changed: 1 December 2026.
+When we change what we keep or why, we update this page and say so on the Discord. Last changed: 3 December 2026.

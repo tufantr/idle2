@@ -1891,7 +1891,7 @@ still gives at most its own. Measured: bots that played every day lost a whole P
 | No Camp | The camp stays packed (`noCamp`: no levels, none bought) | 180 | 10–11 / 11–20 / 11–12 | 180 | 4 |
 | Fasting | No food, no potions, no health back while fighting (`noFood`, `noPotion`, `noRegen`: no regeneration, no lifesteal; resting heals) | 170 | 20 / 10–20 / 18–20 | 50–60 | 1 |
 | Faithless | Tokens give nothing (`noTokens`) | 125 | 70 / 90 / 110 | 460 | 10 |
-| Hold the Line (from the first Ascension) | Monsters hit twice as hard for every 150 stages, and no stage boss falls in its first ten seconds (`deepAtk` 150, `hold` 10,000) | 275 | — (at 450: 7) | 42 with food, 80 without | 1 |
+| Hold the Line (from the first Ascension) | Monsters hit twice as hard for every 150 stages, and no stage boss past his last tier there falls in its first ten seconds (`deepAtk` 150, `hold` 10,000, `holdFrom`) | 275 | — (at 450: 7) | 42 with food, 80 without | 1 |
 | Shield Arm (from the third Ascension) | The hero strikes with his defence; what he has for attack counts for nothing (`byDefence`) | 300 | — / — / 4 (at 450: 3) | 23 | 1 |
 
 How the rules were sized (`tools/trials.mjs`, heroes the simulator saved at best 200, 260 and 320 with
@@ -1914,7 +1914,10 @@ health outgrowing the monsters by about ×2 every 155 stages, so health, food an
 anywhere (research 047). Here `trialEnemyAtk` doubles the monsters' attack every 150 stages, so a blow is as heavy at every depth, and
 a stage boss can't fall until he has stood ten seconds before it (`enemy.holds`, the mark its clock must be down to; `bossStands`,
 `bossYields` in `systems/combat.js`): until then it stands on its last sliver, whatever hits it. The clock shows the stand in steel
-and its mark. It must still be beaten down inside its usual time, so no build climbs past where his attack takes him. Measured with
+and its mark. It must still be beaten down inside its usual time, so no build climbs past where his attack takes him. Up to the
+deepest tier he has cleared in it a boss falls as ever (`holdFrom`, 3 December 2026, a player's report the day after it came out): on
+saved heroes at 2,000 a run took 59 to 68 minutes, 24 of them beside bosses that couldn't fall yet, and 27 to 43 since, to the same
+stage (at 1,300: 28 and 16 to 40). His first time through a tier is as it was. Measured with
 `tools/trials.mjs` and its `--build` and `--food` on 24 heroes the simulator saved (three seeds at eight depths), in stages against the same hero's plain run:
 
 | Best stage | Fed | No food | The Blade's 31 points | The Bulwark's 30 | The Bulwark's 31, its capstone |
@@ -2469,6 +2472,9 @@ thirds are settled at the new week's first look. They begin with the week of the
 backwards, while the first week counts from each member's first upload that Monday on. Sized from the last full week before them: skill XP a member's median 3.4
 million, Titans 53, clan attacks 16 each; dungeon clears 0 for many, thousands for a few. **A clan's level** (P-034) is its
 hall's room levels added up, on its header and in the clan list.
+Work counts `totalXp` and `xpPast` (`metrics`): a skill's XP ends at twice level 99's, and what its work earns past that is counted
+in the save (`stats.xpPast`, `grantXp`) and added by no level. Until 3 December 2026 a finished skill gave the quest nothing, and every
+hero past stage 1,800 had two to five of eleven. Combat's XP past its own end is the War Tree's and counts for neither.
 
 ### 3.36 Settings: how the game looks, sounds and reads
 
@@ -2607,10 +2613,12 @@ clan's life"; `tools/shots.mjs clanlife`.
   release) on: nobody lost a banner they flew when it began.
 
 - **Clanmates in the hall** (R35, P-038). Each upload keeps how the hero looks (`heroDoll` in `src/core/power.js`: his look, the
-  cape he wears if earned, his prestiges for his rank's cloak, each worn piece's tier and unique; no sprite names), and the
+  cape he wears if earned, his prestiges for his rank's cloak, each worn piece's tier and unique, and since 3 December 2026 the pet
+  at his side, in gold if he is; no sprite names), and the
   Clan answer gives each member's. The hall's painting shows up to 20 members standing in a row above its title, the player in
   the middle, each drawn by the game's own layers (`dollSprite` in `src/ui/sprites.js`, `heroLayers` with the cape told), at
-  ×2, at ×1 in a phone's close row; the clan's cloak in the clan's colour. A name on hover; the table below names them all.
+  ×2, and at ×1 in the row of more than eight on a phone; the pet at his feet (`dollPet`), before everyone. Each has a place that narrows as
+  the clan grows, so twenty fit in 390 px. The clan's cloak in the clan's colour. A name on hover; the table below names them all.
 
 ### 3.39 A run at its wall: the dock offers the dungeon
 

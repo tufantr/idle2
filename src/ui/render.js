@@ -47,7 +47,7 @@ import { DAILY_MAX_BANKED, GREAT_CRATE_EVERY, cratesTowardGreat } from '../syste
 import { listBackups } from '../core/save.js';
 import { BASE } from '../core/modifiers.js';
 import { fmt, fixed, numbersIn, pct, seconds, duration, escapeHtml as esc, gainWords, gainMarkup, stagesWords, seenWords } from './format.js';
-import { sprite, heroSprite, dollSprite, itemSpriteKey, slotSpriteKey, resIcon, toolIcon, monsterSpriteKey, glyph, coinIcon, clanCloakKey, petFigure } from './sprites.js';
+import { sprite, heroSprite, dollSprite, dollPet, itemSpriteKey, slotSpriteKey, resIcon, toolIcon, monsterSpriteKey, glyph, coinIcon, clanCloakKey, petFigure } from './sprites.js';
 import { STAGE_SKILLS } from './stage.js';
 import { CARD_ART } from '../data/cardart.js';
 import { rankFor, nextRank, RANKS } from '../data/ranks.js';
@@ -3063,13 +3063,19 @@ function hallPanel(game, social) {
     </section>`;
 }
 
-/** The clan's members standing in its hall (R35, P-038), as each looks (core/power.js heroDoll), the player in the middle: up to 20, those whose look the server has. */
+/**
+ * The clan's members standing in its hall (R35, P-038), as each looks (core/power.js heroDoll) and with the pet at his side, the
+ * player in the middle: up to 20, those whose look the server has. A small clan stands wider apart, and as big on a phone.
+ */
 function hallFolk(social, colour) {
     const folk = (social.members || []).filter(m => m.doll && typeof m.doll === 'object').slice(0, 20);
     if (!folk.length) return '';
     const you = folk.findIndex(m => m.you);
     if (you > 0) folk.splice(Math.floor(folk.length / 2), 0, ...folk.splice(you, 1));
-    return `<div class="hall-folk" aria-hidden="true">${folk.map(m => `<span class="hall-hero${m.you ? ' you' : ''}" title="${esc(m.username)}">${dollSprite(m.doll, { scale: 2, colour })}</span>`).join('')}</div>`;
+    return `<div class="hall-folk${folk.length <= 8 ? ' few' : ''}" aria-hidden="true">${folk.map(m => {
+        const pet = dollPet(m.doll);
+        return `<span class="hall-hero${m.you ? ' you' : ''}" title="${esc(m.username)}">${dollSprite(m.doll, { scale: 2, colour })}${pet ? `<span class="hall-pet">${pet}</span>` : ''}</span>`;
+    }).join('')}</div>`;
 }
 
 /** A room: its painting and goods, its level as pips, the work to the next level, its bonus, and Give (lit when the bank has some). */

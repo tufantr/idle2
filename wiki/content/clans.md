@@ -75,6 +75,7 @@ Four quests every week, Monday to Monday (UTC), the same four kinds: {{CLAN_QUES
 
 - **Sized by who played.** A goal counts the members who played this week, never fewer than {{QUEST_MIN_MEMBERS}}: {{CLAN_QUESTS.map(q => `${fmt(q.each)} ${q.unit}`).join(', ')}} for each.
 - **No carrying.** Each member counts for up to {{QUEST_SHARE_CAP}} times their share, so one player can't fill a quest alone.
+- **Finished skills count.** A skill's XP ends at twice what level {{MAX_LEVEL}} asks, but what you earn in it after that still fills the Work quest. [[Combat]]'s own XP past its end goes to the [[War Tree]] instead.
 - **Paid in thirds.** Each third of a goal pays the clan's hall {{QUEST_STEP_WORK / 3600}} hour of work, to the room furthest behind, once.
 - **Who counts.** A member counts from the first week that begins with them in the clan. A week's last thirds are paid at the next week's first look at the clan.
 

@@ -6,6 +6,15 @@
 
 export const CHANGES = [
     {
+        id: '2027-01-06',
+        lines: [
+            { place: 'clanquests', need: 'tab:clan', text: "Your clan's Work quest counts XP past a skill's end too." },
+            { place: 'trials', need: 'seen:ascended', text: 'Hold the Line: bosses stand their ten seconds only past the last tier you cleared there.' },
+            { place: 'clanhall', need: 'tab:clan', text: "Your clanmates' pets stand beside them in your clan's hall." },
+            { place: 'accessibility', text: "On phones and tablets the game's own sounds play again." }
+        ]
+    },
+    {
         id: '2026-12-30',
         lines: [
             { place: 'camp', text: 'The game has music: a quiet piece for each kind of place. Its slider is in Settings; the sound button turns it off with the rest.' },

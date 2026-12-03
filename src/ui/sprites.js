@@ -1,7 +1,7 @@
 // Sprites from the atlas (assets/sprites.png, see tools/atlas.py): which cell stands for a monster,
 // an item or a layer of the hero. Everything draws as a 32x32 cell scaled up crisp (CSS .spr).
 
-import { petSprite } from '../data/pets.js';
+import { petSprite, petById } from '../data/pets.js';
 import { ATLAS, SPRITES } from '../data/sprites.js';
 import { TITAN_NAMES } from '../data/dungeons.js';
 import { RESOURCES } from '../data/resources.js';
@@ -160,6 +160,12 @@ export function dollSprite(doll, { scale = 1, colour = null, cls = '' } = {}) {
     const state = { equipped, hero: { look: String(doll.look || '') }, prestige: { count: Math.max(0, Number(doll.prestiges) || 0) }, clanHall: { colour } };
     const cape = doll.cape ? capeFor(String(doll.cape)) : null;
     return `<span class="hero-doll ${cls}" style="--k:${scale}" aria-hidden="true">${heroLayers(state, { cape, trim: doll.trim === true, crown: doll.crown === true }).map(key => `<i class="spr${tintClass(key)}" style="${spriteStyle(key)}"></i>`).join('')}</span>`;
+}
+
+/** The pet at a clanmate's side, from the same doll of him: one this game knows, in gold once his gilded form is found; nothing for none. */
+export function dollPet(doll, { scale = 1, cls = '' } = {}) {
+    const pet = petById(String(doll?.pet || ''));
+    return pet ? petFigure({ gildedPets: { [pet.id]: doll.gilt === true } }, pet.id, { scale, cls }) : '';
 }
 
 export { ATLAS };

@@ -425,9 +425,9 @@ function clanApi() {
         clan: { id: 7, name: 'Iron Wolves', tag: 'IWF', description: 'Casual, EU evenings', lookingFor: 'anyone past stage 50', isOwner: true, crown: null },
         // each as he looks (core/power.js heroDoll), for the hall's folk (R35)
         members: members.map(([username, owner, bestStage, totalLevel, total, w, seenDays], i) => ({ username, owner, you: owner, bestStage, totalLevel, attackDamage: 1e6, seenDays, built: { total, week: w },
-            doll: [{ look: 'brown', cape: 'clan', prestiges: 40, gear: { Body: { tier: 6 }, Legs: { tier: 5 }, Boots: { tier: 5 }, Head: { tier: 6 }, Weapon: { tier: 6 }, Shield: { tier: 5 } } },
-                { look: 'raven', cape: '', prestiges: 25, gear: { Body: { tier: 5 }, Legs: { tier: 4 }, Weapon: { tier: 5 } } },
-                { look: 'elf', cape: '', prestiges: 8, gear: { Body: { tier: 3 }, Weapon: { tier: 3 }, Shield: { tier: 2 } } },
+            doll: [{ look: 'brown', cape: 'clan', pet: 'fang', prestiges: 40, gear: { Body: { tier: 6 }, Legs: { tier: 5 }, Boots: { tier: 5 }, Head: { tier: 6 }, Weapon: { tier: 6 }, Shield: { tier: 5 } } },
+                { look: 'raven', cape: '', pet: 'junior', prestiges: 25, gear: { Body: { tier: 5 }, Legs: { tier: 4 }, Weapon: { tier: 5 } } },
+                { look: 'elf', cape: '', pet: 'sprout', gilt: true, prestiges: 8, gear: { Body: { tier: 3 }, Weapon: { tier: 3 }, Shield: { tier: 2 } } },
                 { look: 'umber', cape: '', prestiges: 1, gear: { Weapon: { tier: 1 } } }][i % 4] })),
         hall: { ...hall, builders: { forge: [{ username: 'Ironwick', work: 18000 }, { username: 'Hero', work: 12500 }], library: [{ username: 'Hero', work: 41000 }] },
             feed: [{ username: 'Ironwick', room: 'forge', resource: 'runite_bar', qty: 240, at: Date.now() - 36e5 }, { username: 'Hero', room: 'library', resource: 'essence', qty: 4200, at: Date.now() - 72e5 },
