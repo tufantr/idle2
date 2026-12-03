@@ -21,6 +21,8 @@ export function clanReportHref({ id, name, tag }, address = CONTACT_EMAIL) {
 // The player wiki (wiki/, built from the game's own data; README "The server"): linked in Settings beside the Discord, and
 // at the foot of each "?" card that has a page of its own there (src/ui/features.js WIKI_PAGES).
 export const WIKI_URL = 'https://wiki.fantasyidle.com';
+/** The game's music as an album (data/music.js), on the owner's own music site: whole performances, with their beginnings and endings. */
+export const ALBUM_URL = 'https://www.taksym.com/album/fantasy-idle';
 // What a clan's words (its description and "looking for" line) may not hold: a way to reach anyone elsewhere (the owner's
 // decision, November 2026; the research loop's P-125, against grooming and steering players to other apps). No web addresses,
 // "@" handles, invite codes or contact details; a clan's talk has the game's Discord, which may be named or linked. A sieve

@@ -64,7 +64,7 @@ painting and the DCSS sprites above) with its title, rendered by `tools/preview.
 
 ## Music
 
-`music/*.mp3` is an album made for the game in December 2026 with **Taksym** (https://taksym.com), the game's owner's own music project, whose engine is Google's Lyria 3.5, an AI: ten instrumental pieces for
+`music/*.mp3` is an album made for the game in December 2026 with **Taksym** (https://www.taksym.com/album/fantasy-idle, where each song is whole, with its own beginning and ending), the game's owner's own music project, whose engine is Google's Lyria 3.5, an AI: ten instrumental pieces for
 the same few players in a small room, each described in `docs/art/music.md`. Taksym made and mastered them, the owner chose them by ear, and `tools/music.py` made each a loop at the game's loudness.
 The game's own sounds are made by its code (`src/ui/sound.js`).
 

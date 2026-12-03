@@ -2,7 +2,8 @@
 
 The game's music (R36) is an album of its own, made with Taksym, the owner's music service (Google's Lyria behind it: AI music, and said so
 in Settings' credits and `assets/CREDITS.md`). The owner is Taksym's, so the licence is theirs to give. `src/data/music.js` says which piece a
-place has; `src/ui/music.js` plays it. All ten were made on 2 and 3 December 2026 and chosen by the owner.
+place has; `src/ui/music.js` plays it. All ten were made on 2 and 3 December 2026 and chosen by the owner. The album itself, "Fantasy Idle (Original Game Soundtrack)" by The
+Guild Fire Players, is public since 3 December at https://www.taksym.com/album/fantasy-idle (`ALBUM_URL`), each song whole, with its own beginning and ending.
 
 ## What every piece keeps to
 
