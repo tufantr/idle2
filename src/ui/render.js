@@ -3071,7 +3071,7 @@ function hallFolk(social, colour) {
     const folk = (social.members || []).filter(m => m.doll && typeof m.doll === 'object').slice(0, 20);
     if (!folk.length) return '';
     const you = folk.findIndex(m => m.you);
-    if (you > 0) folk.splice(Math.floor(folk.length / 2), 0, ...folk.splice(you, 1));
+    if (you >= 0) folk.splice(Math.floor((folk.length - 1) / 2), 0, ...folk.splice(you, 1));
     return `<div class="hall-folk${folk.length <= 8 ? ' few' : ''}" aria-hidden="true">${folk.map(m => {
         const pet = dollPet(m.doll);
         return `<span class="hall-hero${m.you ? ' you' : ''}" title="${esc(m.username)}">${dollSprite(m.doll, { scale: 2, colour })}${pet ? `<span class="hall-pet">${pet}</span>` : ''}</span>`;

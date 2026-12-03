@@ -595,6 +595,9 @@ function normalise(data, now) {
     for (const key of Object.keys(state.stats)) if (!Object.hasOwn(known.stats, key)) delete state.stats[key];
     // every count is a number of things done: never below nothing
     for (const [key, value] of Object.entries(known.stats)) if (typeof value === 'number') state.stats[key] = Math.max(0, finite(state.stats[key]));
+    // the XP earned in finished skills: a page running the older game drops the count as it loads (it is in no stat of its own), and not `meta`
+    const past = Math.max(state.stats.xpPast, Math.max(0, finite(state.meta.xpPast)));
+    if (past > 0) state.meta.xpPast = state.stats.xpPast = past; else delete state.meta.xpPast;
     // a save from before the bosses' falls were counted: its boss kills stand for them (its first armour came)
     if (typeof data?.stats?.bossFalls !== 'number') state.stats.bossFalls = state.stats.bossKills;
     for (const id of Object.keys(RESOURCES)) {

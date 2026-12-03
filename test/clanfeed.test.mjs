@@ -87,4 +87,11 @@ test("the pet at his side goes with him: the one picked, in gold if he is, and n
     assert.equal((html.match(/class="hall-hero/g) || []).length, 3);
     assert.equal((html.match(/class="hall-pet"/g) || []).length, 1);
     assert.ok(!html.includes('<img>'));
+    // the player in the middle, wherever they are on the list
+    for (const n of [1, 2, 3, 4, 7, 20]) for (const me of [0, n - 1]) {
+        const list = Array.from({ length: n }, (_, i) => ({ userId: i, username: `U${i}`, you: i === me, doll }));
+        const row = renderClan(game, { social: { loaded: true, clan: { id: 7, name: 'Wolves', tag: 'WLF' }, members: list, hall: { rooms: {}, stage: 0 } } }, { loggedIn: true }).match(/class="hall-hero[^"]*"/g);
+        assert.equal(row.length, n);
+        assert.equal(row.findIndex(x => x.includes(' you')), Math.floor((n - 1) / 2), `${me} of ${n}`);
+    }
 });

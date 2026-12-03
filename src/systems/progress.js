@@ -34,7 +34,8 @@ export function grantXp(game, skillId, amount) {
     const below = combat ? Math.max(0, Math.min(amount, XP_FOR_MAX_LEVEL - skill.xp)) : amount;
     const end = combat ? COMBAT_XP_CAP : XP_FOR_MAX_LEVEL * 2;
     const to = skill.xp + below + (amount - below) * (combat ? WAR_XP_SHARE : 1);
-    if (!combat && to > end) game.state.stats.xpPast = (game.state.stats.xpPast || 0) + to - end;   // (work in a finished skill adds to no level, but a clan's Work quest counts it: data/clanquests.js)
+    // (work in a finished skill adds to no level, but a clan's Work quest counts it: data/clanquests.js; in `meta` too, which a page running an older game leaves alone)
+    if (!combat && to > end) game.state.meta.xpPast = game.state.stats.xpPast = (game.state.stats.xpPast || 0) + to - end;
     skill.xp = Math.min(end, to);
     const after = levelForXp(skill.xp);
     if (!trimmed && capeTrimmed(game.state, skillId)) {   // the end of the skill's XP: its cape is edged in gold (data/capes.js)

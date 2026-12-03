@@ -11,7 +11,7 @@ import { rng, seededRandom } from '../src/core/rng.js';
 import { migrateState, MAX_STAGE } from '../src/core/state.js';
 import { BASE, collectModifiers, deriveStats, recordsOf, potionEffects } from '../src/core/modifiers.js';
 import { BALANCE } from '../src/core/formulas.js';
-import { TRIALS, TRIALS_FROM, TRIAL_TIERS, TRIAL_STEP, TRIAL_LADDER, TRIAL_MAX_TIER, PACT_MAX, PACTS_FROM, WEEK_MS, trialById, trialBite, trialTarget, holdFrom, trialTiersCleared, trialOpen, trialEnemyAtk, weeklyTrialAt } from '../src/data/trials.js';
+import { TRIALS, TRIALS_FROM, TRIAL_TIERS, TRIAL_STEP, TRIAL_LADDER, TRIAL_MAX_TIER, PACT_MAX, PACTS_FROM, WEEK_MS, trialById, trialBite, trialTarget, holdPast, trialTiersCleared, trialOpen, trialEnemyAtk, weeklyTrialAt } from '../src/data/trials.js';
 import { trialsOpen, trialBoard, nextTrialTarget, trialAim, weeklyGoal, syncWeekly, pactsOpen, pactSize, activeTrials, checkTrial } from '../src/systems/trials.js';
 import { spawnEnemy, onEnemyDeath, tryEat, tickCombat, enemyAttack } from '../src/systems/combat.js';
 import { spendFightPotion } from '../src/systems/potions.js';
@@ -687,7 +687,7 @@ test('no boss falls in its first ten seconds, in steps of any length, and it fal
     assert.equal(game.state.combat.stage, 301);
 });
 
-test('up to the last tier he has cleared there a boss falls as ever; from it on they stand, in a Pact too, and the tiers he clears on the way change nothing above them', () => {
+test('up to the last tier he has cleared there a boss falls as ever; past it they stand, in a Pact too, and the tiers he clears on the way change nothing above them', () => {
     const at = (stage, cleared, rule) => {
         const game = holding(stage, { rule });
         game.state.trials.cleared = { ...cleared };
@@ -696,14 +696,14 @@ test('up to the last tier he has cleared there a boss falls as ever; from it on 
         return game;
     };
     const stands = game => game.state.combat.enemy.holds !== undefined;
-    assert.equal(holdFrom(at(300, {}).state), 0, 'his first time through: every boss');
+    assert.equal(holdPast(at(300, {}).state), 0, 'his first time through: every boss');
     assert.ok(stands(at(150, {})));
     const tier = trialTarget(trialById('hold_the_line'), 4);
     assert.equal(tier, 350);
-    for (const rule of [['hold_the_line'], ['hold_the_line', 'thick_hides']]) {
-        assert.equal(holdFrom(at(300, { hold_the_line: 4 }, rule).state), tier);
+    for (const rule of [['hold_the_line'], ['hold_the_line', 'thick_hides'], ['thick_hides', 'hold_the_line']]) {
+        assert.equal(holdPast(at(300, { hold_the_line: 4 }, rule).state), tier);
         assert.ok(!stands(at(340, { hold_the_line: 4 }, rule)), `${rule}: below it`);
-        assert.ok(stands(at(350, { hold_the_line: 4 }, rule)), `${rule}: at it`);
+        assert.ok(!stands(at(350, { hold_the_line: 4 }, rule)), `${rule}: at it, as the words say`);
         assert.ok(stands(at(360, { hold_the_line: 4 }, rule)), `${rule}: past it`);
     }
     assert.ok(stands(at(340, { thick_hides: 9, brutes: 9 })), 'another Trial\'s tiers say nothing of this one');
@@ -716,13 +716,13 @@ test('up to the last tier he has cleared there a boss falls as ever; from it on 
     fight(on, 400000, 500);
     assert.ok(on.state.trials.cleared.hold_the_line > 4);
     const c = on.state.combat;
-    c.stage = c.maxStage = Math.ceil(holdFrom(on.state) / 10) * 10;
+    c.stage = c.maxStage = Math.floor(holdPast(on.state) / 10) * 10 + 10;
     c.enemy = null;
     spawnEnemy(on);
     assert.ok(stands(on));
     // a save's odd number of tiers asks for no stage that isn't there
-    assert.ok(Number.isFinite(holdFrom(at(300, { hold_the_line: 1e9 }).state)));
-    assert.equal(holdFrom({ trials: { active: null } }), 0);
+    assert.ok(Number.isFinite(holdPast(at(300, { hold_the_line: 1e9 }).state)));
+    assert.equal(holdPast({ trials: { active: null } }), 0);
 });
 
 test('it must still fall within its time, an ordinary monster falls as ever, and a fall there is a fall', () => {

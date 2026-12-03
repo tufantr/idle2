@@ -53,7 +53,7 @@ export const TRIALS = [
     // health outgrows the monsters by about ×2 every 155 stages), so health, food and the War Tree's Bulwark changed no fight (research
     // 047). Here the monsters keep up at every depth, and a boss stands ten seconds whatever hits it, so attack can't cut the blows short.
     // (A bleed, P-106's first shape, is a share of his health whatever he wears: it made neither health nor armour count.)
-    // Up to the deepest tier he has cleared in it a boss falls as ever (holdFrom): he has stood there before. Until the week it came out every boss stood, and a run at
+    // Up to the deepest tier he has cleared in it a boss falls as ever (holdPast): he has stood there before. Until the week it came out every boss stood, and a run at
     // stage 2,000 took an hour, 24 minutes of it beside a boss that couldn't fall yet (a player's report, December 2026); now it takes 40, and ends at the same stage.
     { id: 'hold_the_line', name: 'Hold the Line', art: 'iron', icon: 'item/Shield/6', rule: 'Monsters hit twice as hard for every 150 stages, and no boss past your last tier falls in its first ten seconds.', bite: { deepAtk: 150, hold: 10000 }, first: 275, heat: 1, ascensions: 1 },
     // The second an Ascension opens, the third (December 2026, the owner's pick): the other way round. Nothing he has for attack counts, and
@@ -108,8 +108,8 @@ export function trialBite(state) {
 /** Tiers of a Trial cleared (0 to TRIAL_MAX_TIER: the five, then the ladder's rungs). */
 export const trialTier = (state, id) => state.trials?.cleared?.[id] || 0;
 
-/** The first stage whose boss must be stood before (bite.hold): the deepest tier he has cleared in the Trial that asks it, or the first of all. */
-export function holdFrom(state) {
+/** The stage past which every boss must be stood before (bite.hold): the deepest tier he has cleared in the Trial that asks it, or none. */
+export function holdPast(state) {
     const trial = trialIds(state).map(trialById).find(t => t.bite.hold);
     const tier = trial ? Math.min(TRIAL_MAX_TIER, trialTier(state, trial.id)) : 0;
     return tier > 0 ? trialTarget(trial, tier) : 0;

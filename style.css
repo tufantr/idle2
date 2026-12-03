@@ -3412,10 +3412,10 @@ body.reduced-motion .anvil-bonuses li.new { animation: none; }
 }
 .hall-title { display: flex; align-items: flex-end; gap: 0.8rem; min-width: 0; }
 /* the clan's members standing in its hall (R35, P-038: render.js hallFolk), as each looks, in a close row on the clearing */
-.hall-folk { order: -1; flex: 1 1 100%; min-width: 0; display: flex; justify-content: center; padding: 2.2rem 28px 0 12px; pointer-events: none; }   /* (the last one reaches past his place, the first one's pet before it) */
-.hall-hero { flex: 0 1 36px; min-width: 0; position: relative; pointer-events: auto; line-height: 0; }   /* a place each: the more they are, the closer they stand */
-.hall-folk.few { padding-right: 12px; }
+.hall-folk { order: -1; flex: 1 1 100%; min-width: 0; display: flex; justify-content: center; padding: 2.2rem 0 0 12px; pointer-events: none; }   /* (the first one's pet stands before him) */
+.hall-hero { flex: 0 1 36px; min-width: 0; position: relative; pointer-events: auto; line-height: 0; }   /* a place each: the more they are, the closer they stand, and the last is seen whole */
 .hall-folk.few .hall-hero { flex-basis: 52px; }
+.hall-folk .hall-hero:last-child { flex: none; }
 .hall-hero > * { filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.75)); }   /* (each on its own: one filter for both would keep the pet behind the neighbours) */
 .hall-hero.you .hero-doll { position: relative; z-index: 1; }
 .hall-pet { position: absolute; z-index: 2; left: -12px; bottom: -7px; }   /* at his feet, a step before him and before everyone */
@@ -3494,7 +3494,7 @@ body.reduced-motion .hall-room .mini-btn.ready { animation: none; }
 @media (max-width: 600px) {
     .hall-scene { min-height: 150px; padding: 0.8rem 0.9rem; }
     .hall-folk { padding-top: 1.2rem; }
-    .hall-folk:not(.few) { padding-inline: 6px 10px; }
+    .hall-folk:not(.few) { padding-left: 6px; }
     .hall-folk:not(.few) .hall-hero { flex-basis: 22px; }
     .hall-folk:not(.few) .hero-doll { --k: 1 !important; }   /* (a phone's row: twenty in 390 px) */
     .hall-folk:not(.few) .hall-pet { left: -6px; bottom: -4px; }

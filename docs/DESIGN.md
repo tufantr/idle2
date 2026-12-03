@@ -1891,7 +1891,7 @@ still gives at most its own. Measured: bots that played every day lost a whole P
 | No Camp | The camp stays packed (`noCamp`: no levels, none bought) | 180 | 10–11 / 11–20 / 11–12 | 180 | 4 |
 | Fasting | No food, no potions, no health back while fighting (`noFood`, `noPotion`, `noRegen`: no regeneration, no lifesteal; resting heals) | 170 | 20 / 10–20 / 18–20 | 50–60 | 1 |
 | Faithless | Tokens give nothing (`noTokens`) | 125 | 70 / 90 / 110 | 460 | 10 |
-| Hold the Line (from the first Ascension) | Monsters hit twice as hard for every 150 stages, and no stage boss past his last tier there falls in its first ten seconds (`deepAtk` 150, `hold` 10,000, `holdFrom`) | 275 | — (at 450: 7) | 42 with food, 80 without | 1 |
+| Hold the Line (from the first Ascension) | Monsters hit twice as hard for every 150 stages, and no stage boss past his last tier there falls in its first ten seconds (`deepAtk` 150, `hold` 10,000, `holdPast`) | 275 | — (at 450: 7) | 42 with food, 80 without | 1 |
 | Shield Arm (from the third Ascension) | The hero strikes with his defence; what he has for attack counts for nothing (`byDefence`) | 300 | — / — / 4 (at 450: 3) | 23 | 1 |
 
 How the rules were sized (`tools/trials.mjs`, heroes the simulator saved at best 200, 260 and 320 with
@@ -1915,7 +1915,7 @@ anywhere (research 047). Here `trialEnemyAtk` doubles the monsters' attack every
 a stage boss can't fall until he has stood ten seconds before it (`enemy.holds`, the mark its clock must be down to; `bossStands`,
 `bossYields` in `systems/combat.js`): until then it stands on its last sliver, whatever hits it. The clock shows the stand in steel
 and its mark. It must still be beaten down inside its usual time, so no build climbs past where his attack takes him. Up to the
-deepest tier he has cleared in it a boss falls as ever (`holdFrom`, 3 December 2026, a player's report the day after it came out): on
+deepest tier he has cleared in it a boss falls as ever (`holdPast`, 3 December 2026, a player's report the day after it came out): on
 saved heroes at 2,000 a run took 59 to 68 minutes, 24 of them beside bosses that couldn't fall yet, and 27 to 43 since, to the same
 stage (at 1,300: 28 and 16 to 40). His first time through a tier is as it was. Measured with
 `tools/trials.mjs` and its `--build` and `--food` on 24 heroes the simulator saved (three seeds at eight depths), in stages against the same hero's plain run:

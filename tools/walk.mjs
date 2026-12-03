@@ -22,7 +22,7 @@ const opt = Object.fromEntries(args.filter(a => a.startsWith('--')).map(a => a.s
 const engines = (args.find(a => !a.startsWith('--')) || 'webkit,firefox,chromium').split(',');
 const width = Number(opt.width || 1280);
 const phone = width < 600;
-const eachMs = Number(opt.each || 10.5) * 1000;
+const eachMs = Math.max(10.5, Number(opt.each) || 0) * 1000;   // (never shorter: a place's music takes nine seconds to come in)
 const only = opt.places ? new Set(opt.places.split(',')) : null;
 
 let pw;

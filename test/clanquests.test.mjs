@@ -71,11 +71,23 @@ test('work in a skill that is at its last XP counts for the Work quest, from the
     assert.equal(questAmounts(before, after).work, 3800);
     const { xpPast, ...early } = before;   // (a week that began before the release that counts it)
     assert.equal(questAmounts(early, after).work, 3800);
+    // Combat's own end is the War Tree's: nothing past it is counted
+    const { COMBAT_XP_CAP } = await import('../src/core/xp.js');
+    game.state.skills.combat.xp = COMBAT_XP_CAP - 10;
+    grantXp(game, 'combat', 5e9);
+    assert.equal(game.state.stats.xpPast, 3000);
     // it is kept in the save, and a save without it or with nonsense in it starts from nothing
     const { migrateState } = await import('../src/core/state.js');
-    const load = s => { const m = migrateState(JSON.parse(JSON.stringify(s)), T0); return (m.state || m).stats.xpPast; };
-    assert.equal(load(game.state), 3000);
-    for (const bad of [undefined, -5, 'lots', null]) assert.equal(load({ ...raw, stats: { ...raw.stats, xpPast: bad } }), 0, String(bad));
+    const load = s => { const m = migrateState(JSON.parse(JSON.stringify(s)), T0); return m.state || m; };
+    assert.deepEqual([load(game.state).stats.xpPast, load(game.state).meta.xpPast], [3000, 3000]);
+    for (const bad of [undefined, -5, 'lots', null]) { const s = load({ ...raw, stats: { ...raw.stats, xpPast: bad }, meta: { ...raw.meta, xpPast: bad } }); assert.deepEqual([s.stats.xpPast, s.meta.xpPast], [0, undefined], String(bad)); }
+    // a page running the game from before it drops the count as it loads, and not what is in `meta`: nothing of the week is lost
+    const { xpPast: gone, ...older } = raw.stats;
+    const back = load({ ...raw, stats: older });
+    assert.equal(back.stats.xpPast, 3000);
+    const again = new Game(back, T0);
+    grantXp(again, 'firemaking', 500);
+    assert.equal(questAmounts(before, powerSummary(JSON.parse(JSON.stringify(again.state)), T0)).work, 4300);
 });
 
 test("on the Clan tab: four cards, the clan's bar and its thirds as pips, and your part; nothing without the server's answer", async () => {

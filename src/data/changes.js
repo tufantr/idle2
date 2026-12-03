@@ -67,7 +67,7 @@ export const CHANGES = [
 ];
 
 /** The most lines one card shows, however many releases came while the player was away (a month back stays short). */
-export const CHANGES_SHOWN_MAX = 6;
+export const CHANGES_SHOWN_MAX = 10;
 
 /** The newest release's id: what a new game has already been told. */
 export const LATEST_CHANGES = CHANGES[0]?.id || '';
