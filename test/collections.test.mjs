@@ -138,8 +138,9 @@ test('a gilded pet can wear his plain coat again, and gold again: his look every
     const before = numbers(game);
     const looks = () => [petGilt(s, 'fang'), /gilded-pet/.test(petFigure(s, 'fang')), heroDoll(s).gilt === true];
     assert.deepEqual(looks(), [true, true, true], 'gold once found, in the fight and in the hall');
-    const coat = () => renderHall(game, { hallView: 'collection' }).match(/<button type="button" class="pet-coat[^"]*"[^>]*>/g) || [];
+    const coat = () => renderHall(game, { hallView: 'collection' }).match(/<button[^>]*class="pet-coat[^"]*"[^>]*>/g) || [];
     assert.equal(coat().length, 1, 'a coat to choose on the gilded pet\'s card only');
+    assert.match(coat()[0], /id="pet-coat-fang"/, 'found again by its id after a re-render (main.js focusFinder), for the keyboard');
     assert.match(coat()[0], /class="pet-coat on".*aria-pressed="true"/);
     assert.match(coat()[0], /FI\.petCoat\('fang', false\)/);
     assert.equal(game.setPetCoat('fang', false), true);
@@ -147,17 +148,30 @@ test('a gilded pet can wear his plain coat again, and gold again: his look every
     assert.match(coat()[0], /class="pet-coat".*aria-pressed="false"/);
     assert.match(coat()[0], /FI\.petCoat\('fang', true\)/);
     assert.equal(numbers(game), before, 'a look only');
-    const saved = JSON.parse(game.serialize(T0));
-    assert.deepEqual(migrateState(saved, T0).plainPets, { fang: true }, 'kept in a save');
+    assert.deepEqual(s.meta.plainPets, { fang: true }, 'in meta too');
+    const saved = game.serialize(T0);
+    const copy = () => JSON.parse(saved);
+    assert.deepEqual(migrateState(copy(), T0).plainPets, { fang: true }, 'kept in a save');
     assert.equal(game.setPetCoat('fang', true), true);
     assert.deepEqual(looks(), [true, true, true], 'and gold again');
+    assert.equal(s.meta.plainPets, undefined);
     assert.equal(game.setPetCoat('pebble', false), false, 'Pebble has no gilded coat to put by');
     assert.deepEqual(s.plainPets, {});
-    // a choice of a pet not gilded, or nonsense, loads as nothing; a page that drops the word leaves him gilded, as found
-    assert.deepEqual(migrateState({ ...saved, plainPets: { pebble: true, fang: 'yes', nobody: true } }, T0).plainPets, {});
-    assert.deepEqual(migrateState({ ...saved, plainPets: 'x' }, T0).plainPets, {});
-    const dropped = { ...saved }; delete dropped.plainPets;
-    assert.ok(petGilt(migrateState(dropped, T0), 'fang'));
+    // a page running the older game drops the key it doesn't know, never meta's: he stays in his plain coat
+    const dropped = copy(); delete dropped.plainPets;
+    assert.equal(petGilt(migrateState(dropped, T0), 'fang'), false);
+    assert.deepEqual(migrateState(dropped, T0).meta.plainPets, { fang: true });
+    const neither = copy(); delete neither.plainPets; delete neither.meta.plainPets;
+    assert.ok(petGilt(migrateState(neither, T0), 'fang'), 'with neither, gilded as found');
+    // a choice of a pet not gilded, or nonsense, loads as nothing
+    for (const plainPets of [{ pebble: true, fang: 'yes', nobody: true }, 'x', null, ['fang']]) {
+        const odd = copy(); delete odd.meta.plainPets; odd.plainPets = plainPets;
+        assert.deepEqual(migrateState(odd, T0).plainPets, {}, JSON.stringify(plainPets));
+        const meta = copy(); delete meta.plainPets; meta.meta.plainPets = plainPets;
+        assert.deepEqual(migrateState(meta, T0).plainPets, {}, `meta: ${JSON.stringify(plainPets)}`);
+    }
+    const lost = copy(); lost.gildedPets = {}; lost.meta.finds = { bossPets: {}, gildedPets: {} };
+    assert.deepEqual([migrateState(lost, T0).plainPets, migrateState(lost, T0).meta.plainPets], [{}, undefined], 'no coat to choose without the gilded form');
 });
 
 test('a skill trained to twice level 99\'s XP has its cape trimmed: said once, drawn over the cape, a look only', async () => {

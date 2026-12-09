@@ -29,7 +29,7 @@ The chance goes by how long the run took: about {{BOSS_PET_HOURS}} hours of a du
 
 ## Gilded pets
 
-Once you have found every pet of a skill, the same work can turn up their **gilded** forms, {{GILDED_PET_ODDS}} times as rare as the pets themselves: about {{fmt(Math.round(PET_BASE / MAX_LEVEL / 3600) * GILDED_PET_ODDS)}} hours of training at level {{MAX_LEVEL}}. A gilded pet is gold from then on, wherever it stands. Its bonus stays the same.
+Once you have found every pet of a skill, the same work can turn up their **gilded** forms, {{GILDED_PET_ODDS}} times as rare as the pets themselves: about {{fmt(Math.round(PET_BASE / MAX_LEVEL / 3600) * GILDED_PET_ODDS)}} hours of training at level {{MAX_LEVEL}}. A gilded pet is gold from then on, wherever it stands, unless you put it back in its plain coat: the coin on its card in the Collection switches between the two. Its bonus stays the same either way.
 
 ## Your companion
 

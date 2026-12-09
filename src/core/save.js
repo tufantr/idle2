@@ -147,11 +147,13 @@ export class CloudClient {
     get loggedIn() { return !!this.token; }
 
     /**
-     * `keepalive`: the request outlives the page (an upload as it closes; browsers allow 64 KB that way). Any other is given
-     * up after `limitMs` (REQUEST_LIMIT_MS) without an answer, an error with `timeout`: the next one can go.
+     * `keepalive`: the request outlives the page (an upload as it closes; browsers allow 64 KB that way). Every request, that one
+     * too, is given up after `limitMs` (REQUEST_LIMIT_MS) without an answer, an error with `timeout`, so the next one can go: a
+     * closing page's timer never fires, so its upload still outlives it, but the one sent as the page is only hidden (another tab,
+     * the phone's home screen, every time) would hold every later upload if it never came back.
      */
     async request(path, { method = 'GET', body = null, auth = true, keepalive = false, limitMs = this.limitMs } = {}) {
-        const controller = keepalive || typeof AbortController !== 'function' ? null : new AbortController();
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
         const timer = controller ? setTimeout(() => controller.abort(), limitMs) : null;
         try {
             return await this.answer(path, { method, body, auth, keepalive, signal: controller?.signal });

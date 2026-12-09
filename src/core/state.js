@@ -705,9 +705,10 @@ function normalise(data, now) {
     state.bossPets = Object.fromEntries(BOSS_PETS.filter(p => foundIn('bossPets', p.id)).map(p => [p.id, true]));
     state.gildedPets = Object.fromEntries(PETS.filter(p => state.pets[p.id] && foundIn('gildedPets', p.id)).map(p => [p.id, true]));
     state.meta.finds = { bossPets: { ...state.bossPets }, gildedPets: { ...state.gildedPets } };
-    // a coat chosen, of a gilded pet only (a page running the older game drops the choice: its pets are gilded again, as found)
-    const plain = isPlainObject(data?.plainPets) ? data.plainPets : {};
+    // a coat chosen, of a gilded pet only; kept in `meta` too, which a page running the older game leaves alone (it drops the key)
+    const plain = { ...(isPlainObject(data?.meta?.plainPets) ? data.meta.plainPets : {}), ...(isPlainObject(data?.plainPets) ? data.plainPets : {}) };
     state.plainPets = Object.fromEntries(PETS.filter(p => state.gildedPets[p.id] && plain[p.id] === true).map(p => [p.id, true]));
+    if (Object.keys(state.plainPets).length) state.meta.plainPets = { ...state.plainPets }; else delete state.meta.plainPets;
     state.hero = { name: heroName(hero.name || ''), look: lookOpen(state, look) ? look.id : DEFAULT_LOOK, pet: typeof hero.pet === 'string' && petHeld(state, hero.pet) ? hero.pet : '',
         cape: typeof hero.cape === 'string' && capeEarned(state, hero.cape) ? hero.cape : '',    // a skill's cape worn (data/capes.js), '' for the rank's cloak
         land: typeof hero.land === 'string' && landKnown(state.stats.killsByMonster, hero.land) ? hero.land : '',   // where his portrait stands (data/bestiary.js), '' for the meadow

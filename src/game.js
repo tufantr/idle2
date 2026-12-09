@@ -291,6 +291,8 @@ export class Game {
         return this._act(() => {
             if (!this.state.gildedPets?.[id]) return false;
             if (gilt) delete this.state.plainPets[id]; else this.state.plainPets[id] = true;
+            // (in `meta` too, which a page running the older game leaves alone: core/state.js)
+            if (Object.keys(this.state.plainPets).length) this.state.meta.plainPets = { ...this.state.plainPets }; else delete this.state.meta.plainPets;
             this.markDirty();
             return true;
         });

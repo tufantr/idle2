@@ -2662,7 +2662,7 @@ function renderCollection(game) {
         if (!gold) return card;
         // a gilded pet's coat, beside his card (not in it: a button holds no other): gold, or his plain one again
         const gilt = petGilt(state, p.id);
-        return `<div class="pet-slot">${card}<button type="button" class="pet-coat${gilt ? ' on' : ''}" onclick="FI.petCoat('${p.id}', ${!gilt})" aria-pressed="${gilt}" aria-label="${esc(p.name)}'s gilded coat" title="${gilt ? 'In its gilded coat: tap for its plain one' : 'In its plain coat: tap for its gilded one'}">${sprite('gold', { scale: 0.75 })}</button></div>`;
+        return `<div class="pet-slot">${card}<button type="button" id="pet-coat-${p.id}" class="pet-coat${gilt ? ' on' : ''}" onclick="FI.petCoat('${p.id}', ${!gilt})" aria-pressed="${gilt}" aria-label="${esc(p.name)}'s gilded coat" title="${gilt ? 'In its gilded coat: tap for its plain one' : 'In its plain coat: tap for its gilded one'}">${sprite('gold', { scale: 0.75 })}</button></div>`;
     }).join('');
     // the dungeons' companions (data/pets.js BOSS_PETS), of the dungeons open to him: a small one of each boss, for looks only
     const bossPets = DUNGEONS.filter(d => dungeonUnlocked(state, d)).map(d => {

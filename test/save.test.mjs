@@ -352,10 +352,16 @@ test('a request the server never answers is given up after its limit, so the nex
         assert.equal(answer.timestamp, 70, 'the next goes through');
         assert.equal(cloud.base, 70);
         assert.ok(inits.slice(0, 3).every(i => i.signal), 'each with its limit');
-        // an upload as the page closes outlives it: no limit of the page's to cut it short
+        // the upload sent as the page is hidden has the limit too (a closing page's timer never fires: that one outlives it), and so
+        // has one too big to go as keepalive; one that never comes back frees the next all the same
         await cloud.push({ meta: {} }, { keepalive: true });
         assert.equal(inits.at(-1).keepalive, true);
-        assert.equal(inits.at(-1).signal, undefined);
+        assert.ok(inits.at(-1).signal);
+        mode = 'hang';
+        await assert.rejects(cloud.push({ meta: {} }, { keepalive: true }), err => err.timeout === true);
+        await assert.rejects(cloud.push({ meta: {}, pad: 'x'.repeat(70000) }, { keepalive: true }), err => err.timeout === true);
+        assert.equal(inits.at(-1).keepalive, false, 'too big to outlive the page');
+        assert.ok(inits.at(-1).signal);
     } finally {
         globalThis.fetch = realFetch;
     }
