@@ -1754,7 +1754,7 @@ Keeping it running:
     sidebar's corners stay put, Hold the Line's bosses stand only past the last tier cleared, and clanmates' pets in the hall
 - [x] **The mix** (live 9 December 2026, b6f2959, tag mix-b6f2959; the owner: the sounds drowned the music; DESIGN §3.43, `tools/mix.mjs`): every sound has a level set by how often it
     comes, measured against the music: a fight's sounds 9 LU under it, where they were as loud
-- [ ] **A player's two reports of 10 December** (built 10 December 2026; `docs/patch-2026-12.md`): a clan attack and a gift to the hall wait for their
+- [x] **A player's two reports of 10 December** (live 9 December 2026, d31a1e4, tag fixes-d31a1e4; `docs/patch-2026-12.md`): a clan attack and a gift to the hall wait for their
     upload, which a minute's limit can no longer hold up for good; a gilded pet can wear his plain coat again (a coin on his card)
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
