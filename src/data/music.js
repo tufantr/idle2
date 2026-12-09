@@ -5,7 +5,7 @@
 
 import { zoneForStage } from './zones.js';
 
-/** Its volume until the player moves the slider: under the game's own sounds. */
+/** Its volume until the player moves the slider. The game's own sounds sit under it (`LEVELS` in ui/sound.js, measured against it). */
 export const MUSIC_VOLUME = 0.3;
 
 export const PIECES = Object.freeze({

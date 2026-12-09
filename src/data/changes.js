@@ -6,6 +6,12 @@
 
 export const CHANGES = [
     {
+        id: '2027-01-13',
+        lines: [
+            { place: 'accessibility', text: "The game's own sounds are softer now, so the music comes through." }
+        ]
+    },
+    {
         id: '2027-01-06',
         lines: [
             { place: 'clanquests', need: 'tab:clan', text: "Your clan's Work quest counts XP past a skill's end too." },

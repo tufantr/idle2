@@ -10,6 +10,19 @@ const WINDOW_MS = 120;
 const MASTER_VOLUME = 0.42;
 
 /**
+ * The mix: each sound's level, in dB against the sound as it is built below. Set in December 2026, when the owner found the sounds drowned the music, by measuring
+ * every one as heard (EBU R128, `node tools/mix.mjs`) against the music at its own slider's start (about -32 LUFS): the more often a sound comes, the further
+ * under the music it sits. A blow, forty a minute in a fight, some 12 LU under; a crit, a coin or a find 6 to 8; a level, a boss or a fanfare 1 to 4. A sound
+ * that isn't here (a skill's work, a click, a drop, a footfall) was that far under already and keeps its level. Nothing is louder than it was.
+ */
+export const LEVELS = Object.freeze({
+    hit: -11.5, hurt: -12.5, crit: -10.5, kill: -3, double: -3,
+    coin: -4.5, buy: -4.5, gold: -4, craft: -3.5, anvil: -7, upgrade: -4, gem: -5, chance: -5.5, perfect: -5, rare: -4.5, pet: -4,
+    levelUp: -6.5, unlock: -4, chest: -3.5, achievement: -2, victory: -4.5, defeat: -5.5, boss: -15,
+    epic: -4.5, legendary: -3.5, mythic: -4.5, radiance: -4.5, prestige: -5.5
+});
+
+/**
  * Wakes an audio context. A browser starts no sound before a press it counts (a mouse button or a key going down, a finger lifted, a click; never a finger going down), and an
  * ask it doesn't count is simply never answered. So no ask waits for the one before it: until December 2026 one did, the finger's, and phones had no sounds. Each kind of
  * press (`by`) asks at most four times a second, as an auto-clicker presses thousands of times.
@@ -32,6 +45,7 @@ export function createSound(isOn, volume = () => 1, canBuzz = () => false) {
     let recent = [];
     let unlocked = false;
     let none = false;
+    let trim = 1;   // the level of the sound being made (LEVELS), as a factor of its gains: set as play() makes it
 
     function ensure() {
         if (ctx) return ctx;
@@ -93,7 +107,7 @@ export function createSound(isOn, volume = () => 1, canBuzz = () => false) {
             else osc.frequency.linearRampToValueAtTime(f1, t + ms / 1000);
         }
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(gain, t + attack);
+        g.gain.exponentialRampToValueAtTime(gain * trim, t + attack);
         g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
         osc.connect(g).connect(master);
         osc.start(t);
@@ -111,7 +125,7 @@ export function createSound(isOn, volume = () => 1, canBuzz = () => false) {
         flt.frequency.setValueAtTime(f0, t);
         if (f1 !== f0) flt.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + ms / 1000);
         const g = ctx.createGain();
-        g.gain.setValueAtTime(gain, t);
+        g.gain.setValueAtTime(gain * trim, t);
         g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
         src.connect(flt).connect(g).connect(master);
         src.start(t);
@@ -200,6 +214,7 @@ export function createSound(isOn, volume = () => 1, canBuzz = () => false) {
             if (!fn || (!isOn() && !(canBuzz() && HAPTICS[name])) || !roomNow(own)) return;
             if (audible()) {
                 master.gain.value = MASTER_VOLUME * Math.max(0, Math.min(1, volume()));   // the Settings slider
+                trim = 10 ** ((LEVELS[name] ?? 0) / 20);   // (what it calls on, as the achievement's gold, is at its level)
                 try { fn(arg); } catch { /* an odd browser state is not worth a crash */ }
             }
             buzz(name);

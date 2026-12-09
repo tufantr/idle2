@@ -1752,6 +1752,8 @@ Keeping it running:
     kind of place, each going round without a seam, with its own slider
 - [x] **Landing 6c** (live 3 December 2026, d0b911c, tag landing-6c-d0b911c; `docs/patch-2026-12.md`): a player's four reports: work in a finished skill fills the clan's Work quest, the
     sidebar's corners stay put, Hold the Line's bosses stand only past the last tier cleared, and clanmates' pets in the hall
+- [x] **The mix** (9 December 2026, the owner: the sounds drowned the music; DESIGN §3.43, `tools/mix.mjs`): every sound has a level set by how often it
+    comes, measured against the music: a fight's sounds 9 LU under it, where they were as loud
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
 A rule to settle (the owner's call):

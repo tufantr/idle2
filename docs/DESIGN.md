@@ -2704,7 +2704,7 @@ R36 (the research loop's P-012; Landing 6b, December 2026): an album of ten quie
 heights, fire, the Abyss, its built halls, the dungeons, the Titan and the clan's boss, the Unsung). Made with Taksym, the owner's music service, by an AI, and said so in the credits; what each piece is and how it
 was made and chosen are in `docs/art/music.md`. The menus' piece would play where a place's own isn't made yet (all ten are).
 
-- **Under an idle game:** it starts at 30% (`MUSIC_VOLUME`, squared and a half, so halfway sounds like half), below the game's own sounds. A slider in Settings beside the sound's, which mutes it with the rest. There is none until
+- **Under an idle game:** it starts at 30% (`MUSIC_VOLUME`, squared and a half, so halfway sounds like half), about -32 LUFS, and the game's own sounds sit under it (the mix, below). A slider in Settings beside the sound's, which mutes it with the rest. There is none until
   that slider is moved in a browser that asks for little data, nor for a player who had turned the game's sounds down to nothing (`musicVolume`; the slider shows what is in force, and moving the sounds' leaves the music where it
   was). Nothing is downloaded before the first touch, nor by a player who keeps it off; a piece is about 2 MB, and the browser keeps it.
 - **It holds still:** a place's piece comes in once the place has held for five seconds, crossing over three and a half, so a look at another tab changes nothing (`src/ui/music.js`). Out of sight it stops and the player rests.
@@ -2718,6 +2718,12 @@ was made and chosen are in `docs/art/music.md`. The menus' piece would play wher
 - **Waking it** (`createWaker` in `src/ui/sound.js`, for the sounds and the music alike): a browser starts no sound before a press it counts, and a finger going down isn't one; its lifting is, and the click. An ask that isn't counted is
   never answered. Since 21 October an ask waited for the one before it to be answered, against a mouse macro's thousands, and the first was the finger's: on touch screens the game had no sounds at all until this landing. Now every
   kind of press asks for itself, four times a second at most.
+- **The mix** (9 December 2026: the owner found the sounds drowned the music). Measured as heard (EBU R128, `node tools/mix.mjs`: every sound alone, and the real game's two
+  contexts recorded apart), a fight's sounds were as loud as the music at its start and over it a quarter of the time; the boss's rumble, the crit, the blow and the blow taken were
+  the loudest, and the blows come seventy times a minute. Now each sound has a level (`LEVELS` in `src/ui/sound.js`, in dB against how it is built), set by how often it comes:
+  the blows some 12 LU under the music, a crit, a coin or a find 6 to 8, a level, a boss or a fanfare 1 to 4. The work's, the menus' and the small sounds were that far under already and
+  keep theirs; nothing got louder. A fight's sounds are now 9 LU under the music and over it 3 to 4% of the time; a fast climb's 6 to 7 under. The three engines agree within 1 LU.
+  `tools/mix.mjs` fails if a sound is over the music, or one that comes many times a minute is less than 10 LU under it.
 - Tests: `test/music.test.mjs`: which piece, and a made-up browser as strict as Firefox, listened to at its output (39 of 41 deliberate breaks of the player fail them; the other two change nothing that can happen).
 
 ## 4. The modifier pipeline

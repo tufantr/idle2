@@ -15,7 +15,7 @@ Guild Fire Players, is public since 3 December at https://www.taksym.com/album/f
 - **About two and a half minutes, made to go round.** It begins and ends in the middle of itself, on a bar: `tools/music.py` crosses a take's last five seconds over its first five and writes the loop, and the
   game's player lets the browser repeat exactly that much (measured with a metronome in Chromium, WebKit and Firefox: every beat 500 ms apart across the seam, where two players crossed live were 80 to 200 ms
   apart in Safari's engine). A take whose length less five seconds is a whole number of bars goes round on the beat.
-- One loudness (−16 LUFS: under the game's sounds), MP3 at 112 kbps, named by its place: `tools/music.py` sees to it.
+- One loudness (−16 LUFS; at its slider's start the game's own sounds sit under it: `LEVELS` in `src/ui/sound.js`, `node tools/mix.mjs`), MP3 at 112 kbps, named by its place: `tools/music.py` sees to it.
 
 ## The pieces
 
