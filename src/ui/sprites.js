@@ -1,7 +1,7 @@
 // Sprites from the atlas (assets/sprites.png, see tools/atlas.py): which cell stands for a monster,
 // an item or a layer of the hero. Everything draws as a 32x32 cell scaled up crisp (CSS .spr).
 
-import { petSprite, petById } from '../data/pets.js';
+import { petSprite, petById, petGilt } from '../data/pets.js';
 import { ATLAS, SPRITES } from '../data/sprites.js';
 import { TITAN_NAMES } from '../data/dungeons.js';
 import { RESOURCES } from '../data/resources.js';
@@ -141,8 +141,8 @@ export function heroLayers(state, { tool = null, bare = false, cape: worn, trim,
     return layers.filter(hasSprite);
 }
 
-/** A pet as he is: a skill's or a dungeon's companion (data/pets.js petSprite), in gold once his gilded form is found. */
-export const petFigure = (state, id, { scale = 1, cls = '', fallback = '' } = {}) => sprite(petSprite(id), { scale, cls: `${cls}${state?.gildedPets?.[id] ? ' gilded-pet' : ''}`.trim(), fallback });
+/** A pet as he is: a skill's or a dungeon's companion (data/pets.js petSprite), in gold once his gilded form is found (unless put back in his plain coat). */
+export const petFigure = (state, id, { scale = 1, cls = '', fallback = '' } = {}) => sprite(petSprite(id), { scale, cls: `${cls}${petGilt(state, id) ? ' gilded-pet' : ''}`.trim(), fallback });
 
 /** The hero drawn from his layers, at `scale`. */
 export function heroSprite(state, { scale = 3, tool = null, bare = false, cls = '' } = {}) {

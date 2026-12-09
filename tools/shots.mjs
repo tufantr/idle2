@@ -201,10 +201,10 @@ const STEPS = {
         for (const id of ['meadow', 'ember', 'starless', 'crystal_depths', 'pandemonium']) for (const m of BESTIARY.find(b => b.id === id).monsters) kills[m.name] = 1000;
         g.setHeroLand('ember'); FI.switchTab('settings'); document.querySelector('.land-picks')?.scrollIntoView({ block: 'center' });
     },
-    // collections without power (R34): the pets with one gilded and the dungeons' companions, one at his side; Settings' capes, two trimmed; the medals' ladders
+    // collections without power (R34): the pets with two gilded (Pebble back in his plain coat) and the dungeons' companions, one at his side; Settings' capes, two trimmed; the medals' ladders
     pets: async () => {
         const g = FI.game(); const s = g.state; Object.assign(s.combat, { bestStage: 620 }); for (const id of ['pebble', 'twig', 'scout', 'fang', 'finn', 'crumb', 'sprout']) s.pets[id] = true;
-        s.gildedPets = { pebble: true, fang: true }; s.bossPets = { kinglet: true, junior: true, nibbles: true, puddle: true }; g.setCompanion('nibbles'); FI.switchTab('achievements'); FI.hallView('collection');
+        s.gildedPets = { pebble: true, fang: true }; s.plainPets = { pebble: true }; s.bossPets = { kinglet: true, junior: true, nibbles: true, puddle: true }; g.setCompanion('nibbles'); FI.switchTab('achievements'); FI.hallView('collection');
     },
     capes: () => { const g = FI.game(); const s = g.state; for (const id of ['mining', 'combat', 'cooking']) s.skills[id].xp = 2 * 13034431; s.skills.smithing.xp = 14e6; g.recompute(); g.setHeroCape('mining'); FI.switchTab('settings'); document.querySelector('.cape-picks')?.scrollIntoView({ block: 'center' }); },
     medals: () => { const g = FI.game(); if (g.state.combat.active) FI.toggleCombat(); g.state.unlocks.achievements = true; g.state.settings.devUnlockAll = false; FI.switchTab('achievements'); FI.hallView('medals'); },

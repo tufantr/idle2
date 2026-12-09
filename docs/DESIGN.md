@@ -1078,6 +1078,11 @@ page in view as it began (the machine slept with the game in front) shows the we
   upload. Each upload names the server's save the game last saw, and the server refuses one made over
   another device's newer save (409): the game then looks again and carries on from the server's save (a
   toast says so), unless it already holds all that save has.
+  A request the server hasn't answered in a minute is given up (`REQUEST_LIMIT_MS`; not the keepalive one as the page closes): an upload
+  under way holds every later one, and until 10 December 2026 one that never came back held them for good. What the server reckons from the
+  save it keeps (a clan attack, a gift to the hall) uploads first, after an upload under way and any replay (`uploadFirst` in `src/main.js`,
+  ten seconds at most), and waits with a toast if the game didn't go up: on 26-27 November a page sent no save for eleven hours and fought
+  three clan attacks on screen with its own hero, which the server reckoned with the older one it kept (three kills shown, none counted).
   The boot replays the time away once, for the game played (§3.16): signed in it waits for the server's save, at most
   four seconds, so a player whose server save wins no longer replays a day twice and its welcome-back never acts on the
   other game. After the wait this copy is replayed while the answer is still on its way; the answer is weighed against this
@@ -2655,7 +2660,9 @@ no 100%).
   Nibbles, Puddle, Doorstop. The chance is the run's own length over 100 hours (`BOSS_PET_HOURS`; a run counts for half an hour at most), so a faster
   hero finds no more an hour, and what makes pets likelier makes these so. It walks at his side like any pet, once picked in the Collection; the clan's life tells of it.
 - **Gilded pets.** Once every pet of a skill is found, its work can turn up their gilded forms, ten times as rare (`GILDED_PET_ODDS`): about
-  700 hours at 99. Worn at once, over the sprite's own shading.
+  700 hours at 99. Worn at once, over the sprite's own shading. A coin on the gilded pet's card in the Collection puts him back in his plain
+  coat and gilds him again (a player's ask, 10 December 2026): `plainPets`, of gilded pets only, read everywhere he is drawn through `petGilt`
+  (the fight, the stage, the welcome-back, the clan hall's doll). A page running the older game drops the choice, and he is gilded again, as found.
 - **Trimmed capes.** XP goes on past 99 to twice its 13.0M and stops there; a skill trained to that end has its cape edged in gold
   (`TRIM_XP`, the layer `hero/capes/trim`), and a clanmate sees it too.
 - **Medals' next rung.** Medals for more of the same deed (monsters defeated 10, 500 and 5,000; stages from 11 to 10,000) show those won and

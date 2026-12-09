@@ -32,7 +32,7 @@ import { nextCampCost, campPrice } from '../systems/camp.js';
 import { achievementProgress } from '../systems/progress.js';
 import { DUNGEONS, dungeonById, DUNGEON_MILESTONES, FRAGMENTS_PER_UNIQUE, TITAN_TIME_MS, TITAN_UNLOCK_STAGE, TITAN_BONUS, DUNGEON_CHOICE_MS, titanBonusUnits, dungeonAt, dungeonTierInfo, dungeonBossTime, uniqueAt, parseUniqueKey, DUNGEON_TIER_CLEARS, DUNGEON_TIER_STAGES, SEAL_RECORDS } from '../data/dungeons.js';
 import { dungeonUnlocked, titanReady, titanCharges, titanUnlocked, titanLevel, titanEnemy, fightPreview, dungeonPreview, ownsUnique, choosingAfterClear, dungeonTier, dungeonNow, sealProgress, sealsOf, foundUnique } from '../systems/dungeon.js';
-import { PETS, PET_BASE, companionPet, petById, petSprite, petToFind, bossPetOf, BOSS_PET_HOURS, GILDED_PET_ODDS } from '../data/pets.js';
+import { PETS, PET_BASE, companionPet, petById, petSprite, petToFind, bossPetOf, BOSS_PET_HOURS, GILDED_PET_ODDS, petGilt } from '../data/pets.js';
 import { FARMING_PLOTS, CROPS, cropById } from '../data/farming.js';
 import { AGILITY_SLOTS, obstacleById } from '../data/agility.js';
 import { plotUnlocked, seedCost, growTime, plotReady } from '../systems/farming.js';
@@ -2658,7 +2658,11 @@ function renderCollection(game) {
         if (!found) return `<div class="pet-card" title="${esc(hint)}">${body}</div>`;
         // a found pet is a button: the one tapped follows the hero into the fight
         const at = companion === p.id;
-        return `<button type="button" class="pet-card found${at ? ' companion' : ''}" onclick="FI.setCompanion('${p.id}')" aria-pressed="${at}" title="${at ? 'At your side in the fight' : 'Tap to take into the fight'}${gold || petToFind(state, p.skill) ? '' : `. Its gilded form: ~${fmt(hours * GILDED_PET_ODDS)} h more of ${p.skill} on average`}">${body}${at ? `<span class="pet-at">${glyph('heart')}</span>` : ''}</button>`;
+        const card = `<button type="button" class="pet-card found${at ? ' companion' : ''}" onclick="FI.setCompanion('${p.id}')" aria-pressed="${at}" title="${at ? 'At your side in the fight' : 'Tap to take into the fight'}${gold || petToFind(state, p.skill) ? '' : `. Its gilded form: ~${fmt(hours * GILDED_PET_ODDS)} h more of ${p.skill} on average`}">${body}${at ? `<span class="pet-at">${glyph('heart')}</span>` : ''}</button>`;
+        if (!gold) return card;
+        // a gilded pet's coat, beside his card (not in it: a button holds no other): gold, or his plain one again
+        const gilt = petGilt(state, p.id);
+        return `<div class="pet-slot">${card}<button type="button" class="pet-coat${gilt ? ' on' : ''}" onclick="FI.petCoat('${p.id}', ${!gilt})" aria-pressed="${gilt}" aria-label="${esc(p.name)}'s gilded coat" title="${gilt ? 'In its gilded coat: tap for its plain one' : 'In its plain coat: tap for its gilded one'}">${sprite('gold', { scale: 0.75 })}</button></div>`;
     }).join('');
     // the dungeons' companions (data/pets.js BOSS_PETS), of the dungeons open to him: a small one of each boss, for looks only
     const bossPets = DUNGEONS.filter(d => dungeonUnlocked(state, d)).map(d => {

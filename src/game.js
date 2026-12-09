@@ -286,6 +286,15 @@ export class Game {
             return true;
         });
     }
+    /** A gilded pet's coat: gold (`gilt`), or his plain one again (data/pets.js petGilt). A look only. */
+    setPetCoat(id, gilt) {
+        return this._act(() => {
+            if (!this.state.gildedPets?.[id]) return false;
+            if (gilt) delete this.state.plainPets[id]; else this.state.plainPets[id] = true;
+            this.markDirty();
+            return true;
+        });
+    }
     /** A pat for the pet (the scene's and the stage's); counted for a secret medal. */
     patPet() { return this._act(() => { if (!companionPet(this.state)) return false; bumpStat(this, 'petPats'); this.markDirty(); return true; }); }
     /** Wear the cape of skill `skill` (data/capes.js), once earned; '' wears the rank's cloak again. */

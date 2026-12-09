@@ -11,7 +11,7 @@ import { dungeonById, dungeonAt, dungeonTierInfo } from '../data/dungeons.js';
 import { RARITIES, PITY_MARKS } from '../data/items.js';
 import { laggingSlot, PITY_LAG, isUpgrade, canWear, equipGain } from '../systems/inventory.js';
 import { RESOURCES, foodsByHealing } from '../data/resources.js';
-import { companionPet } from '../data/pets.js';
+import { companionPet, petGilt } from '../data/pets.js';
 import { BALANCE, enemyForStage, goldForKill } from '../core/formulas.js';
 import { clanBannerMult } from '../core/modifiers.js';
 import { killPayout, packSize } from '../systems/combat.js';
@@ -818,7 +818,7 @@ export function createScene(root, actions) {
             const layers = `${scale}|${heroLayers(state).join(',')}`;
             // A pet keeps him company: Fang, the fighting pet, or else the first pet he found.
             const pet = companionPet(state);
-            const petNow = `${scale}|${pet}|${state.gildedPets?.[pet] ? 'gold' : ''}`;
+            const petNow = `${scale}|${pet}|${petGilt(state, pet) ? 'gold' : ''}`;
             if (petNow !== lastPet) {
                 lastPet = petNow;
                 el.petFigure.innerHTML = pet ? petFigure(state, pet, { scale: Math.max(1, Math.floor(scale / 2)) }) : '';

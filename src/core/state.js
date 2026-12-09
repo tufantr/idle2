@@ -124,6 +124,7 @@ export function createDefaultState(now = Date.now()) {
         pets: {},
         bossPets: {},          // the dungeons' companions found, and the skill pets' gilded forms (data/pets.js): looks only
         gildedPets: {},
+        plainPets: {},         // the gilded pets put back in their plain coats by the player (data/pets.js petGilt)
         bonfire: { until: 0 },             // wall-clock time the bonfire burns out
         farming: { plots: [] },            // [{ crop, plantedAt, readyAt }] one per plot
         agility: { built: [], levels: [] }, // obstacle id per course slot (or null) and its level
@@ -704,6 +705,9 @@ function normalise(data, now) {
     state.bossPets = Object.fromEntries(BOSS_PETS.filter(p => foundIn('bossPets', p.id)).map(p => [p.id, true]));
     state.gildedPets = Object.fromEntries(PETS.filter(p => state.pets[p.id] && foundIn('gildedPets', p.id)).map(p => [p.id, true]));
     state.meta.finds = { bossPets: { ...state.bossPets }, gildedPets: { ...state.gildedPets } };
+    // a coat chosen, of a gilded pet only (a page running the older game drops the choice: its pets are gilded again, as found)
+    const plain = isPlainObject(data?.plainPets) ? data.plainPets : {};
+    state.plainPets = Object.fromEntries(PETS.filter(p => state.gildedPets[p.id] && plain[p.id] === true).map(p => [p.id, true]));
     state.hero = { name: heroName(hero.name || ''), look: lookOpen(state, look) ? look.id : DEFAULT_LOOK, pet: typeof hero.pet === 'string' && petHeld(state, hero.pet) ? hero.pet : '',
         cape: typeof hero.cape === 'string' && capeEarned(state, hero.cape) ? hero.cape : '',    // a skill's cape worn (data/capes.js), '' for the rank's cloak
         land: typeof hero.land === 'string' && landKnown(state.stats.killsByMonster, hero.land) ? hero.land : '',   // where his portrait stands (data/bestiary.js), '' for the meadow

@@ -318,3 +318,45 @@ test('cloud uploads ask the page to outlive the request only when the body fits;
         globalThis.fetch = realFetch;
     }
 });
+
+test('a request the server never answers is given up after its limit, so the next can go; the server is not called unreachable for it', async () => {
+    const realFetch = globalThis.fetch;
+    const inits = [];
+    let mode = 'hang';
+    globalThis.fetch = async (url, init) => {
+        inits.push(init);
+        const aborted = () => new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(new DOMException('The operation was aborted.', 'AbortError'))));
+        if (mode === 'hang') return aborted();   // no answer at all
+        if (mode === 'slow body') {   // an answer begun, its body never finished
+            const body = new ReadableStream({ start(c) { init.signal?.addEventListener('abort', () => c.error(new DOMException('The operation was aborted.', 'AbortError'))); } });
+            return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
+        }
+        return new Response(JSON.stringify({ success: true, timestamp: 70 }), { status: 200, headers: { 'content-type': 'application/json' } });
+    };
+    try {
+        const { REQUEST_LIMIT_MS } = await import('../src/core/save.js');
+        const cloud = new CloudClient('/api');
+        assert.equal(cloud.limitMs, REQUEST_LIMIT_MS);
+        assert.ok(REQUEST_LIMIT_MS >= 30000 && REQUEST_LIMIT_MS <= 120000, 'long enough for a whole save on a slow line, short enough to free the next');
+        cloud.token = 'x';
+        cloud.limitMs = 30;
+        const started = Date.now();
+        await assert.rejects(cloud.push({ meta: {} }), err => err.timeout === true && /too long/.test(err.message));
+        assert.ok(Date.now() - started < 2000, 'given up at the limit');
+        assert.notEqual(cloud.available, false, 'the server may well be there');
+        assert.equal(cloud.base, null, 'nothing known to have landed');
+        mode = 'slow body';
+        await assert.rejects(cloud.push({ meta: {} }), err => err.timeout === true);
+        mode = 'answer';
+        const answer = await cloud.push({ meta: { savedAt: 5, createdAt: 1 } });
+        assert.equal(answer.timestamp, 70, 'the next goes through');
+        assert.equal(cloud.base, 70);
+        assert.ok(inits.slice(0, 3).every(i => i.signal), 'each with its limit');
+        // an upload as the page closes outlives it: no limit of the page's to cut it short
+        await cloud.push({ meta: {} }, { keepalive: true });
+        assert.equal(inits.at(-1).keepalive, true);
+        assert.equal(inits.at(-1).signal, undefined);
+    } finally {
+        globalThis.fetch = realFetch;
+    }
+});

@@ -85,6 +85,7 @@ const AUTOSAVE_MS = 15000;
 // player was around; a page in the background uploaded nothing.
 const CLOUD_SAVE_MS = 60000;
 const CLOUD_AWAY_MS = 10 * 60000;    // back after this long away: another device may have played meanwhile
+const UPLOAD_FIRST_WAIT_MS = 10000;   // an attack or a gift waits this long at most for an upload under way (uploadFirst)
 const CLOUD_LEAVE_GAP_MS = 5000;     // leaving within seconds of an upload sends no other
 const TITAN_HOLD_MS = 1500;      // the Titan's fight keeps the screen this long after it ends (its last banner)
 
@@ -1814,9 +1815,10 @@ function save(now) {
  */
 let pushing = false;
 let giftsWaiting = false;   // an upload's answer said gifts wait: claimed when the page is in view (their card shows)
+/** Upload the game; resolves true once the server holds it, false when nothing went up (refused, failed, or not now). */
 async function cloudSave(announce = true, { keepalive = false, sync = false } = {}) {
-    if (!cloud.loggedIn || passive || pushing || holding()) return;
-    if (!cloudReady && !sync) { if (announce) toast('Checking the cloud save first…', 'info'); return; }
+    if (!cloud.loggedIn || passive || pushing || holding()) return false;
+    if (!cloudReady && !sync) { if (announce) toast('Checking the cloud save first…', 'info'); return false; }
     pushing = true;
     lastCloudSave = Date.now();
     try {
@@ -1828,18 +1830,34 @@ async function cloudSave(announce = true, { keepalive = false, sync = false } = 
         if (giftsWaiting) claimGifts();
         if (answer && 'banner' in answer) game.setClanBanner(answer.banner);   // a kill by a clanmate shows up within an upload
         hallNews(answer);
+        return true;
     } catch (err) {
         if (err.status === 409) {   // another device saved meanwhile: look at the server again before anything goes up
             cloudReady = false;
             syncRetryAt = 0;
-            return;
+            return false;
         }
         ui.cloudStatus = `Cloud save failed: ${err.message}`;
         if (announce) toast(ui.cloudStatus, 'error');
+        return false;
     } finally {
         pushing = false;
     }
 }
+
+/**
+ * The game up now, for what the server reckons from the game it keeps (a clan attack, a gift to the hall): after an upload
+ * under way (it may carry an older game) and any time away being replayed, waiting UPLOAD_FIRST_WAIT_MS at most. Resolves
+ * true once the server holds this game. On 27 November 2026 a page that had sent nothing for hours fought three clan attacks
+ * on screen with its own hero, and the server reckoned them with the older one it kept: three kills shown, none counted.
+ */
+async function uploadFirst() {
+    const until = Date.now() + UPLOAD_FIRST_WAIT_MS;
+    while ((pushing || holding()) && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 100));
+    return !pushing && !holding() && cloudSave(false);
+}
+/** What waits when the game couldn't go up first (uploadFirst): `what` is 'the attack', 'the gift'. */
+const notUpYet = what => `Your game couldn't be saved to the server just now, so ${what} waits. Try again in a moment.`;
 
 /** Leaving the page (another tab, the phone's home screen, closing it): one upload, unless one went just now. */
 function cloudSaveOnLeave() {
@@ -2017,8 +2035,7 @@ async function giveToHall(room, resource, qty) {
     if (givingToHall || !cloud.loggedIn) return;
     givingToHall = true;
     try {
-        for (let i = 0; pushing && i < 50; i++) await new Promise(resolve => setTimeout(resolve, 100));
-        await cloudSave(false);
+        if (!(await uploadFirst())) { toast(notUpYet('the gift'), 'error'); return; }   // the server gives from the bank it keeps
         const answer = await cloud.hallGive(room, resource, qty);
         hallNews(answer);
         const gift = answer.gift;
@@ -2165,7 +2182,7 @@ window.FI = {
         try {
             if (game.state.clanResult) await sendClanResult(true);   // the last attack first
             if (game.state.clanResult) return;                        // still not sent: it is retried, and this waits
-            await cloudSave(false);
+            if (!(await uploadFirst())) { toast(notUpYet('the attack'), 'error'); return; }   // the server fights with the hero it keeps
             const mine = await cloud.myClan();
             Object.assign(ui.social, { clan: mine.clan, members: mine.members || [], boss: mine.boss || null, bossAt: Date.now(), board: mine.board || [], attacksLeft: mine.attacksLeft || 0,
                 attacksPerDay: mine.attacksPerDay || 3, attackBank: mine.attackBank || 6, standing: mine.standing || null, endless: mine.endless || null, quests: mine.quests || null, life: Array.isArray(mine.life) ? mine.life : [], bannerWaits: mine.bannerWaits === true });
@@ -2677,6 +2694,7 @@ window.FI = {
     setHeroLook(id) { game.setHeroLook(id); sound.play('equip'); render(); },
     setHeroCape(skill) { if (game.setHeroCape(skill)) { sound.play('equip'); render(); } },
     setCompanion(id) { if (game.setCompanion(id)) sound.play('pet'); render(); },
+    petCoat(id, gilt) { if (game.setPetCoat(id, gilt)) sound.play(gilt ? 'gold' : 'equip'); render(); },
     beginAdventure() {
         const name = document.getElementById('intro-name')?.value || '';
         if (name.trim()) game.setHeroName(name);   // optional: without one he is "You"

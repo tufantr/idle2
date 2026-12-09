@@ -959,6 +959,15 @@ button.pet-card { position: relative; width: 100%; font: inherit; color: inherit
 button.pet-card:hover { transform: translateY(-1px); border-color: rgba(252, 211, 77, 0.75); }
 .pet-card.companion { border-color: #f0c674; box-shadow: 0 0 0 2px rgba(240, 198, 116, 0.3), 0 0 14px rgba(240, 198, 116, 0.3); }
 .pet-at { position: absolute; top: 6px; right: 8px; line-height: 0; }
+/* a gilded pet's coat, gold or his plain one again (data/pets.js petGilt): a coin on his card's corner */
+.pet-slot { position: relative; display: grid; }
+.pet-slot > .pet-card { height: 100%; padding-right: 3rem; }
+.pet-coat { position: absolute; right: 6px; bottom: 6px; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; line-height: 0; border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, #3a2c1c, #120d08 75%); border: 1px solid var(--line); box-shadow: none; }
+.pet-coat:hover { border-color: rgba(240, 198, 116, 0.75); }
+.pet-coat .spr { filter: grayscale(1) brightness(0.8); opacity: 0.65; transition: filter 0.2s, opacity 0.2s; }
+.pet-coat.on { border-color: #f0c674; box-shadow: 0 0 0 2px rgba(240, 198, 116, 0.3), 0 0 10px rgba(240, 198, 116, 0.35); }
+.pet-coat.on .spr { filter: drop-shadow(0 0 3px rgba(252, 211, 77, 0.85)); opacity: 1; }
 .pet-icon { font-size: 1.6rem; }
 .ready-good { color: #4ade80; }
 .ready-close { color: #fbbf24; }

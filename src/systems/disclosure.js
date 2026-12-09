@@ -91,7 +91,8 @@ export const DISCLOSURES = [
     { id: 'cradle',       when: s => s.combat.bestStage >= UNSUNG.sight || (s.unsung?.falls || 0) > 0 },   // the Unsung's door, on the Dungeons tab and the map, shut at first (data/endboss.js)
     { id: 'hunts',        when: s => s.combat.bestStage > AUTHORED_STAGES },   // the bestiary's Hunt (systems/hunt.js), once the ten lands are behind him
     // a Lord felled (data/story.js): the Lords' words have begun, and the Chronicle keeps them (What's new speaks of them from here)
-    { id: 'lords',        when: s => (s.combat.lordsBeaten || 0) >= LORDS.from }
+    { id: 'lords',        when: s => (s.combat.lordsBeaten || 0) >= LORDS.from },
+    { id: 'gilded_pet',   when: s => Object.keys(s.gildedPets || {}).length > 0 }   // a pet's gilded form found (data/pets.js): his coat to choose, and What's new of it
 ];
 
 /** Has this piece of the interface opened for the player? (Developer mode opens everything.) */

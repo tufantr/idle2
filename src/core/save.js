@@ -14,6 +14,10 @@ export const BACKUP_PREFIX = 'fantasyIdle.backup.';
 // Three rotating snapshots taken every 10 minutes, plus one taken on load and one before each prestige.
 export const AUTO_BACKUP_SLOTS = ['auto0', 'auto1', 'auto2'];
 export const BACKUP_INTERVAL_MS = 10 * 60 * 1000;
+// A request the server hasn't answered by then is given up, so the next can go: an upload under way holds every later one
+// (main.js cloudSave). On 26-27 November 2026 a page sent no save for eleven hours, and its clan attacks were reckoned with
+// an older hero. A minute, as long as the autosave's turn: a save goes up whole (50-90 KB), even on a slow phone line.
+export const REQUEST_LIMIT_MS = 60000;
 
 function storage() {
     try { return globalThis.localStorage || null; } catch { return null; }
@@ -120,6 +124,7 @@ export class CloudClient {
         this.available = null; // unknown until the first request
         this.base = null;      // the cloud save this page has seen (pull or push), as the server's lastSaved
         this.flaggedUntil = 0; // the account is flagged until then, as the last save or load said (Settings tells the player)
+        this.limitMs = REQUEST_LIMIT_MS;   // how long a request may wait for its answer (request)
     }
 
     /** The cloud save this device saw last time, for this account ({ at, savedAt, game } or null). */
@@ -141,15 +146,33 @@ export class CloudClient {
 
     get loggedIn() { return !!this.token; }
 
-    /** `keepalive`: the request outlives the page (an upload as it closes; browsers allow 64 KB that way). */
-    async request(path, { method = 'GET', body = null, auth = true, keepalive = false } = {}) {
+    /**
+     * `keepalive`: the request outlives the page (an upload as it closes; browsers allow 64 KB that way). Any other is given
+     * up after `limitMs` (REQUEST_LIMIT_MS) without an answer, an error with `timeout`: the next one can go.
+     */
+    async request(path, { method = 'GET', body = null, auth = true, keepalive = false, limitMs = this.limitMs } = {}) {
+        const controller = keepalive || typeof AbortController !== 'function' ? null : new AbortController();
+        const timer = controller ? setTimeout(() => controller.abort(), limitMs) : null;
+        try {
+            return await this.answer(path, { method, body, auth, keepalive, signal: controller?.signal });
+        } catch (err) {
+            if (controller?.signal.aborted) throw Object.assign(new Error('The cloud server took too long to answer.'), { timeout: true });
+            throw err;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    /** One request and its answer, read whole (request: the limit around it). */
+    async answer(path, { method, body, auth, keepalive, signal }) {
         const headers = { 'Content-Type': 'application/json' };
         if (auth && this.token) headers.Authorization = `Bearer ${this.token}`;
         const text = body ? JSON.stringify(body) : undefined;
         let res;
         try {
-            res = await fetch(`${this.baseUrl}${path}`, { method, headers, body: text, keepalive: keepalive && (text?.length || 0) < 60000 });
+            res = await fetch(`${this.baseUrl}${path}`, { method, headers, body: text, keepalive: keepalive && (text?.length || 0) < 60000, ...(signal ? { signal } : {}) });
         } catch (err) {
+            if (signal?.aborted) throw err;   // given up (request says so): the server may well be there
             this.available = false;
             throw new Error('Cloud server unreachable — playing locally.');
         }
@@ -165,7 +188,7 @@ export class CloudClient {
             throw new Error('Session expired — please log in again.');
         }
         let data = {};
-        try { data = await res.json(); } catch { /* empty body */ }
+        try { data = await res.json(); } catch (err) { if (signal?.aborted) throw err; /* else an empty body */ }   // (an answer cut off by the limit is no answer)
         if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status, data });   // (the answer too: a sign-in waiting for its code says so)
         return data;
     }

@@ -9,7 +9,7 @@ import { SKILLS, NON_COMBAT_SKILLS, WORKSHOP_SKILLS } from '../data/skills.js';
 import { RESOURCES } from '../data/resources.js';
 import { TYPE_ICONS } from '../data/items.js';
 import { cropById } from '../data/farming.js';
-import { PETS, companionPet } from '../data/pets.js';
+import { PETS, companionPet, petGilt } from '../data/pets.js';
 import { resolveAction, intervalFor, actionXp } from '../systems/skilling.js';
 import { plotReady } from '../systems/farming.js';
 import { courseDef } from '../systems/agility.js';
@@ -140,7 +140,7 @@ export function createStage(root, { sound = () => {}, pat = () => {} } = {}) {
             const owned = PETS.filter(p => p.skill === skill && state.pets?.[p.id]);
             const own = (place === 'fishing' && owned.find(p => p.id === 'finn')) || owned.find(p => p.id !== 'finn') || owned[0];
             const petId = own ? own.id : companionPet(state);
-            const petKey = petId ? `${petId}|${phone()}${state.gildedPets?.[petId] ? '|gold' : ''}` : '';
+            const petKey = petId ? `${petId}|${phone()}${petGilt(state, petId) ? '|gold' : ''}` : '';
             if (petKey !== el.pet.dataset.key) { el.pet.dataset.key = petKey; el.pet.innerHTML = petKey ? petFigure(state, petId, { scale: phone() ? 1 : 2 }) : ''; }
             let view;
             if (skill === 'farming') view = farmView(game);

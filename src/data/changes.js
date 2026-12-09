@@ -6,6 +6,13 @@
 
 export const CHANGES = [
     {
+        id: '2027-01-20',
+        lines: [
+            { place: 'achievements', need: 'seen:gilded_pet', text: "A gilded pet can wear its plain coat again: tap the coin on its card in the Collection." },
+            { place: 'clan', need: 'tab:clan', text: "If your game can't be saved to the server, a clan attack now waits instead of counting an older save." }
+        ]
+    },
+    {
         id: '2027-01-13',
         lines: [
             { place: 'accessibility', text: "The game's own sounds are softer now, so the music comes through." }

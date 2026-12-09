@@ -124,6 +124,42 @@ test('once every pet of a skill is found its work can turn up their gilded forms
     assert.deepEqual(migrateState(JSON.parse(game.serialize(T0)), T0).gildedPets, { scout: true, finn: true });
 });
 
+test('a gilded pet can wear his plain coat again, and gold again: his look everywhere, kept in a save, of a gilded pet only', async () => {
+    const { petGilt } = await import('../src/data/pets.js');
+    const { petFigure } = await import('../src/ui/sprites.js');
+    const { heroDoll } = await import('../src/core/power.js');
+    const { renderHall } = await import('../src/ui/render.js');
+    const game = fresh();
+    const s = game.state;
+    s.pets.fang = true; s.pets.pebble = true;
+    s.gildedPets = { fang: true };
+    game.setCompanion('fang');
+    game.recompute();
+    const before = numbers(game);
+    const looks = () => [petGilt(s, 'fang'), /gilded-pet/.test(petFigure(s, 'fang')), heroDoll(s).gilt === true];
+    assert.deepEqual(looks(), [true, true, true], 'gold once found, in the fight and in the hall');
+    const coat = () => renderHall(game, { hallView: 'collection' }).match(/<button type="button" class="pet-coat[^"]*"[^>]*>/g) || [];
+    assert.equal(coat().length, 1, 'a coat to choose on the gilded pet\'s card only');
+    assert.match(coat()[0], /class="pet-coat on".*aria-pressed="true"/);
+    assert.match(coat()[0], /FI\.petCoat\('fang', false\)/);
+    assert.equal(game.setPetCoat('fang', false), true);
+    assert.deepEqual(looks(), [false, false, false], 'his plain coat, everywhere');
+    assert.match(coat()[0], /class="pet-coat".*aria-pressed="false"/);
+    assert.match(coat()[0], /FI\.petCoat\('fang', true\)/);
+    assert.equal(numbers(game), before, 'a look only');
+    const saved = JSON.parse(game.serialize(T0));
+    assert.deepEqual(migrateState(saved, T0).plainPets, { fang: true }, 'kept in a save');
+    assert.equal(game.setPetCoat('fang', true), true);
+    assert.deepEqual(looks(), [true, true, true], 'and gold again');
+    assert.equal(game.setPetCoat('pebble', false), false, 'Pebble has no gilded coat to put by');
+    assert.deepEqual(s.plainPets, {});
+    // a choice of a pet not gilded, or nonsense, loads as nothing; a page that drops the word leaves him gilded, as found
+    assert.deepEqual(migrateState({ ...saved, plainPets: { pebble: true, fang: 'yes', nobody: true } }, T0).plainPets, {});
+    assert.deepEqual(migrateState({ ...saved, plainPets: 'x' }, T0).plainPets, {});
+    const dropped = { ...saved }; delete dropped.plainPets;
+    assert.ok(petGilt(migrateState(dropped, T0), 'fang'));
+});
+
 test('a skill trained to twice level 99\'s XP has its cape trimmed: said once, drawn over the cape, a look only', async () => {
     const { CAPES, TRIM_XP, capeTrimmed } = await import('../src/data/capes.js');
     const { XP_FOR_MAX_LEVEL } = await import('../src/core/xp.js');

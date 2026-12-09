@@ -8,7 +8,7 @@ import { levelForXp, combatLevelForXp, XP_FOR_MAX_LEVEL, MAX_LEVEL } from './xp.
 import { enemyBaseStats, BALANCE, supplyMult } from './formulas.js';
 import { TRIALS, WEEK_MS, WEEKLY_FROM, PACT_MAX, trialTarget, trialTier, laurelsOf, weeklyTrialAt } from '../data/trials.js';
 import { capeWorn, capeTrimmed } from '../data/capes.js';
-import { companionPet } from '../data/pets.js';
+import { companionPet, petGilt } from '../data/pets.js';
 import { CLAN_ATTACK_SECONDS, CLAN_FIGHT_MS, CLAN_GUARD, CLAN_ATTACKS_PER_DAY, CLAN_ATTACK_BANK, CLAN_BANNER, CLAN_BOSS, clanBossHealth, ENDLESS, CLAN_DIVISIONS, CLAN_TABLE, rankedAsTable, clanTable, divisionOf, endlessDepth, clanDepthScore, CLAN_POWER, clanPowerOf } from '../data/social.js';
 
 export { CLAN_ATTACK_SECONDS, CLAN_FIGHT_MS, CLAN_GUARD, CLAN_ATTACKS_PER_DAY, CLAN_ATTACK_BANK, CLAN_BANNER, CLAN_BOSS, clanBossHealth, ENDLESS, CLAN_DIVISIONS, CLAN_TABLE, rankedAsTable, clanTable, divisionOf, endlessDepth, clanDepthScore, CLAN_POWER, clanPowerOf };   // the server reads them here
@@ -199,7 +199,7 @@ export function heroDoll(state) {
     const crown = !!state.hero?.crown && (state.unsung?.falls || 0) > 0;
     const pet = companionPet(state);
     return { look: String(state.hero?.look || ''), cape, ...(capeTrimmed(state, cape) ? { trim: true } : {}), ...(crown ? { crown: true } : {}),
-        ...(pet ? { pet, ...(state.gildedPets?.[pet] ? { gilt: true } : {}) } : {}), prestiges: Math.max(0, Math.floor(state.prestige?.count || 0)), gear };
+        ...(pet ? { pet, ...(petGilt(state, pet) ? { gilt: true } : {}) } : {}), prestiges: Math.max(0, Math.floor(state.prestige?.count || 0)), gear };
 }
 
 // The fastest honest climb of the best stage, by depth: the most stages the simulator's players gained

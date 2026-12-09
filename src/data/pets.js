@@ -46,6 +46,11 @@ export const GILDED_PET_ODDS = 10;
 export const petById = id => PETS.find(p => p.id === id) || BOSS_PETS.find(p => p.id === id) || null;
 /** Is this pet the hero's, a skill's or a dungeon's? */
 export const petHeld = (state, id) => !!state?.pets?.[id] || !!state?.bossPets?.[id];
+/**
+ * Is this pet in his gilded coat? Once found, the gilded form is worn at once; the player can put him back in his plain coat
+ * (`state.plainPets`, the Collection's card) and gild him again. A look only, as the find is (DESIGN §3.41).
+ */
+export const petGilt = (state, id) => !!state?.gildedPets?.[id] && !state?.plainPets?.[id];
 /** A pet's sprite: its own, or its boss's, small. */
 export const petSprite = id => { const boss = BOSS_PETS.find(p => p.id === id); return boss ? `mon/${boss.boss}` : `pet/${id}`; };
 /** Every pet of the hero's, in the order of the lists. */
