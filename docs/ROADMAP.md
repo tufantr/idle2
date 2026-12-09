@@ -1756,6 +1756,9 @@ Keeping it running:
     comes, measured against the music: a fight's sounds 9 LU under it, where they were as loud
 - [x] **A player's two reports of 10 December** (live 9 December 2026, d31a1e4, tag fixes-d31a1e4; `docs/patch-2026-12.md`): a clan attack and a gift to the hall wait for their
     upload, which a minute's limit can no longer hold up for good; a gilded pet can wear his plain coat again (a coin on his card)
+- [ ] **The Seal's words** (built 10 December 2026, for the next update; the owner asked whether a Seal resets the dungeons' bonuses: it
+    never did): the Dungeons "?" says the bonuses already earned stay and the new tier's add to them; past the first tier each card's next
+    milestone reads "again" ("at 25: +2% ATK and DEF again"); the wiki's line the same
 - [ ] **A playtest with people** (the owner's): the playtest log (Settings) exported for `tools/playtest.mjs`
 
 A rule to settle (the owner's call):

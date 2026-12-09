@@ -287,3 +287,18 @@ test('the Seal row opens once a dungeon has its tier\'s clears', () => {
     evaluateDisclosures(s);
     assert.ok(s.seen.dungeon_seal);
 });
+
+test('after a Seal the cards and the help say the bonuses already earned stay, and the new tier\'s come again', async () => {
+    const { renderDungeons } = await import('../src/ui/render.js');
+    const { FEATURES } = await import('../src/ui/features.js');
+    const game = newGame({ bestStage: 300 + DUNGEON_TIER_STAGES });
+    const first = DUNGEON_MILESTONES[0];
+    const plain = `at ${first.clears}: ${first.desc}`;
+    assert.ok(renderDungeons(game).includes(`${plain}</span>`), 'the first tier: the next milestone, plainly');
+    readyForSeal(game);
+    assert.equal(game.sealDungeons(), true);
+    const html = renderDungeons(game);
+    assert.equal(html.split(`${plain} again`).length - 1, DUNGEONS.length, 'past it: every card says its milestones come again');
+    assert.match(FEATURES.dungeons.points.join(' '), /the bonuses already earned stay, and the new tier's add to them/);
+    assert.doesNotMatch(FEATURES.dungeons.points.join(' '), /bonuses to earn again/);
+});

@@ -2620,7 +2620,7 @@ export function renderDungeons(game) {
             </div>
             <div class="dungeon-body">
             ${open ? `${dungeonLineup(state, d)}<div class="small ${ready}" title="An estimate without food, regeneration, lifesteal or combo">${verdict}</div>
-                <div class="dungeon-clears" title="Each clear opens a chest">${sprite('crate', { scale: 0.75, cls: 'soft' })}<span><b>${fmt(record.clears)}</b> ${record.clears === 1 ? 'clear' : 'clears'}</span><span class="muted small">${next ? `at ${next.clears}: ${next.desc}` : 'every bonus earned'}${done.length ? ` · earned: ${done.join('; ')}` : ''}</span></div>
+                <div class="dungeon-clears" title="Each clear opens a chest">${sprite('crate', { scale: 0.75, cls: 'soft' })}<span><b>${fmt(record.clears)}</b> ${record.clears === 1 ? 'clear' : 'clears'}</span><span class="muted small">${next ? `at ${next.clears}: ${next.desc}${tier > 1 ? ' again' : ''}` : 'every bonus earned'}${done.length ? ` · earned: ${done.join('; ')}` : ''}</span></div>
                 ${fragmentRow(state, d)}
                 <div class="btn-row">
                     ${here ? (choosingAfterClear(state) ? '<button class="prestige-btn" onclick="FI.openRunChoice()">Cleared: keep going?</button>' : '<button class="mini-btn danger" onclick="FI.toggleCombat()">Leave dungeon</button>') : specialFight(c.mode) ? '<span class="muted small">After the fight</span>' : `<button class="prestige-btn" onclick="FI.enterDungeon('${d.id}')">Enter</button>`}
