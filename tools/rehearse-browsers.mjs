@@ -134,7 +134,10 @@ async function playAsGuest(browser, cookie, origin, viewport, seconds) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    page.on('console', m => { if (m.type() === 'error' && !(m.location()?.url || '').includes('/api/')) errors.push(m.text()); });
+    // (WebKit from 27 fetches the install manifest without cookies, as the standard says, and the gate turns it away: on the live
+    // site, which has no gate, it loads; so a gate's 404 for it is no fault of the release. Seen 10 December 2026.)
+    const gateRefusal = m => /\/manifest\.json$/.test(m.location()?.url || '') && /\b404\b/.test(m.text());
+    page.on('console', m => { if (m.type() === 'error' && !(m.location()?.url || '').includes('/api/') && !gateRefusal(m)) errors.push(m.text()); });
     try {
         await page.goto(`${origin}/?play`, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await page.waitForSelector('.intro-go', { timeout: 45000 });
